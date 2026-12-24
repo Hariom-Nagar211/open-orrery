@@ -1,0 +1,54 @@
+# Credits
+
+The code is under the [MIT License](LICENSE). The maps, data and libraries below come from others and keep their own terms.
+
+## Maps (`site/maps/`)
+
+All maps were resized and re-saved for this project. Black-and-white maps were tinted, and unphotographed areas were filled in. NASA and USGS material is generally free to reuse, with credit and without implying endorsement ([NASA guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/), [USGS Astrogeology policy](https://astrogeology.usgs.gov/about/using-our-images)).
+
+| World | Source |
+| --- | --- |
+| Mercury | MESSENGER global mosaic. NASA / JHUAPL / Carnegie Institution of Washington / USGS |
+| Venus | Magellan radar mosaic. NASA / JPL / USGS |
+| Earth | Blue Marble and VIIRS 2012 city lights, from NASA GIBS (see below) |
+| Moon | Lunar Reconnaissance Orbiter color and laser-altimeter relief. NASA / GSFC Scientific Visualization Studio / USGS |
+| Mars | Viking MDIM 2.1 color mosaic and MOLA relief. NASA / JPL / GSFC / USGS |
+| Vesta, Ceres | Dawn framing camera mosaics and shape models. NASA / JPL-Caltech / UCLA / MPS / DLR / IDA / USGS |
+| Jupiter | Cassini flyby map, 2000. NASA / JPL / Space Science Institute / USGS |
+| Phobos, Deimos | Viking mosaics. NASA / JPL / USGS |
+| Io, Europa, Ganymede, Callisto | Galileo and Voyager mosaics. NASA / JPL / USGS |
+| Titan, Rhea, Enceladus | Cassini mosaics (Rhea with Voyager). NASA / JPL / Space Science Institute / USGS |
+| Triton | Voyager 2 color mosaic. NASA / JPL / USGS |
+| Pluto, Charon | New Horizons maps. NASA / JHUAPL / SwRI / USGS |
+| Milky Way | [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851), NASA / GSFC Scientific Visualization Studio, using Gaia DR2 (ESA / Gaia / DPAC) |
+
+We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).
+
+## Data (`site/data/`)
+
+| File | Source |
+| --- | --- |
+| `ephemeris.json`, `spacecraft.json`, `small-bodies.json` | Fitted to [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) and the JPL Small-Body Database. Courtesy NASA/JPL-Caltech |
+| `shapes.json` | Vesta and Ceres, from the Dawn shape models (as above) |
+| `stars.b64` | [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD license below, compiled from XHIP: Anderson and Francis 2012, VizieR V/137D |
+| `figures.json` | Constellation figures and star names from [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD license below |
+| `places.json` | [GeoNames](https://www.geonames.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reduced to towns above 15,000 people and repacked |
+
+Test data in `tests/reference/` comes from JPL Horizons and the [US Naval Observatory](https://aa.usno.navy.mil/).
+
+## Libraries
+
+[Three.js](https://threejs.org) r160, MIT License, Copyright © 2010–2023 three.js authors.
+
+## d3-celestial license
+
+Copyright (c) 2015, Olaf Frohn
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

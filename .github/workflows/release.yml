@@ -1,0 +1,22 @@
+# Pushing a tag such as v0.1.0 creates a release with the one-file version attached.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: gh release create "$GITHUB_REF_NAME" dist/open-orrery.html --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,312 @@
+import { heliocentric, moonVector, toTDB } from '../astro/orbits.js';
+import { AU_KM, C_KM_S, DAY_MS, J2000_MS, clamp } from '../core/constants.js';
+import { $, DOW, MON, fmtKm, fmtLight } from '../core/format.js';
+import { SPEEDS, app, bodies, byId, state } from '../core/state.js';
+import { PLANET_DEFS, SURFACES } from '../data/bodies.js';
+import { wireSky } from '../ground/card.js';
+import { fromWall, wallClock } from '../ground/local-time.js';
+import { inSky } from '../ground/state.js';
+import { openSky } from '../ground/view.js';
+import { bloom, camera, composer, controls, labelRenderer, renderer } from '../render/renderer.js';
+import { crafts } from '../scene/spacecraft.js';
+import { craftCard, endEvent, showTab, updateCraftLive } from './events.js';
+import { focusOn, overview, setScaleMode } from '../view/camera.js';
+import { zoomScope } from '../view/telescope.js';
+
+export function swatchCSS(b) {
+  return `radial-gradient(circle at 35% 35%, #fff8, ${b.color} 45%, #000c 100%)`;
+}
+
+export function buildNavigator() {
+  const nav = $('list-bodies');
+  const add = (b) => {
+    const btn = document.createElement('button');
+    btn.className = 'body-btn' + (b.kind === 'moon' ? ' moon' : '');
+    btn.innerHTML = `<span class="dot" style="background:${b.color};box-shadow:0 0 8px ${b.color}88"></span>${b.name}${b.key ? `<span class="key">${b.key}</span>` : ''}`;
+    btn.addEventListener('click', () => {
+      focusOn(b);
+      if (window.innerWidth <= 760) $('bodies').classList.remove('show');
+    });
+    b.navBtn = btn;
+    nav.appendChild(btn);
+  };
+  add(app.sun);
+  for (const def of PLANET_DEFS) {
+    const p = byId[def.id];
+    add(p);
+    p.moons.forEach(add);
+  }
+  add(byId.halley);
+}
+
+function orbitSource(b) {
+  return b.kind === 'moon' && b.id !== 'moon'
+    ? 'Fitted to JPL Horizons positions, 1950–2060. Less exact outside those years.'
+    : 'JPL Horizons positions, 1900–2100. Approximate elements outside those years.';
+}
+
+export function selectBody(b) {
+  app.selected = b;
+  for (const x of [...bodies, ...crafts]) x.navBtn?.classList.toggle('active', x === b);
+  if (b.kind === 'craft') {
+    craftCard(b);
+    return;
+  }
+  const i = b.info;
+  const parentName = b.parentBody ? b.parentBody.name : null;
+  const stat = (k, v, wide) =>
+    v ? `<div class="stat${wide ? ' wide' : ''}"><div class="k">${k}</div><div class="v">${v}</div></div>` : '';
+  const liveRows =
+    b.kind === 'star'
+      ? `<div class="live-row"><span>Distance from Earth</span><span id="lv-earth">—</span></div><div class="live-row"><span>Light travel to Earth</span><span id="lv-light">—</span></div>`
+      : b.kind === 'moon'
+        ? `<div class="live-row"><span>Distance from ${parentName}</span><span id="lv-parent">—</span></div><div class="live-row"><span>Orbital speed</span><span id="lv-speed">—</span></div><div class="live-row"><span>Distance from ${b.id === 'moon' ? 'Sun' : 'Earth'}</span><span id="lv-earth">—</span></div>`
+        : `<div class="live-row"><span>Distance from Sun</span><span id="lv-sun">—</span></div><div class="live-row"><span>Orbital speed</span><span id="lv-speed">—</span></div>${b.id === 'earth' ? '' : '<div class="live-row"><span>Distance from Earth</span><span id="lv-earth">—</span></div><div class="live-row"><span>Light travel to Earth</span><span id="lv-light">—</span></div>'}`;
+  $('info-content').innerHTML = `
+    <div class="info-head">
+      <div class="info-swatch" style="background:${swatchCSS(b)}"></div>
+      <div><div class="info-name">${b.name}</div><div class="info-type">${b.type}</div></div>
+    </div>
+    <div class="info-desc">${i.desc}</div>
+    <div class="section-title">Live · simulation time</div>
+    <div class="live">${liveRows}</div>
+    <div class="section-title">Key facts</div>
+    <div class="stats">
+      ${stat('Mass', i.mass, true)}
+      ${stat('Diameter', i.diameter)}
+      ${stat('Surface gravity', i.gravity)}
+      ${stat(b.kind === 'moon' ? 'Mean distance' : b.kind === 'star' ? 'Location' : 'Mean distance from Sun', i.distance, true)}
+      ${stat(b.kind === 'star' ? 'Galactic orbit' : 'Orbital period', i.period, b.kind === 'star')}
+      ${stat('Rotation period', i.day, b.kind === 'star')}
+      ${stat('Surface temperature', i.temp, true)}
+      ${stat(b.kind === 'star' ? 'Family' : 'Moons', i.moons, b.kind === 'star')}
+      ${stat('Axial tilt', i.tilt)}
+      ${stat('Eccentricity', i.ecc)}
+      ${stat('Inclination', i.inc)}
+    </div>
+    <div class="section-title">Data sources</div>
+    <div class="source"><span class="badge ${SURFACES[b.id][0] ? 'real' : 'painted'}">${SURFACES[b.id][0] ? 'Real map' : 'Painted'}</span>${SURFACES[b.id][1]}</div>
+    ${b.kind === 'star' ? '' : `<div class="source"><span class="badge real">Orbit</span>${orbitSource(b)}</div>`}
+    <div class="section-title">Did you know?</div>
+    <ul class="facts">${i.facts.map((f) => `<li>${f}</li>`).join('')}</ul>
+    <div class="info-actions">
+      <button class="text-btn" id="info-release">Release camera</button>
+      ${b.parentBody ? `<button class="text-btn" id="info-parent">Go to ${parentName}</button>` : ''}
+    </div>`;
+  $('info').classList.add('open');
+  $('info-release').addEventListener('click', releaseCamera);
+  if (b.parentBody) $('info-parent').addEventListener('click', () => focusOn(b.parentBody));
+  updateLive(true);
+}
+export function releaseCamera() {
+  endEvent();
+  app.focus = null;
+  app.lastRef = null;
+  controls.enablePan = true;
+}
+
+// Speed (km/s) from two positions ±h days apart.
+function orbitalSpeed(at, h) {
+  const d = toTDB(state.days),
+    p = at(d - h),
+    q = at(d + h);
+  return Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) / (2 * h * 86400);
+}
+let liveTimer = 0;
+export function updateLive(force) {
+  const now = performance.now();
+  if (!force && now - liveTimer < 200) return;
+  liveTimer = now;
+  if (!app.selected) return;
+  const b = app.selected,
+    earth = byId.earth;
+  const set = (id, txt) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  };
+  if (b.kind === 'craft') {
+    updateCraftLive(b, set);
+    return;
+  }
+  const dEarthKm = b.trueAU.distanceTo(earth.trueAU) * AU_KM;
+  if (b.kind === 'star') {
+    set('lv-earth', `${(dEarthKm / AU_KM).toFixed(5)} AU · ${fmtKm(dEarthKm)}`);
+    set('lv-light', fmtLight(dEarthKm / C_KM_S));
+  } else if (b.kind === 'moon') {
+    set('lv-parent', fmtKm(b.distKm));
+    const v = orbitalSpeed((t) => moonVector(b.id, t), b.P * 1e-4);
+    set('lv-speed', v.toFixed(3) + ' km/s');
+    if (b.id === 'moon') {
+      const r = b.trueAU.length();
+      set('lv-earth', `${r.toFixed(5)} AU`);
+    } else set('lv-earth', `${(dEarthKm / AU_KM).toFixed(4)} AU · ${fmtLight(dEarthKm / C_KM_S)} light`);
+  } else {
+    const rKm = b.trueAU.length() * AU_KM;
+    set('lv-sun', `${(rKm / AU_KM).toFixed(4)} AU · ${fmtKm(rKm)}`);
+    const v = orbitalSpeed((t) => {
+      const h = heliocentric(b.id, b.el, t);
+      return [h.x * AU_KM, h.y * AU_KM, h.z * AU_KM];
+    }, 0.05);
+    set('lv-speed', v.toFixed(2) + ' km/s');
+    set('lv-earth', `${(dEarthKm / AU_KM).toFixed(4)} AU · ${fmtKm(dEarthKm)}`);
+    set('lv-light', fmtLight(dEarthKm / C_KM_S));
+  }
+}
+let clockTimer = 0;
+export function updateClock(force) {
+  const now = performance.now();
+  if (!force && now - clockTimer < 50) return;
+  clockTimer = now;
+  const dt = new Date(inSky() ? wallClock(state.days) : J2000_MS + state.days * DAY_MS);
+  if (isNaN(dt.getTime())) return;
+  const y = dt.getUTCFullYear();
+  const yStr = y < 0 ? `${-y + 1} BCE` : String(y);
+  $('date').textContent = `${DOW[dt.getUTCDay()]}, ${dt.getUTCDate()} ${MON[dt.getUTCMonth()]} ${yStr}`;
+  const pad = (n) => String(n).padStart(2, '0');
+  $('time').textContent =
+    `${pad(dt.getUTCHours())}:${pad(dt.getUTCMinutes())}:${pad(dt.getUTCSeconds())} ${inSky() ? 'local time' : `UTC${window.innerWidth > 760 ? ` · JD ${(state.days + 2451545).toFixed(3)}` : ''}`}`;
+}
+
+export function setPlaying(p) {
+  state.playing = p;
+  $('btn-play').classList.toggle('on', p);
+  $('ic-play').style.display = p ? 'none' : '';
+  $('ic-pause').style.display = p ? '' : 'none';
+}
+export function setReverse(r) {
+  state.dir = r ? -1 : 1;
+  $('btn-reverse').classList.toggle('on', r);
+}
+export function setSpeed(i) {
+  state.speedIdx = clamp(i, 0, SPEEDS.length - 1);
+  $('speed').value = state.speedIdx;
+  $('speed-val').textContent = SPEEDS[state.speedIdx].label;
+}
+export function setDateInput() {
+  const dt = new Date(inSky() ? wallClock(state.days) : J2000_MS + state.days * DAY_MS);
+  if (!isNaN(dt.getTime()) && dt.getUTCFullYear() > 0 && dt.getUTCFullYear() < 10000)
+    $('date-input').value = dt.toISOString().slice(0, 10);
+}
+
+export function wireUI() {
+  $('btn-play').addEventListener('click', () => setPlaying(!state.playing));
+  $('btn-reverse').addEventListener('click', () => setReverse(state.dir > 0));
+  $('speed').addEventListener('input', (e) => setSpeed(+e.target.value));
+  $('btn-now').addEventListener('click', () => {
+    state.days = (Date.now() - J2000_MS) / DAY_MS;
+    setDateInput();
+  });
+  $('date-input').addEventListener('change', (e) => {
+    const v = e.target.value;
+    if (!v) return;
+    const ms = Date.parse(v + 'T00:00:00Z');
+    if (!isNaN(ms)) state.days = inSky() ? fromWall(ms + (wallClock(state.days) % DAY_MS)) : (ms - J2000_MS) / DAY_MS; // from the ground, keep the time of day
+  });
+  $('btn-overview').addEventListener('click', overview);
+  $('btn-hide-ui').addEventListener('click', () => setUIHidden(true));
+  $('ui-show').addEventListener('click', () => setUIHidden(false));
+  $('info-close').addEventListener('click', () => {
+    $('info').classList.remove('open');
+    if (!app.activeEvent) app.selected = null;
+    for (const x of [...bodies, ...crafts]) x.navBtn?.classList.remove('active');
+  });
+  $('scale-comp').addEventListener('click', () => setScaleMode(false));
+  $('scale-true').addEventListener('click', () => setScaleMode(true));
+  $('view-head').addEventListener('click', () => {
+    $('view').classList.toggle('collapsed');
+    $('view-caret').textContent = $('view').classList.contains('collapsed') ? '▸' : '▾';
+    layoutInfo();
+  });
+  $('btn-bodies').addEventListener('click', () => $('bodies').classList.toggle('show'));
+  const tg = (id, key) =>
+    $(id).addEventListener('change', (e) => {
+      state.show[key] = e.target.checked;
+    });
+  tg('tg-orbits', 'orbits');
+  tg('tg-labels', 'labels');
+  tg('tg-axes', 'axes');
+  tg('tg-belt', 'belt');
+  tg('tg-kuiper', 'kuiper');
+  tg('tg-sky', 'sky');
+  tg('tg-clouds', 'clouds');
+  tg('tg-craft', 'craft');
+  for (const t of ['bodies', 'craft', 'events']) $('tab-' + t).addEventListener('click', () => showTab(t));
+  $('scope-exit').addEventListener('click', overview);
+  wireSky();
+  renderer.domElement.addEventListener(
+    'wheel',
+    (e) => {
+      if (app.scope) {
+        e.preventDefault();
+        zoomScope(Math.exp(e.deltaY * 0.0012));
+      }
+    },
+    { passive: false },
+  );
+  const sync = (id, key) => {
+    $(id).checked = state.show[key];
+  };
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range') return;
+    const k = e.key;
+    if (k === ' ') {
+      e.preventDefault();
+      setPlaying(!state.playing);
+    } else if (k === 'r' || k === 'R') setReverse(state.dir > 0);
+    else if (k === '[' || k === ',') setSpeed(state.speedIdx - 1);
+    else if (k === ']' || k === '.') setSpeed(state.speedIdx + 1);
+    else if (k === 'Escape') overview();
+    else if (k === 'l' || k === 'L') {
+      state.show.labels = !state.show.labels;
+      sync('tg-labels', 'labels');
+    } else if (k === 'o' || k === 'O') {
+      state.show.orbits = !state.show.orbits;
+      sync('tg-orbits', 'orbits');
+    } else if (k === 't' || k === 'T') setScaleMode(state.scaleTo !== 1);
+    else if (k === 's' || k === 'S') openSky();
+    else if (k === 'e' || k === 'E') {
+      showTab('events');
+      if (window.innerWidth <= 760) $('bodies').classList.add('show');
+    } else if (k === 'h' || k === 'H') setUIHidden(!document.body.classList.contains('ui-hidden'));
+    else if (/^[0-9]$/.test(k)) {
+      const b = bodies.find((x) => x.key === k);
+      if (b) focusOn(b);
+    }
+  });
+}
+
+// Hide every panel for an unobstructed view; labels and orbits keep their View-panel settings.
+let hintTimer = 0;
+function setUIHidden(hidden) {
+  document.body.classList.toggle('ui-hidden', hidden);
+  if (hidden && document.activeElement && document.activeElement.closest('.panel')) document.activeElement.blur();
+  const hint = $('ui-hint');
+  clearTimeout(hintTimer);
+  hint.classList.toggle('show', hidden);
+  if (hidden) hintTimer = setTimeout(() => hint.classList.remove('show'), 2600);
+}
+
+// Keep the info panel clear of the View panel below it (desktop layouts).
+export function layoutInfo() {
+  const info = $('info');
+  const list = $('bodies');
+  if (window.innerWidth <= 760) {
+    info.style.maxHeight = list.style.maxHeight = '';
+    return;
+  }
+  list.style.maxHeight = Math.max(140, $('help').getBoundingClientRect().top - list.offsetTop - 10) + 'px';
+  const v = $('view').getBoundingClientRect();
+  info.style.maxHeight = Math.max(180, v.top - 14 - 12) + 'px';
+}
+function onResize() {
+  const w = window.innerWidth,
+    h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  bloom.resolution.set(w, h);
+  labelRenderer.setSize(w, h);
+  layoutInfo();
+}
+window.addEventListener('resize', onResize);
