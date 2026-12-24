@@ -145,7 +145,14 @@ function setOccluders(u, b, list) {
     const p = o.real || o.pos,
       c = b.real || b.pos,
       q = u.uOcc.value[n];
-    q.set(p.x - c.x, p.y - c.y, p.z - c.z, o.R);
+    if (app.scope) q.set(p.x - c.x, p.y - c.y, p.z - c.z, o.R);
+    else {
+      // In the compressed view bodies are drawn too large and too close together, which would cast false shadows.
+      // Shadows always use the true layout, measured in radii of the body they fall on.
+      const k = (AU_TRUE * b.R) / b.rT;
+      q.set(o.trueAU.x - b.trueAU.x, o.trueAU.y - b.trueAU.y, o.trueAU.z - b.trueAU.z, 0).multiplyScalar(k);
+      q.w = (o.rT * b.R) / b.rT;
+    }
     // Shadows travel at the speed of light too: the Moon's on the Earth, and the Earth's on the Moon.
     const lag = o.lag && !app.scope ? o.lag : b.lag && o.id === 'earth' ? b.lag : null,
       k = lag === b.lag && app.scope ? 2 : 1;

@@ -11,7 +11,8 @@ import { goSee, refreshSkyCard } from './ground/card.js';
 import { findPlaces, placeAt } from './ground/places.js';
 import { mySky } from './ground/state.js';
 import { enterSky } from './ground/view.js';
-import { TEX, loadMap } from './render/maps.js';
+import { updateDetail } from './render/detail.js';
+import { TEX, loadFullMaps, loadMap } from './render/maps.js';
 import {
   RINGS,
   bakeEarthClouds,
@@ -52,6 +53,7 @@ function tick() {
   else if (app.scope.sky) refreshSkyCard();
   shiftForCard();
   updateUniforms(now / 1000);
+  updateDetail(now);
   updateVisibility();
   composer.render();
   labelRenderer.render(scene, camera);
@@ -68,6 +70,13 @@ function tick() {
 /* =====================================================================
    BOOTSTRAP: bake textures with a progress bar, then build
    ===================================================================== */
+// prettier-ignore
+const MAPS = [
+  'mercury', 'venus', 'earth', 'earth-night', 'earth-water', 'moon', 'mars', 'phobos', 'deimos', 'vesta', 'ceres',
+  'jupiter', 'io', 'europa', 'ganymede', 'callisto', 'saturn', 'titan', 'rhea', 'enceladus', 'uranus', 'neptune',
+  'triton', 'pluto', 'charon',
+];
+
 async function init() {
   const fill = $('ld-fill'),
     status = $('ld-status');
@@ -76,84 +85,45 @@ async function init() {
   const BIG = Math.min(2048, maxTex),
     SMALL = Math.min(1024, maxTex),
     CLOUDS = maxTex >= 8192 ? 4096 : BIG;
-  const maps = (...ids) =>
-    Promise.all(
-      ids.map(async (id) => {
-        TEX[id] = { map: await loadMap(id) };
-      }),
-    );
+  // Everything that has to be downloaded starts at once, first as small maps; loadFullMaps() swaps in the rest later.
+  const maps = Object.fromEntries(
+    MAPS.map((id) => [id, loadMap(id, { srgb: !['earth-night', 'earth-water'].includes(id) })]),
+  );
+  const heights = ['moon', 'mars'].map((id) => loadMap(`${id}-height`, { srgb: false, whole: true }));
+  const milkyWay = loadMap('milkyway', { repeat: -1 }); // seen from inside, galactic longitude grows to the left
+  const belts = buildBelts();
+  const shapes = loadShapes();
+  for (const p of [...Object.values(maps), ...heights, milkyWay, belts, shapes]) p.catch(() => {}); // reported where awaited
   const steps = [
-    ['Compiling shaders', () => precompileBakers()],
+    ['Preparing the paint', () => precompileBakers()],
     [
-      'Loading Mercury, Mars and Jupiter',
+      'Loading maps',
       async () => {
-        await maps('mercury', 'mars', 'jupiter');
-        TEX.mars.bump = await loadMap('mars-height', { srgb: false });
+        for (const id of MAPS) TEX[id] = { map: await maps[id] };
+        TEX.moon.bump = await heights[0];
+        TEX.mars.bump = await heights[1];
+        Object.assign(TEX.earth, { night: await maps['earth-night'], water: await maps['earth-water'] });
+        TEX.milkyWay = await milkyWay;
+        await shapes;
       },
     ],
     [
-      'Loading Earth',
-      async () => {
-        const [map, night, water] = await Promise.all([
-          loadMap('earth'),
-          loadMap('earth-night', { srgb: false }),
-          loadMap('earth-water', { srgb: false }),
-        ]);
-        TEX.earth = { map, night, water };
-      },
-    ],
-    [
-      'Painting Earth\u2019s clouds',
+      'Painting clouds',
       async () => {
         TEX.earthClouds = await bakeEarthClouds(CLOUDS);
-      },
-    ],
-    [
-      'Loading the Moon',
-      async () => {
-        await maps('moon');
-        TEX.moon.bump = await loadMap('moon-height', { srgb: false });
-      },
-    ],
-    [
-      'Loading Venus and its clouds',
-      async () => {
-        TEX.venus = { map: await bakeMisc(1, SMALL, true, 222), under: await loadMap('venus') };
+        TEX.venus = { map: await bakeMisc(1, SMALL, true, 222), under: TEX.venus.map };
         TEX.venusClouds = await bakeMisc(2, SMALL, false, 223);
-      },
-    ],
-    [
-      'Painting Saturn, Uranus and Neptune',
-      async () => {
-        await bakeGiant('saturn', BIG);
-        await bakeGiant('uranus', SMALL);
-        await bakeGiant('neptune', SMALL);
-      },
-    ],
-    ['Loading the moons of Mars and Jupiter', () => maps('phobos', 'deimos', 'io', 'europa', 'ganymede', 'callisto')],
-    [
-      'Loading the outer moons and Pluto',
-      async () => {
-        await maps('rhea', 'enceladus', 'triton', 'pluto', 'charon');
+        const under = TEX.titan.map;
         await bakeGiant('titan', SMALL);
-        TEX.titan.under = await loadMap('titan');
-        for (const id of ['miranda', 'titania', 'oberon']) await bakeRocky(id, SMALL);
+        TEX.titan.under = under;
       },
     ],
     [
-      'Loading Vesta, Ceres and Eris',
+      'Painting the worlds no one has mapped',
       async () => {
-        await maps('vesta', 'ceres');
-        await loadShapes();
-        await bakeRocky('eris', SMALL);
-      },
-    ],
-    [
-      'Loading the rings and the Milky Way',
-      async () => {
+        for (const id of ['miranda', 'titania', 'oberon', 'eris']) await bakeRocky(id, SMALL);
         TEX.rings = {};
         for (const k in RINGS) TEX.rings[k] = ringTexture(RINGS[k].inner, RINGS[k].outer, RINGS[k].fn);
-        TEX.milkyWay = await loadMap('milkyway', { repeat: -1 }); // seen from inside, galactic longitude grows to the left
       },
     ],
   ];
@@ -171,7 +141,7 @@ async function init() {
   buildSun();
   for (const def of PLANET_DEFS) buildPlanet(def);
   for (const def of MOON_DEFS) buildMoon(def);
-  app.belts = await buildBelts();
+  app.belts = await belts;
   await buildSky();
   buildCrafts();
   buildNavigator();
@@ -184,10 +154,15 @@ async function init() {
   updateSystem(state.days);
   updateClock(true);
   // Compile all shaders up front to avoid hitches on the first frames.
-  renderer.compile(scene, camera);
+  // Shaders depend on where they draw to, so compile for the buffer the effects use, not for the screen.
+  renderer.setRenderTarget(composer.readBuffer);
+  const compiled = renderer.compileAsync(scene, camera);
+  renderer.setRenderTarget(null);
+  await compiled;
   fill.style.width = '100%';
   $('loader').classList.add('done');
   renderer.setAnimationLoop(tick);
+  loadFullMaps(() => app.focus?.id);
   // Debug handle for the browser console.
   window.orrery = {
     state,

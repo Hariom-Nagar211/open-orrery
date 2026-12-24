@@ -5,18 +5,19 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 ![The solar system seen from above, with the planets on their orbits and the asteroid belt](docs/images/overview.jpg)
 
 - **Fly to any world.** The Sun, all eight planets, Pluto, Ceres, Eris and Vesta, 15 moons, 22,800 real asteroids and Kuiper belt objects, and Halley's Comet.
+- **Come down to the ground.** Zoom in on 19 worlds and sharper maps stream in from NASA and USGS, down to about 80 m per pixel on the Moon.
 - **Stand under your own sky.** Pick your city to see tonight's stars, planets and Moon, with real daylight, rise and set times, and upcoming eclipses.
 - **Ride along.** Follow Voyager, Cassini, New Horizons, Juno and Webb on the paths they really flew.
 - **Watch 27 events.** From the 1910 return of Halley's Comet to the 2027 total solar eclipse.
 - **See the true scale.** One switch changes from a compressed view to real sizes and distances.
 
-| Saturn | The evening sky from Delhi |
-| --- | --- |
-| ![Saturn and its rings with two moons](docs/images/saturn.jpg) | ![Constellations, the Moon and Saturn over the western horizon](docs/images/night.jpg) |
+| Mars from close by | Saturn | The evening sky from Delhi |
+| --- | --- | --- |
+| ![Ridges, valleys and craters on Mars](docs/images/mars.jpg) | ![Saturn and its rings with two moons](docs/images/saturn.jpg) | ![Constellations, the Moon and Saturn over the western horizon](docs/images/night.jpg) |
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 22 or newer and a browser with WebGL 2.
+The page needs a browser with WebGL 2. To run it from the source, you need [Node.js](https://nodejs.org) 22 or newer.
 
 ```
 git clone https://github.com/Hariom-Nagar211/open-orrery.git
@@ -28,7 +29,7 @@ Then open <http://localhost:8765>. There is nothing to install and no build step
 
 ### One file, no internet
 
-`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (17 MB). Double-click it to open it, even offline.
+`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 23 MB). Double-click it to open it, even offline. Only the sharper maps need a connection.
 
 ## How accurate is it?
 
@@ -50,7 +51,11 @@ Outside 1900–2100 the planets fall back to simpler orbits and are less exact.
 
 ### What is real and what is painted
 
-Most maps come from spacecraft. No complete color map was found for Saturn, Uranus, Neptune, Miranda, Titania, Oberon or Eris, so those surfaces are painted, and so are the Sun and the clouds of Venus, Earth and Titan. Some maps were black and white and have been tinted, and areas no spacecraft has photographed are filled in. The info panel of every body says which is which.
+Most maps come from spacecraft. Jupiter, Saturn, Uranus and Neptune are Hubble maps from 2019 to 2026. No complete map was found for Miranda, Titania, Oberon or Eris, so those surfaces are painted, and so are the Sun and the clouds of Venus, Earth and Titan. Some maps were black and white and have been tinted, and areas no spacecraft has photographed are filled in. The info panel of every body says which is which.
+
+### What it loads from elsewhere
+
+When you come close to a world, your browser asks the public map servers of NASA and USGS for the pieces in view. Switch off **Sharper maps** in the View panel to prevent that. Your city and location never leave your browser.
 
 ## Contributing
 

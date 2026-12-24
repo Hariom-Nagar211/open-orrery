@@ -98,6 +98,22 @@ try {
   console.log(`${events.total - events.bad.length} of ${events.total} events play`);
   for (const id of events.bad) problems.push(`event does not play: ${id}`);
 
+  // Come close to Mars and wait for sharper pieces of its map. Without a connection this is only reported.
+  const tiles = await run(`(async () => {
+    const mars = orrery.bodies.mars, u = mars.mat.uniforms;
+    orrery.focusOn(mars, { fly: false });
+    await pause(200);
+    const sun = orrery.bodies.sun.pos.clone().sub(mars.pos).normalize();
+    orrery.camera.position.copy(mars.pos).addScaledVector(sun, mars.R * 1.3);
+    for (let i = 0; i < 60; i++) {
+      await pause(200);
+      const ready = u.uReady2.value.image.data.filter((v, k) => k % 4 === 0 && v === 255).length;
+      if (ready > 20) return ready;
+    }
+    return 0;
+  })()`);
+  console.log(tiles ? `${tiles} sharper map tiles on Mars` : 'no sharper maps: is there a connection?');
+
   const nights = [
     ['nairobi', '2027-01-01T18:00'],
     ['sydney', '2028-07-22T04:00'],

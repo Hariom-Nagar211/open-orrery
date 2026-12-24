@@ -25,10 +25,11 @@ for (const name of (await readdir(new URL('data/', site))).sort()) {
   const text = (await read(`data/${name}`)).trim().replace(/<(?=\/script|!--)/gi, '\\u003c');
   tags.push(`<script type="text/plain" data-file="data/${name}">${text}</script>`);
 }
-for (const name of (await readdir(new URL('maps/', site))).filter((f) => f.endsWith('.jpg')).sort()) {
-  const base64 = await readFile(new URL(`maps/${name}`, site), 'base64');
-  tags.push(`<script type="text/plain" data-file="maps/${name}">${base64}</script>`);
-}
+for (const folder of ['maps/small/', 'maps/'])
+  for (const name of (await readdir(new URL(folder, site))).filter((f) => f.endsWith('.jpg')).sort()) {
+    const base64 = await readFile(new URL(folder + name, site), 'base64');
+    tags.push(`<script type="text/plain" data-file="${folder}${name}">${base64}</script>`);
+  }
 
 // Every copy has to carry the licenses of what is inside it.
 const repo = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');

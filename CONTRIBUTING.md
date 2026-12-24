@@ -19,11 +19,13 @@ The site is plain JavaScript modules with no build step.
 | `core/` | Constants, shared state, number formats, file loading |
 | `data/` | Facts about each body, and the list of events |
 | `astro/` | Where everything is: orbits, spacecraft, and the sky from a place on Earth. No graphics, so tests can run it |
-| `render/` | The renderer, map loading, painted surfaces and shaders |
+| `render/` | The renderer, map loading, painted surfaces and shaders. `detail.js` streams in the sharper maps |
 | `scene/` | Builds the bodies, belts, stars, spacecraft and comet |
 | `view/` | Camera, labels, picking, and what changes every frame |
 | `ground/` | The sky from your city |
 | `ui/` | Panels, events and controls |
+
+The maps in `site/maps/` that need more than a resize are made by the scripts in `tools/data/`; each one says at the top where its input comes from. After changing a map, run `pack-previews.js` to renew its small copy.
 
 ## Ground rules
 

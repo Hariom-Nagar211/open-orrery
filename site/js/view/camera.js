@@ -5,9 +5,10 @@ import * as THREE from 'three';
 import { AU_TRUE, easeInOut, geo } from '../core/constants.js';
 import { app, state } from '../core/state.js';
 import { updateSkyView } from '../ground/view.js';
+import { closest } from '../render/detail.js';
 import { camera, controls } from '../render/renderer.js';
 import { endEvent, toast } from '../ui/events.js';
-import { selectBody } from '../ui/panels.js';
+import { selectBody, setSpeed } from '../ui/panels.js';
 import { focusCraft, rideTurn } from './ride.js';
 import { updateScope } from './telescope.js';
 import { _q, _v, _v2, displayRadius, planetDistScale } from './update.js';
@@ -63,14 +64,47 @@ export function overview() {
   const far = geo(220, AU_TRUE * 3.4, state.scaleT);
   startFlight(null, new THREE.Vector3(-0.15, 0.48, 0.86), far);
 }
+// Close to a turning world the camera turns with the ground, so you can look around a place in peace.
+// Fast time would then flicker through days and nights, so it slows down until you leave again.
+const _spin = new THREE.Quaternion(),
+  _turn = new THREE.Quaternion(),
+  UNHURRIED = 2; // 10 minutes per second
+let told = false;
+let ground = null; // { body, spin, speed before slowing down }
+function followGround(b, off) {
+  const height = off.length() / displayRadius(b) - 1;
+  const low = b.mesh && b.kind !== 'star' && height < (ground?.body === b ? 0.7 : 0.6);
+  if (!low) return leaveGround();
+  b.mesh.updateWorldMatrix(true, false);
+  b.mesh.getWorldQuaternion(_spin);
+  if (ground?.body !== b) {
+    leaveGround();
+    ground = { body: b, spin: _spin.clone(), speed: null };
+    if (state.speedIdx > UNHURRIED && !app.activeEvent) {
+      ground.speed = state.speedIdx;
+      setSpeed(UNHURRIED);
+      if (state.playing && !told) toast('Time slowed down while you look around');
+      told ||= state.playing;
+    }
+  }
+  off.applyQuaternion(_turn.copy(ground.spin).invert().premultiply(_spin));
+  ground.spin.copy(_spin);
+}
+function leaveGround() {
+  if (ground?.speed != null && state.speedIdx === UNHURRIED && !app.activeEvent) setSpeed(ground.speed);
+  ground = null;
+}
+
 export function updateCamera(now) {
   if (app.scope) {
+    ground = null;
     if (app.scope.sky) updateSkyView();
     else updateScope();
     return;
   }
   const ref = refLength();
   const k = app.lastRef ? ref / app.lastRef : 1;
+  if (ground && (app.camAnim || app.focus !== ground.body)) leaveGround();
   if (app.camAnim) {
     const a = app.camAnim;
     const t = Math.min(1, (now - a.t0) / a.dur),
@@ -96,6 +130,7 @@ export function updateCamera(now) {
       off.multiplyScalar(wide / app.lastWide); // keep the tail in frame while the scale changes
     app.lastWide = wide;
     if (app.focus.kind === 'craft') rideTurn(app.focus, off);
+    else followGround(app.focus, off);
     controls.target.copy(app.focus.pos);
     camera.position.copy(app.focus.pos).add(off);
   } else if (k !== 1) {
@@ -103,7 +138,18 @@ export function updateCamera(now) {
     controls.target.multiplyScalar(k);
   }
   app.lastRef = refLength();
-  controls.minDistance = app.focus ? displayRadius(app.focus) * 1.15 : 1e-4;
+  if (app.focus && !app.camAnim) {
+    // Near the ground, a drag or a scroll step has to move the camera less.
+    const R = displayRadius(app.focus),
+      height = Math.max(0.005, camera.position.distanceTo(controls.target) / R - 1);
+    controls.minDistance = R * (1 + closest(app.focus));
+    controls.rotateSpeed = Math.min(0.6, 0.3 * height);
+    controls.zoomSpeed = (1.1 * height) / (1 + height);
+  } else {
+    controls.minDistance = 1e-4;
+    controls.rotateSpeed = 0.6;
+    controls.zoomSpeed = 1.1;
+  }
   controls.maxDistance = geo(4000, 3e6, state.scaleT);
 }
 

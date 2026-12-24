@@ -51,6 +51,7 @@ void main() {
 export const PLANET_FS = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_fragment>
+varying vec2 vUv;
 uniform sampler2D uMap;
 uniform vec3 uSunRel;
 uniform vec3 uCamRel;
@@ -58,10 +59,35 @@ uniform float uAmbient;
 uniform vec3 uUmbraTint;
 uniform vec3 uAtmoColor;
 uniform float uAtmoRim;
+#ifdef HAS_DETAIL
+// Three windows of map tiles around the point below the camera, coarse to fine (see detail.js).
+uniform sampler2D uTiles0, uTiles1, uTiles2;
+uniform sampler2D uReady0, uReady1, uReady2;   // one texel per tile: 1 = loaded
+uniform vec4 uWindow[3];                       // columns, rows, center (in tiles)
+uniform vec3 uBlur;
+uniform float uGrid;
+vec3 sharpen(vec3 color, vec3 base, sampler2D tiles, sampler2D ready, vec4 w, float blur, vec2 gx, vec2 gy) {
+  if (w.x == 0.0) return color;
+  vec2 d = vec2((fract(vUv.x - w.z / w.x + 0.5) - 0.5) * w.x, (1.0 - vUv.y) * w.y - w.w);
+  float far = max(abs(d.x), abs(d.y)), reach = uGrid * 0.5;
+  if (far > reach) return color;
+  vec2 at = (w.zw + d) / uGrid, k = vec2(w.x, -w.y) / uGrid;
+  float seen = texelFetch(ready, ivec2(mod(floor(w.zw + d), uGrid)), 0).r * (1.0 - smoothstep(reach - 1.0, reach - 0.55, far));
+  if (seen == 0.0) return color;
+  vec4 fine = textureGrad(tiles, at, gx * k, gy * k);
+  vec4 soft = textureLod(tiles, at, blur);
+  if (fine.a < 0.05 || soft.a < 0.05) return color;
+  vec3 ratio = (fine.rgb / fine.a + 0.02) / (soft.rgb / soft.a + 0.02);
+  return mix(color, base * clamp(ratio, 0.25, 3.0), seen * smoothstep(0.2, 0.7, soft.a));
+}
+#endif
+#ifdef HAS_RELIEF
+uniform sampler2D uRelief;
+uniform float uReliefOn;
+#endif
 #ifdef HAS_BUMP
 uniform sampler2D uBump;
 uniform float uBumpScale;
-uniform vec2 uTexel;
 #endif
 #ifdef IS_EARTH
 uniform sampler2D uAux;     // water mask
@@ -75,7 +101,6 @@ uniform sampler2D uRingTex;
 #ifdef IS_CLOUDS
 uniform float uOpacity;
 #endif
-varying vec2 vUv;
 varying vec3 vRel;
 varying vec3 vN;
 varying vec3 vT;
@@ -99,12 +124,18 @@ void main() {
 #ifdef HAS_BUMP
   vec3 T = vT;
   if (dot(T, T) > 1e-12) {
+    vec2 texel = 1.0 / vec2(textureSize(uBump, 0));
     T = normalize(T);
     vec3 B = cross(N0, T);
     float h0 = texture2D(uBump, vUv).BUMP_CH;
-    float hu = texture2D(uBump, vUv + vec2(uTexel.x, 0.0)).BUMP_CH;
-    float hv = texture2D(uBump, vUv + vec2(0.0, uTexel.y)).BUMP_CH;
+    float hu = texture2D(uBump, vUv + vec2(texel.x, 0.0)).BUMP_CH;
+    float hv = texture2D(uBump, vUv + vec2(0.0, texel.y)).BUMP_CH;
     N = normalize(N0 - uBumpScale * ((hu - h0) * T + (hv - h0) * B));
+  #ifdef HAS_RELIEF
+    vec2 g = texture2D(uRelief, vUv).rg * 2.0 - 1.0;   // slopes toward east and north, stored as signed square roots
+    g *= abs(g) * 1.6;
+    N = normalize(mix(N, normalize(N0 - g.x * T - g.y * B), uReliefOn));
+  #endif
   }
 #endif
   vec3 L = normalize(uSunRel - vRel);
@@ -119,6 +150,15 @@ void main() {
   vec3 albedo = vec3(0.96);
 #else
   vec3 albedo = texture2D(uMap, vUv).rgb;
+  #ifdef HAS_DETAIL
+  if (uGrid > 0.0) {
+    vec3 base = albedo;
+    vec2 gx = dFdx(vUv), gy = dFdy(vUv);
+    albedo = sharpen(albedo, base, uTiles0, uReady0, uWindow[0], uBlur.x, gx, gy);
+    albedo = sharpen(albedo, base, uTiles1, uReady1, uWindow[1], uBlur.y, gx, gy);
+    albedo = sharpen(albedo, base, uTiles2, uReady2, uWindow[2], uBlur.z, gx, gy);
+  }
+  #endif
 #endif
 #ifdef IS_EARTH
   float water = texture2D(uAux, vUv).r;
@@ -132,6 +172,7 @@ void main() {
   float lights = texture2D(uNight, vUv).r;
   vec3 H = normalize(L + V);
   float spec = pow(max(dot(N0, H), 0.0), 220.0) * water;
+  spec *= mix(0.12, 1.0, smoothstep(0.1, 2.0, length(uCamRel) / length(vRel) - 1.0));   // spread out when seen from low down
   col += vec3(1.0, 0.93, 0.8) * spec * 0.7 * shadow * smoothstep(0.0, 0.1, geo);
   float night = (1.0 - smoothstep(-0.12, 0.1, geo)) + (1.0 - occ) * smoothstep(-0.1, 0.1, geo);
   col += vec3(1.0, 0.72, 0.38) * pow(lights, 1.3) * clamp(night, 0.0, 1.0) * 1.25;

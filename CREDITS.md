@@ -11,10 +11,10 @@ All maps were resized and re-saved for this project. Black-and-white maps were t
 | Mercury | MESSENGER global mosaic. NASA / JHUAPL / Carnegie Institution of Washington / USGS |
 | Venus | Magellan radar mosaic. NASA / JPL / USGS |
 | Earth | Blue Marble and VIIRS 2012 city lights, from NASA GIBS (see below) |
-| Moon | Lunar Reconnaissance Orbiter color and laser-altimeter relief. NASA / GSFC Scientific Visualization Studio / USGS |
+| Moon | Lunar Reconnaissance Orbiter color, and relief from its LOLA laser altimeter. NASA / GSFC / ASU / MIT / USGS |
 | Mars | Viking MDIM 2.1 color mosaic and MOLA relief. NASA / JPL / GSFC / USGS |
 | Vesta, Ceres | Dawn framing camera mosaics and shape models. NASA / JPL-Caltech / UCLA / MPS / DLR / IDA / USGS |
-| Jupiter | Cassini flyby map, 2000. NASA / JPL / Space Science Institute / USGS |
+| Jupiter, Saturn, Uranus, Neptune | Hubble maps, 2019 to 2026, from the [OPAL program](https://archive.stsci.edu/hlsp/opal). NASA / ESA / STScI (see below) |
 | Phobos, Deimos | Viking mosaics. NASA / JPL / USGS |
 | Io, Europa, Ganymede, Callisto | Galileo and Voyager mosaics. NASA / JPL / USGS |
 | Titan, Rhea, Enceladus | Cassini mosaics (Rhea with Voyager). NASA / JPL / Space Science Institute / USGS |
@@ -22,7 +22,13 @@ All maps were resized and re-saved for this project. Black-and-white maps were t
 | Pluto, Charon | New Horizons maps. NASA / JHUAPL / SwRI / USGS |
 | Milky Way | [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851), NASA / GSFC Scientific Visualization Studio, using Gaia DR2 (ESA / Gaia / DPAC) |
 
+This work used data acquired from the NASA/ESA HST Space Telescope, associated with OPAL program (PI: Simon, GO13937), and archived by the Space Telescope Science Institute, which is operated by the Association of Universities for Research in Astronomy, Inc., under NASA contract NAS 5-26555. All maps are available at http://dx.doi.org/10.17909/T9G593.
+
 We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).
+
+### Loaded while you explore
+
+Up close, the page loads map tiles directly from [NASA Solar System Treks](https://trek.nasa.gov) (NASA / JPL-Caltech), [USGS Astrogeology](https://astrogeology.usgs.gov) and [NASA GIBS](https://www.earthdata.nasa.gov/gibs). `site/js/data/sharper-maps.js` lists the exact layers.
 
 ## Data (`site/data/`)
 

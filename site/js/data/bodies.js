@@ -819,10 +819,19 @@ export const SURFACES = {
   ],
   moon: [true, 'Lunar Reconnaissance Orbiter color and laser-altimeter relief (NASA SVS / USGS).'],
   mars: [true, 'Viking color mosaic (NASA / USGS, color-balanced) with MOLA laser-altimeter relief.'],
-  jupiter: [true, 'Cassini flyby map, December 2000 (NASA / USGS). The storms have drifted since.'],
-  saturn: [false, 'Painted: no global NASA color map was found. Ring gaps sit at their measured radii.'],
-  uranus: [false, 'Painted: no global NASA color map was found.'],
-  neptune: [false, 'Painted, with the Great Dark Spot as Voyager 2 saw it in 1989. It has since vanished.'],
+  jupiter: [true, 'Hubble map, December 2025 (NASA / ESA / STScI, OPAL program). The storms have drifted since.'],
+  saturn: [
+    true,
+    'Hubble maps (NASA / ESA / STScI, OPAL program): the north from 2019, the south from 2026. Colors toned toward what the eye sees. Ring gaps sit at their measured radii.',
+  ],
+  uranus: [
+    true,
+    'Hubble map, October 2026 (NASA / ESA / STScI, OPAL program), colors toned toward what the eye sees. The south, half of the globe, is turned away from Earth and is filled in.',
+  ],
+  neptune: [
+    true,
+    'Hubble map, August 2026 (NASA / ESA / STScI, OPAL program), colors toned toward what the eye sees. The far north (18% of the globe) is turned away from Earth and is filled in. The Great Dark Spot that Voyager 2 saw in 1989 has vanished.',
+  ],
   pluto: [
     true,
     'New Horizons color map, 2015 (NASA / JHUAPL / SwRI). The far south (22% of the globe) was in darkness and is filled in.',

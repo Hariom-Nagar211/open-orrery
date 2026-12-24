@@ -8,8 +8,10 @@ import { COMP_R_EARTH, COMP_SUN_R, KM_TRUE, R_SUN_KM, TAU, base64Bytes } from '.
 import { loadJSON } from '../core/files.js';
 import { app, bodies, byId, state } from '../core/state.js';
 import { SUN_INFO } from '../data/bodies.js';
+import { SHARPER_MAPS } from '../data/sharper-maps.js';
 import { inSky } from '../ground/state.js';
 import { lookAtBody } from '../ground/view.js';
+import { detailUniforms, hasDetail, reliefUniforms } from '../render/detail.js';
 import { poleFrame } from '../render/frames.js';
 import { TEX } from '../render/maps.js';
 import { RINGS } from '../render/painted.js';
@@ -156,7 +158,6 @@ function planetMaterial(opts) {
   if (opts.bump) {
     uniforms.uBump = { value: opts.bump };
     uniforms.uBumpScale = { value: opts.bumpScale ?? 2 };
-    uniforms.uTexel = { value: new THREE.Vector2(1 / opts.bump.image.width, 1 / opts.bump.image.height) };
   }
   if (opts.earth) {
     uniforms.uAux = { value: opts.water };
@@ -166,6 +167,14 @@ function planetMaterial(opts) {
     uniforms.uRingN = { value: new THREE.Vector3() };
     uniforms.uRingR = { value: new THREE.Vector2() };
     uniforms.uRingTex = { value: opts.ringTex };
+  }
+  if (opts.detail) {
+    defines.HAS_DETAIL = '';
+    Object.assign(uniforms, detailUniforms());
+  }
+  if (opts.relief) {
+    defines.HAS_RELIEF = '';
+    Object.assign(uniforms, reliefUniforms());
   }
   if (opts.clouds) uniforms.uOpacity = { value: opts.opacity ?? 1 };
   return new THREE.ShaderMaterial({
@@ -321,6 +330,8 @@ export function buildPlanet(def) {
     bump: t.bump,
     bumpCh: t.bump === t.map ? 'a' : 'r',
     bumpScale: def.bump ?? 0,
+    detail: hasDetail(def.id),
+    relief: SHARPER_MAPS[def.id]?.relief,
     earth: def.id === 'earth',
     water: t.water,
     night: t.night,
@@ -433,6 +444,8 @@ export function buildMoon(def) {
     bump: t.bump,
     bumpCh: t.bump === t.map ? 'a' : 'r',
     bumpScale: def.bump ?? 0,
+    detail: hasDetail(def.id),
+    relief: SHARPER_MAPS[def.id]?.relief,
     umbra: def.id === 'moon' ? [0.3, 0.07, 0.02] : null,
     atmoColor: def.atmo?.color,
     atmoRim: def.atmo?.rim ?? 0,

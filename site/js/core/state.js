@@ -25,7 +25,17 @@ export const state = {
   scaleFrom: 0,
   scaleTo: 0,
   scaleAnimStart: -1,
-  show: { orbits: true, labels: true, axes: false, belt: true, kuiper: true, sky: true, clouds: true, craft: true },
+  show: {
+    orbits: true,
+    labels: true,
+    axes: false,
+    belt: true,
+    kuiper: true,
+    sky: true,
+    clouds: true,
+    craft: true,
+    detail: true,
+  },
 };
 export const bodies = []; // every clickable body
 export const byId = {};

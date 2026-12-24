@@ -3,6 +3,7 @@ import { AU_KM, C_KM_S, DAY_MS, J2000_MS, clamp } from '../core/constants.js';
 import { $, DOW, MON, fmtKm, fmtLight } from '../core/format.js';
 import { SPEEDS, app, bodies, byId, state } from '../core/state.js';
 import { PLANET_DEFS, SURFACES } from '../data/bodies.js';
+import { SHARPER_MAPS } from '../data/sharper-maps.js';
 import { wireSky } from '../ground/card.js';
 import { fromWall, wallClock } from '../ground/local-time.js';
 import { inSky } from '../ground/state.js';
@@ -85,7 +86,7 @@ export function selectBody(b) {
       ${stat('Inclination', i.inc)}
     </div>
     <div class="section-title">Data sources</div>
-    <div class="source"><span class="badge ${SURFACES[b.id][0] ? 'real' : 'painted'}">${SURFACES[b.id][0] ? 'Real map' : 'Painted'}</span>${SURFACES[b.id][1]}</div>
+    <div class="source"><span class="badge ${SURFACES[b.id][0] ? 'real' : 'painted'}">${SURFACES[b.id][0] ? 'Real map' : 'Painted'}</span>${SURFACES[b.id][1]}${SHARPER_MAPS[b.id] ? ` Up close, sharper pieces load from ${SHARPER_MAPS[b.id].from}.` : ''}</div>
     ${b.kind === 'star' ? '' : `<div class="source"><span class="badge real">Orbit</span>${orbitSource(b)}</div>`}
     <div class="section-title">Did you know?</div>
     <ul class="facts">${i.facts.map((f) => `<li>${f}</li>`).join('')}</ul>
@@ -230,6 +231,7 @@ export function wireUI() {
   tg('tg-sky', 'sky');
   tg('tg-clouds', 'clouds');
   tg('tg-craft', 'craft');
+  tg('tg-detail', 'detail');
   for (const t of ['bodies', 'craft', 'events']) $('tab-' + t).addEventListener('click', () => showTab(t));
   $('scope-exit').addEventListener('click', overview);
   wireSky();
