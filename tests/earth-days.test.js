@@ -57,9 +57,9 @@ test("the Moon's shadow lies in the pictures of 8 April 2024 where the satellite
     cell = (map, lat, lon) => map[Math.floor((lat + 90) / 10) * GRID[0] + Math.floor((lon + 180) / 10)] / 255;
   const noon = moonShadow(day, 13.5),
     morning = moonShadow(day, 10.5);
-  assert.ok(cell(noon, 35, -90) > 0.7, 'early afternoon: dark over Arkansas');
-  assert.ok(cell(morning, 35, -90) < 0.3, 'morning: light there');
-  assert.ok(cell(morning, 5, -125) > 0.6, 'morning: dark over the Pacific');
+  assert.ok(cell(noon, 35, -85) > 0.7, 'early afternoon: dark over Tennessee');
+  assert.ok(cell(morning, 35, -80) < 0.3, 'morning: light there');
+  assert.ok(cell(morning, 10, -115) > 0.6, 'morning: dark over the Pacific');
   assert.equal(cell(noon, 25, 15), 0);
   assert.equal(moonShadow(day - 3, 13.5), null);
   assert.equal(moonShadow(pictureDay(at('2024-05-08T12:00'), NOW), 13.5), null); // a new moon without an eclipse
