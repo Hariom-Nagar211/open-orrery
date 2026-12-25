@@ -61,6 +61,27 @@ const WORLDS = {
     radius: 1188.3,
     width: 6222,
     out: 2048,
+    poor: [
+      [
+        [-97, 38],
+        [-80, 55],
+        [-60, 64],
+        [-25, 71],
+        [5, 70],
+        [35, 60],
+        [55, 48],
+        [72, 28],
+        [72, 0],
+        [-97, 0],
+      ],
+      [
+        [108, -32],
+        [145, -34],
+        [181, -46],
+        [181, -60],
+        [108, -60],
+      ],
+    ],
   },
   charon: {
     tif: `${USGS}Charon_NewHorizons_Global_DEM_300m_Jul2017_16bit.tif`,
@@ -68,6 +89,27 @@ const WORLDS = {
     radius: 606,
     width: 4230,
     out: 2048,
+    poor: [
+      [
+        [-181, 91],
+        [181, 91],
+        [181, 62],
+        [-30, 62],
+        [-48, 40],
+        [-52, 20],
+        [-61, 8],
+        [-61, -40],
+        [-181, -40],
+      ],
+      [
+        [181, 62],
+        [40, 62],
+        [62, 38],
+        [52, 25],
+        [62, 0],
+        [181, 0],
+      ],
+    ],
   },
   phobos: { tif: `${USGS}Phobos_ME_HRSC_DEM_Global_2ppd.tif`, west: -180, radius: 11.1, width: 698, shape: true },
 };
@@ -146,6 +188,21 @@ async function readTif(id, { tif, width, unit = 1 }) {
   return out;
 }
 
+// `poor`: outlines, as [longitude, latitude], of ground seen only from afar, where the elevations are mostly noise.
+const inside = (outline, lon, lat) =>
+  outline.reduce((is, [x, y], i) => {
+    const [u, v] = outline.at(i - 1);
+    return y > lat !== v > lat && lon < ((u - x) * (lat - y)) / (v - y) + x ? !is : is;
+  }, false);
+function withoutPoor(heights, { width: W, west, poor }) {
+  if (!poor) return heights;
+  return heights.map((h, i) => {
+    const lon = (((((i % W) + 0.5) / W) * 360 + west + 540) % 360) - 180,
+      lat = 90 - ((Math.floor(i / W) + 0.5) / (W / 2)) * 180;
+    return poor.some((outline) => inside(outline, lon, lat)) ? NaN : h;
+  });
+}
+
 // ---------- Slopes ----------
 const site = (name) => fileURLToPath(new URL(`../../site/maps/${name}`, import.meta.url));
 const code = (s) => Math.round(127.5 + 127.5 * Math.sign(s) * Math.sqrt(Math.min(1, Math.abs(s) / STEEPEST)));
@@ -162,10 +219,10 @@ function edges(heights, W, H, reach) {
 async function pack(id, world) {
   const { width: W, out, west, radius, fromCenter, dry, quality = 60 } = world,
     H = W / 2,
-    heights = await (world.read ? world.read(world) : readTif(id, world)),
+    heights = withoutPoor(await (world.read ? world.read(world) : readTif(id, world)), world),
     // The sea is level whatever lies below it.
     water = dry && (await sharp(site('earth-water.jpg')).resize(W, H).extractChannel(0).raw().toBuffer()),
-    sure = edges(heights, W, H, 12),
+    sure = edges(heights, W, H, 24),
     step = (2 * Math.PI) / W,
     rgb = Buffer.alloc(W * H * 3, 128);
   let steepest = 0,

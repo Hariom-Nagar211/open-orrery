@@ -68,4 +68,4 @@ export const SHARPER_MAPS = {
 };
 
 // Worlds with measured ground: maps/<id>-relief.jpg holds how steeply it rises, see tools/data/pack-relief.js.
-export const RELIEF = ['mercury', 'venus', 'earth', 'moon', 'mars', 'vesta', 'ceres'];
+export const RELIEF = ['mercury', 'venus', 'earth', 'moon', 'mars', 'vesta', 'ceres', 'pluto', 'charon'];
