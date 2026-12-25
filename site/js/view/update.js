@@ -191,8 +191,12 @@ function setOccluders(u, b, list) {
 }
 // Sunlight sent back by the planet onto its moons: Jupiter fills a good part of Io's sky.
 function planetshine(u, m) {
-  const size = m.parentBody.radius / m.distKm;
-  u.uShine.value.copy(_shine.copy(u.uOcc.value[0]).normalize());
+  const p = m.parentBody,
+    size = p.radius / m.distKm;
+  // Close together in the compressed view, but the true layout gives the true direction.
+  if (app.scope) _shine.copy(p.real || p.pos).sub(m.real || m.pos);
+  else _shine.copy(p.trueAU).sub(m.trueAU);
+  _shine.normalize();
   u.uShine.value.set(LOOKS[m.id]?.shine ?? 0.004 + 0.5 * size * size, _shine.x, _shine.y, _shine.z);
 }
 const _shine = new THREE.Vector3();

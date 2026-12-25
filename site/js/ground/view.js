@@ -12,7 +12,7 @@ import { SKY_EVENT, inSky, mySky, ownPlace } from './state.js';
 import { bloom, camera, controls, renderer } from '../render/renderer.js';
 import { crafts } from '../scene/spacecraft.js';
 import { sky } from '../scene/stars.js';
-import { setScaleNow, throughBlack, toast } from '../ui/events.js';
+import { setScaleNow, settings, throughBlack, toast } from '../ui/events.js';
 import { layoutInfo, setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
 import { pixelRadius } from '../view/labels.js';
 import { leaveScope } from '../view/telescope.js';
@@ -42,7 +42,7 @@ export async function enterSky({ days = null, look = null } = {}) {
     return;
   }
   throughBlack(() => {
-    const keep = app.saved || { scale: state.scaleTo, speed: state.speedIdx, playing: state.playing };
+    const keep = settings();
     leaveScope();
     app.saved = null;
     for (const e of EVENTS) e.btn?.classList.remove('active');

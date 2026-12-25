@@ -233,9 +233,11 @@ export const STOPS = [
     text: () =>
       !mySky.place
         ? 'One last thing: pick your city, and this page shows the sky above it tonight.'
-        : !guest
-          ? `And this is your own sky tonight, over ${mySky.place.name}. Step outside and compare.`
-          : `Tonight\u2019s sky over ${guest.name}${guest.guessed ? ', a guess from your clock' : ''}, away from the city lights. Pick your own city, then step outside and compare.`,
+        : !ground
+          ? `The last stop is the sky over ${mySky.place.name}. It needs a connection the first time, so look again later.`
+          : !guest
+            ? `And this is your own sky tonight, over ${mySky.place.name}. Step outside and compare.`
+            : `Tonight\u2019s sky over ${guest.name}${guest.guessed ? ', a guess from your clock' : ''}, away from the city lights. Pick your own city, then step outside and compare.`,
     seconds: Infinity,
     async cut(then, still) {
       const found = await prepareSky();
@@ -246,6 +248,7 @@ export const STOPS = [
         if (!found) return then(); // no star names or towns: the words alone have to do
         borrowPlace(found);
       }
+      if (!ground) return then();
       enterSky({
         days: today(),
         look() {
