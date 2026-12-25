@@ -2,15 +2,18 @@
    VISITING A PLACE: the flight there, its story, and the list of places in a world's info panel
    ===================================================================== */
 import { formatSpot, goodHeight, nextLight } from '../astro/places.js';
+import { drivenBy, onPlane, reached } from '../astro/tracks.js';
 import { DEG, clamp } from '../core/constants.js';
 import { $, MON } from '../core/format.js';
 import { app, state } from '../core/state.js';
 import { utcDays } from '../scene/spacecraft.js';
 import { LANDING_SOURCES } from '../data/landings.js';
+import { TRACKS, UNDRAWN } from '../data/tracks.js';
 import { closest } from '../render/detail.js';
 import { camera, controls } from '../render/renderer.js';
 import { flyOver, holdGround } from '../view/camera.js';
 import { above, choosePlace, hasPlaces, placesOf } from '../view/places.js';
+import { dayOf, loadTracks, trackOf } from '../view/tracks.js';
 import { displayRadius, updateSystem } from '../view/update.js';
 import { cutTo, endEvent, fmtDate, throughBlack, toast } from './events.js';
 import { selectBody, setDateInput, swatchCSS, updateClock } from './panels.js';
@@ -33,8 +36,14 @@ let lifted = null; // the world whose clouds a visit switched off, until you lea
 function setClouds(on) {
   state.show.clouds = $('tg-clouds').checked = on;
 }
-export function visit(p) {
-  const b = p.body;
+let asked = null;
+export async function visit(p) {
+  asked = p;
+  if (p.site && p.name in TRACKS) await loadTracks().catch(() => {}); // without its path the place is still worth a visit
+  if (asked !== p) return; // another place was chosen meanwhile
+  const b = p.body,
+    path = p.site && trackOf(p.name),
+    goal = path ? { body: b, at: path.middle } : p;
   endEvent();
   app.focus = b;
   controls.enablePan = false;
@@ -47,8 +56,12 @@ export function visit(p) {
   // Seen from straight above, a feature fills about half of the picture.
   const tall = Math.tan((camera.fov * DEG) / 2),
     fov = 2 * Math.atan(tall * Math.min(1, camera.aspect)),
-    low = Math.max(closest(b) * 1.15, navigator.onLine ? 0 : 0.17), // without sharper maps, stay higher
-    height = p.site ? Math.max(0.06, low) : clamp(goodHeight(p.size * b.radius, b.radius, fov), low, 2.2);
+    low = Math.max(closest(b) * (path ? 0.6 : 1.15), navigator.onLine || path ? 0 : 0.17), // without sharper maps, stay higher
+    height = path
+      ? Math.max(low, (camera.aspect < 0.8 ? 1.5 : 0.8) * goodHeight(path.wide, 1, fov)) // a phone's card hides half of the picture
+      : p.site
+        ? Math.max(0.06, low)
+        : clamp(goodHeight(p.size * b.radius, b.radius, fov), low, 2.2);
   const then = state.days,
     winter = nextLight(b.id, p.lat, p.lon, then) === null && b.parent === VOYAGER.parent,
     light = nextLight(b.id, p.lat, p.lon, winter ? utcDays(VOYAGER.at) : then);
@@ -60,7 +73,7 @@ export function visit(p) {
   if (light === null) night = 'The Sun does not rise here at this time of year, so it stays dark.';
   if (light === null || light === then) {
     show();
-    flyOver(b, (v) => above(p, v), height);
+    flyOver(b, (v) => above(goal, v), height);
     return;
   }
   // Dark now: move to the next morning, and say so.
@@ -71,7 +84,7 @@ export function visit(p) {
   said.push(`It was night there: time moved to ${sameDay ? 'the next morning' : fmtDate(light)}`);
   throughBlack(() => {
     goTo(light);
-    cutTo(b, above(p), displayRadius(b) * (1 + height));
+    cutTo(b, above(goal), displayRadius(b) * (1 + height));
     holdGround(b, height);
     show();
   });
@@ -91,6 +104,50 @@ export function afterVisit() {
 }
 $('tg-clouds').addEventListener('change', () => (lifted = null)); // the visitor's own choice stays
 
+// ---------- The path of a rover ----------
+// The distance and a small map, north up, as far as the rover had come on the date shown.
+function pathOf(p) {
+  if (UNDRAWN.includes(p.name))
+    return { map: '<p class="path-how">We found no published coordinates of this rover’s path, so none is drawn.</p>' };
+  const path = p.site && trackOf(p.name);
+  if (!path) return null;
+  const about = TRACKS[p.name],
+    [rover, ...more] = path.parts,
+    day = dayOf(p.name),
+    last = rover.until ?? rover.day.at(-1);
+  if (reached(rover, day) < 2)
+    return { map: '<p class="path-how">On this date there was no path to show yet.</p>', source: about.source };
+  const until = fmtDate(state.days - Math.max(0, day - last)),
+    going = day < last;
+  const km = rover.km
+    ? `${drivenBy(rover.km, day).toFixed(1)} km up to ${until}`
+    : `${about.km} km${going ? ' in the end' : ''}`;
+  // The frame holds the whole path, so that it can be compared from one date to another.
+  const r = p.body.radius,
+    lines = path.parts.map((t) => onPlane(t, rover, r)),
+    all = lines.flat(),
+    span = (i) => [Math.min(...all.map((q) => q[i])), Math.max(...all.map((q) => q[i]))],
+    [west, east] = span(0),
+    [south, north] = span(1),
+    W = 300,
+    k = Math.min((W - 24) / (east - west), 190 / (north - south)),
+    H = Math.round((north - south) * k + 44),
+    x = (q) => (W / 2 + (q[0] - (west + east) / 2) * k).toFixed(1),
+    y = (q) => (12 + (north - q[1]) * k).toFixed(1);
+  const line = (points, kind) =>
+    points.length > 1 ? `<polyline class="${kind}" points="${points.map((q) => `${x(q)},${y(q)}`).join(' ')}"/>` : '';
+  const seen = lines.map((l, i) => l.slice(0, reached(path.parts[i], day))),
+    here = seen[0].at(-1),
+    bar = [0.5, 1, 2, 5, 10].findLast((n) => n * k < W / 3) || 0.5;
+  const map = `<svg class="path-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of the path, north up">
+      ${line(seen[0], about.joined ? 'joined' : 'drive')}${more.map((_, i) => line(seen[i + 1], 'flight')).join('')}
+      <circle class="start" cx="${x([0, 0])}" cy="${y([0, 0])}" r="3.5"/><circle class="end" cx="${x(here)}" cy="${y(here)}" r="3.5"/>
+      <path class="bar" d="M12 ${H - 8}h${(bar * k).toFixed(1)}"/><text x="${(18 + bar * k).toFixed(1)}" y="${H - 4}">${bar} km</text>
+      <text x="${W - 12}" y="${H - 4}" text-anchor="end">north is up</text>
+    </svg><p class="path-how">${about.how}</p>`;
+  return { km, map, source: about.source };
+}
+
 // ---------- Its story ----------
 function showStory(p, night, then) {
   const b = p.body,
@@ -104,6 +161,7 @@ function showStory(p, night, then) {
     : b.id === 'earth'
       ? { text: 'Natural Earth', url: 'https://www.naturalearthdata.com/' }
       : { text: 'IAU / USGS Gazetteer of Planetary Nomenclature', url: 'https://planetarynames.wr.usgs.gov/' };
+  const path = pathOf(p);
   const exact = p.off
     ? ` Known to within about ${p.off} km.`
     : p.rough
@@ -121,11 +179,14 @@ function showStory(p, night, then) {
       ${stat('Date', p.date && fmtDay(p.date))}
       ${stat('Who', p.by)}
       ${stat(p.style === 'crater' ? 'Diameter' : 'Size', p.km && fmtSize(p.km))}
+      ${stat('Distance driven', path?.km, true)}
       ${stat('Coordinates', formatSpot(p.lat, p.lon), !p.km)}
       ${stat('Origin of the name', p.origin, true)}
     </div>
+    ${path?.map || ''}
     <div class="section-title">Data sources</div>
     <div class="source"><span class="badge real">Position</span><a href="${source.url}" target="_blank" rel="noopener">${source.text}</a>.${exact}</div>
+    ${path?.source ? `<div class="source"><span class="badge real">Path</span><a href="${path.source.url}" target="_blank" rel="noopener">${path.source.text}</a>.</div>` : ''}
     <div class="info-actions">
       <button class="text-btn" id="place-back">Back to ${onWorld(b)}</button>
       <button class="text-btn" id="place-next">Next place</button>

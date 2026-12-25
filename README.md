@@ -6,7 +6,7 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 
 - **Fly to any world.** The Sun, all eight planets, Pluto, Ceres, Eris and Vesta, 21 moons, 22,800 real asteroids and Kuiper belt objects, six comets from Halley to NEOWISE, and the first three visitors known to come from other stars.
 - **Come down to the ground.** Zoom in on 23 worlds and sharper maps stream in from NASA and USGS, down to about 80 m per pixel on the Moon.
-- **Visit famous places.** Land at Apollo 11, look into Tycho or fly over Olympus Mons. 2,255 names on 28 worlds appear as you come close, with stories for the best-known ones and for 54 landing and impact sites.
+- **Visit famous places.** Land at Apollo 11, look into Tycho or fly over Olympus Mons. 2,255 names on 28 worlds appear as you come close, with stories for the best-known ones and for 54 landing and impact sites. Low above eight of them, lines show where the rovers really drove, from NASA’s records and other published measurements.
 - **Stand under your own sky.** Pick your city to see tonight's stars, planets and Moon, with real daylight, rise and set times, and upcoming eclipses.
 - **Ride along.** Follow Voyager, Cassini, New Horizons, Juno, Webb, Perseverance and Artemis II on the paths they really flew.
 - **Watch 41 events.** From the night Galileo found Jupiter's moons in 1610 to Venus passing in front of Jupiter in 2065.

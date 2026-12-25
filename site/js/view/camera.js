@@ -13,6 +13,7 @@ import { selectBody, setSpeed } from '../ui/panels.js';
 import { fitScreen } from '../ui/sheet.js';
 import { focusCraft, rideTurn } from './ride.js';
 import { updateScope } from './telescope.js';
+import { reach } from './tracks.js';
 import { _q, _v, _v2, displayRadius, planetDistScale } from './update.js';
 
 export function refLength() {
@@ -176,7 +177,7 @@ export function updateCamera(now) {
     // Near the ground, a drag or a scroll step has to move the camera less.
     const R = displayRadius(app.focus),
       height = Math.max(0.005, camera.position.distanceTo(controls.target) / R - 1);
-    controls.minDistance = R * (1 + closest(app.focus));
+    controls.minDistance = R * (1 + closest(app.focus) * reach());
     // Under a finger the ground should stay where it was touched, which takes a little less than half the speed.
     controls.rotateSpeed = Math.min(0.6, (fingers.used ? 0.14 : 0.3) * height);
     controls.zoomSpeed = (1.1 * height) / (1 + height);

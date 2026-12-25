@@ -16,6 +16,7 @@ import { LANDMARKS } from '../data/landmarks.js';
 import { camera } from '../render/renderer.js';
 import { crafts } from '../scene/spacecraft.js';
 import { onGround } from './camera.js';
+import { updateTracks } from './tracks.js';
 
 const EVERY_MS = 250; // time between two choices of names
 const TURNING = 0.7; // radians per second: names on ground that turns faster are a blur, so they hide
@@ -262,6 +263,7 @@ let shown = null, // the world whose names are up
   turning = 0,
   before = 0;
 export function updatePlaces() {
+  updateTracks();
   const b = app.focus,
     now = performance.now(),
     dt = Math.min(0.1, (now - before) / 1000);

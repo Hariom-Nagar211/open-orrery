@@ -142,3 +142,52 @@
 #place-name:focus {
   outline: none; /* only moves the keyboard's place to the new card */
 }
+
+/* The path of a rover, drawn to scale */
+.path-map {
+  display: block;
+  width: 100%;
+  margin: 10px 0 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.path-map polyline,
+.path-map .bar {
+  fill: none;
+  stroke: #ffc56b;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.path-map .joined {
+  stroke-dasharray: 5 4;
+}
+.path-map .flight {
+  stroke: #8fd0ff;
+  stroke-width: 1.2;
+}
+.path-map .bar {
+  stroke: #dfe7f3;
+}
+.path-map text {
+  font-size: 11px;
+  fill: #b9c4d6;
+}
+.path-map .start {
+  fill: #0b1120;
+  stroke: #ffc56b;
+  stroke-width: 1.6;
+}
+.path-map .end {
+  fill: #ffc56b;
+}
+.path-how {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.stats + .path-how {
+  margin-top: 10px;
+}
