@@ -22,6 +22,8 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 | ![Africa, Arabia and the Indian Ocean under the clouds of that day](docs/images/earth.jpg) | ![Saturn and its rings with two moons](docs/images/saturn.jpg) | ![Ridges, valleys and craters on Mars](docs/images/mars.jpg) |
 | **Vesta in its real shape** | **Where Apollo 17 drove** | **The evening sky from Delhi** |
 | ![The lumpy asteroid Vesta with grooves and craters in low sunlight](docs/images/vesta.jpg) | ![Three dashed paths across a valley between mountains on the Moon](docs/images/apollo17.jpg) | ![Constellations, the Moon and Saturn over the western horizon](docs/images/night.jpg) |
+| **Standing where Apollo 17 landed** | **The delta Perseverance explored** | **Sunset on Mars** |
+| ![A flat-topped mountain under a black sky with Earth above it](docs/images/moon-stand.jpg) | ![Pale cliffs under an orange sky](docs/images/mars-delta.jpg) | ![The Sun with a blue glow just above the crater rim](docs/images/mars-sunset.jpg) |
 
 ## Run it
 
@@ -37,7 +39,7 @@ Then open <http://localhost:8765>. There is nothing to install and no build step
 
 ### One file, no internet
 
-`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 39 MB). Double-click it to open it, even offline. Only the sharper maps, the daily pictures of Earth, the newest sunspots and the Space Station need a connection.
+`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 43 MB). Double-click it to open it, even offline. Only the sharper maps, the daily pictures of Earth, the newest sunspots and the Space Station need a connection.
 
 ## How accurate is it?
 
@@ -65,7 +67,7 @@ Outside 1900–2100 the planets fall back to simpler orbits and are less exact. 
 
 ### What is real and what is painted
 
-Most maps come from spacecraft. Jupiter, Saturn, Uranus and Neptune are Hubble maps from 2019 to 2026. No spacecraft has been to Eris, so its surface is painted, and so are the clouds of Venus and the haze of Titan. The Sun is painted too, but its spots are real: every larger group since May 1874 is at the place, and as large, as observers measured it on that day. On dates without a record it shows none. Earth looks as satellites photographed it on the day shown, for any day since 24 February 2000, once you are near and time runs at 10 minutes per second or slower. For other dates, and without a connection, the clouds of one day in September 2025 stand in, and the info panel says so. At the stops on the Moon and Mars, the shape of the land and the marks on it are measured from orbit: a height every 1 or 2 m nearby, 5 to 20 m farther out. Smaller rocks, the lander, the rover and their tracks are missing, and the ground right in front of you is smoother than the real one. The Martian sky is calculated from the size and material of its dust, for an ordinary amount of it. Some maps were black and white and have been tinted, and areas no spacecraft has photographed are a plain tone, as on the five large moons of Uranus, or filled in from their surroundings. The info panel of every body says which is which.
+Most maps come from spacecraft. Jupiter, Saturn, Uranus and Neptune are Hubble maps from 2019 to 2026. No spacecraft has been to Eris, so its surface is painted, and so are the clouds of Venus and the haze of Titan. The Sun is painted too, but its spots are real: every larger group since May 1874 is at the place, and as large, as observers measured it on that day. On dates without a record it shows none. Earth looks as satellites photographed it on the day shown, for any day since 24 February 2000, once you are near and time runs at 10 minutes per second or slower. For other dates, and without a connection, the clouds of one day in September 2025 stand in, and the info panel says so. At the stops on the Moon and Mars, the shape of the land and the marks on it are measured from orbit: a height every 1 or 2 m nearby and 5 to 20 m farther out. Where those maps end, 12 km away or more, laser heights every 2 to 4 km continue the hills on the horizon. Smaller rocks, the lander, the rover and their tracks are missing, and the ground right in front of you is smoother than the real one. The Martian sky is calculated from the size and material of its dust, for an ordinary amount of it. Some maps were black and white and have been tinted, and areas no spacecraft has photographed are a plain tone, as on the five large moons of Uranus, or filled in from their surroundings. The info panel of every body says which is which.
 
 A few things are changed on purpose:
 

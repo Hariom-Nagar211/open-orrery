@@ -5,10 +5,13 @@
 //
 // Usage: npm install --no-save sharp && node tools/data/pack-ground.js path/to/folder [stop ...]
 // The folder keeps what was downloaded, about 1 GB; the files themselves are far larger, and only the rows in reach are fetched.
+// Two files have to be there already, as for pack-relief.js: ldem_16.img (Moon, LOLA) and megt90n000eb.img (Mars, MOLA).
+// They show the land beyond the edge of the finer maps.
 import sharp from 'sharp';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { STOPS } from '../../site/js/data/stops.js';
 import { AROUND, FAR, OUT, ringRadius, skyline, sunk, writeGround } from '../../site/js/astro/rings.js';
+import { join } from 'node:path';
 import { openTiff } from './tiff-rows.js';
 
 const [folder, ...only] = process.argv.slice(2);
@@ -19,6 +22,7 @@ const LROC = 'https://pds.lroc.im-ldi.com/data/LRO-L-LROC-5-RDR-V1.0/LROLRC_2001
 const WORLDS = {
   moon: {
     radius: 1737.4,
+    beyond: { file: 'ldem_16.img', get: 'readInt16LE', unit: 0.5 },
     upright: 20, // latitude at which the map is true to scale
     middle: 180,
     heights: [
@@ -36,6 +40,7 @@ const WORLDS = {
   },
   mars: {
     radius: 3396.19,
+    beyond: { file: 'megt90n000eb.img', get: 'readInt16BE', unit: 1 },
     upright: 0,
     middle: 0,
     heights: [
@@ -60,7 +65,9 @@ const WORLDS = {
   },
 };
 
-// A layer answers value(lat, lon): between the four nearest measurements, or NaN.
+// A smooth curve through b and c (Catmull-Rom): straight lines between heights would show as flat patches in low light.
+const curve = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+// A layer answers value(lat, lon): between the nearest measurements, or NaN.
 async function layer(world, L, stops) {
   const t = await openTiff(L.url, folder),
     k = world.radius * 1000 * DEG,
@@ -115,9 +122,30 @@ async function layer(world, L, stops) {
       if (q.some(empty)) return NaN;
       const u = x - x0,
         w = y - y0;
+      if (t.bits === 32 && x0 > 0 && x0 + 2 < t.width && y0 > 0 && y0 + 2 < p.n) {
+        const across = [-1, 0, 1, 2].map((j) => {
+          const k = i + j * t.width;
+          return [p.v[k - 1], p.v[k], p.v[k + 1], p.v[k + 2]];
+        });
+        if (!across.some((r) => r.some(empty))) return curve(...across.map((r) => curve(...r, u)), w);
+      }
       return (q[0] * (1 - u) + q[1] * u) * (1 - w) + (q[2] * (1 - u) + q[3] * u) * w;
     }
     return NaN;
+  };
+}
+// Heights of a whole world, 16 to a degree, from 90° north and 0° east.
+async function globe({ file, get, unit }) {
+  const raw = await readFile(join(folder, file)),
+    W = 5760,
+    at = (x, y) => raw[get](2 * (y * W + ((x + W) % W))) * unit;
+  return (lat, lon) => {
+    const x = ((lon + 360) % 360) * 16 - 0.5,
+      y = (90 - lat) * 16 - 0.5,
+      x0 = Math.floor(x),
+      y0 = Math.floor(y),
+      across = [-1, 0, 1, 2].map((j) => curve(...[-1, 0, 1, 2].map((i) => at(x0 + i, y0 + j)), x - x0));
+    return curve(...across, y - y0);
   };
 }
 // The place at a distance and direction from the stop.
@@ -228,7 +256,8 @@ for (const stop of STOPS) {
   const world = WORLDS[stop.world],
     mine = STOPS.filter((s) => s.world === stop.world),
     to = going(stop, world.radius);
-  const { heights, photos } = (layers[stop.world] ||= {
+  const { heights, photos, beyond } = (layers[stop.world] ||= {
+    beyond: await globe(world.beyond),
     heights: await Promise.all(world.heights.map((L) => layer(world, L, mine))),
     photos: await Promise.all(world.photos.map((L) => layer(world, L, mine))),
   });
@@ -246,7 +275,8 @@ for (const stop of STOPS) {
   let gaps = 0,
     nearGaps = 0;
   for (let a = 0; a < AROUND; a++) {
-    let last = 0;
+    let last = 0,
+      edge = null; // where the finer map ends in this direction, and how much higher it is there than the coarse one
     for (let r = 0; r < OUT; r++) {
       const i = r * AROUND + a,
         d = ringRadius(r),
@@ -256,13 +286,17 @@ for (const stop of STOPS) {
       if (Number.isNaN(v)) {
         gaps++;
         if (d < 2000) nearGaps++;
-        v = last; // beyond the measurements the land goes on level
+        const coarse = beyond(...to(d, (a * 2 * Math.PI) / AROUND));
+        edge ??= { d, step: last - coarse };
+        v = coarse + edge.step * Math.exp((edge.d - d) / 3000);
+      } else {
+        edge = null;
+        last = v;
       }
-      last = v;
       h[i] = v - foot - sunk(d, world.radius);
     }
   }
-  // Which directions show land that was filled in?
+  // Which directions show land from the coarse map?
   const measured = h.map((v, i) => (Number.isNaN(fine[i]) && Number.isNaN(wide[i]) ? NaN : v)),
     [all, sure] = [h, measured].map((x) => skyline(x, stop.eye)),
     filled = all.filter((v, a) => v > sure[a] + 0.02).length;
@@ -291,6 +325,6 @@ for (const stop of STOPS) {
   await writeFile(file('jpg'), jpg);
   const sky = Array.from({ length: 24 }, (_, k) => all[Math.round((k / 24) * AROUND)].toFixed(1));
   console.log(
-    `${stop.id}: ground at ${foot.toFixed(1)} m, layers ${offset.toFixed(1)} m apart, ${((100 * gaps) / h.length).toFixed(1)}% filled (${nearGaps} within 2 km), seen in ${filled} of ${AROUND} directions; ${(bin.length / 1024).toFixed(0)} + ${(jpg.length / 1024).toFixed(0)} KB\n  skyline every 15° from north: ${sky.join(' ')}`,
+    `${stop.id}: ground at ${foot.toFixed(1)} m, layers ${offset.toFixed(1)} m apart, ${((100 * gaps) / h.length).toFixed(1)}% from the coarse map (${nearGaps} within 2 km), seen in ${filled} of ${AROUND} directions; ${(bin.length / 1024).toFixed(0)} + ${(jpg.length / 1024).toFixed(0)} KB\n  skyline every 15° from north: ${sky.join(' ')}`,
   );
 }

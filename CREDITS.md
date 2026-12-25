@@ -51,6 +51,7 @@ Heights and brightness around six places, cut into rings by `tools/data/pack-gro
 | --- | --- |
 | Apollo 17 | [Lunar Reconnaissance Orbiter Camera stereo models, 2 m and 5 m](https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_APOLLO17_2M), and the photo that goes with them. NASA / GSFC / Arizona State University, public domain |
 | Perseverance | USGS maps for the Mars 2020 landing from [HiRISE](https://doi.org/10.5066/P9REJ9JN) (1 m heights, 25 cm photo) and [CTX](https://doi.org/10.5066/P906QQT8) (20 m and 5 m) pictures. USGS / NASA / JPL-Caltech / University of Arizona / MSSS, public domain |
+| The horizon beyond those maps | LOLA (Moon) and MOLA (Mars) laser altimeters, 16 heights per degree. NASA / GSFC / MIT |
 | Where the stops are | Apollo 17: Haase et al. 2019, Earth and Space Science 6, 59, [doi:10.1029/2018EA000408](https://doi.org/10.1029/2018EA000408). Perseverance: [the rover's own map](https://mars.nasa.gov/mmgis-maps/M20/Layers/json/M20_waypoints.json), NASA / JPL-Caltech |
 
 ### Loaded while you explore
