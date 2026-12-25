@@ -297,7 +297,7 @@ export function legAt(id, d) {
   if (d < a || d > b) return null;
   for (const n of L.near) if (d >= n.t0 && d <= n.t1) return n;
   const leg = L.legs.find((l) => d <= l.t1);
-  return d >= leg.t0 - 0.001 ? leg : null; // a few paths have gaps
+  return leg && d >= leg.t0 - 0.001 ? leg : null; // a few paths have gaps
 }
 // Position (km) relative to the leg's center body.
 export function legPosition(leg, d) {
