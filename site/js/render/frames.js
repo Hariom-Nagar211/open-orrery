@@ -16,3 +16,13 @@ export function poleFrame(raDeg, decDeg) {
   const m = new THREE.Matrix4().makeBasis(Q3, P3, Z);
   return { P: P3, Q: Q3, R: R3, quat: new THREE.Quaternion().setFromRotationMatrix(m) };
 }
+// The same kind of frame from two directions (ecliptic): longitude 0 on the equator, and the north pole.
+const _x = new THREE.Vector3(),
+  _y = new THREE.Vector3(),
+  _z = new THREE.Vector3(),
+  _m = new THREE.Matrix4();
+export function axesFrame(zero, north, quat) {
+  eclToThree(...zero, _x);
+  eclToThree(...north, _y);
+  return quat.setFromRotationMatrix(_m.makeBasis(_x, _y, _z.crossVectors(_x, _y)));
+}

@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { DAY_MS, DEG, J2000_MS } from '../site/js/core/constants.js';
 import { lunarEclipse, nextAge, nightAt, planetMagnitude, skyAt, solarEclipse } from '../site/js/astro/ground.js';
+import { bodyKm, toTDB } from '../site/js/astro/orbits.js';
 
 const REF = JSON.parse(await readFile(new URL('./reference/sky.json', import.meta.url), 'utf8'));
+const NASA = JSON.parse(await readFile(new URL('./reference/eclipses.json', import.meta.url), 'utf8'));
 const day = (iso) => (Date.parse(iso) - J2000_MS) / DAY_MS;
 const site = (name) => ({ lat: REF.places[name][0], lon: REF.places[name][1] });
 const vector = (az, alt) => [
@@ -70,4 +72,54 @@ test('the total lunar eclipse of 31 December 2028 is seen from Delhi', () => {
   assert.equal(e.type, 'Total');
   assert.ok(e.all);
   assert.ok(Math.abs(e.peak - day('2028-12-31T16:52Z')) * 1440 < 1);
+});
+
+// Where a body stands as seen from the center of the Earth, with the time its light needs.
+function seen(id, d) {
+  const e = bodyKm('earth', d);
+  let v = bodyKm(id, d).map((x, i) => x - e[i]);
+  for (let k = 0; k < 2 && id !== 'sun'; k++)
+    v = bodyKm(id, d - Math.hypot(...v) / 299792.458 / 86400).map((x, i) => x - e[i]);
+  return v;
+}
+// How far the axis of the Moon's shadow passes from the center of the Earth, in Earth radii.
+function gamma(d) {
+  const m = seen('moon', d),
+    s = seen('sun', d),
+    axis = m.map((x, i) => x - s[i]),
+    along = m.reduce((sum, x, i) => sum + x * axis[i], 0) / Math.hypot(...axis) ** 2;
+  return Math.hypot(...m.map((x, i) => x - along * axis[i])) / 6378.137;
+}
+
+test('every solar eclipse of this century matches the NASA catalog within 2 seconds and 5 km', () => {
+  for (const [when, want] of NASA.solar) {
+    let a = day(when) - 0.02,
+      b = a + 0.04;
+    for (let i = 0; i < 40; i++) {
+      const p = a + (b - a) / 3,
+        q = b - (b - a) / 3;
+      if (gamma(p) < gamma(q)) b = q;
+      else a = p;
+    }
+    const late = (a - day(when)) * 86400;
+    assert.ok(Math.abs(late) < 2, `${when}: ${late.toFixed(1)} s`);
+    assert.ok(Math.abs(gamma(a) - Math.abs(want)) < 0.0008, `${when}: ${gamma(a).toFixed(4)}, not ${want}`);
+  }
+});
+
+test('every lunar eclipse of this century is in the list, with the kind and length NASA gives', () => {
+  const places = [0, 180].map((lon) => ({ lat: 0, lon })); // one of them always sees it
+  for (const [when, type, , minutes] of NASA.lunar) {
+    const tdb = day(when),
+      utc = tdb - (toTDB(tdb) - tdb),
+      full = nextAge(utc - 3, 180),
+      e = lunarEclipse(places[0], full) || lunarEclipse(places[1], full);
+    if (type === 'N') {
+      assert.equal(e, null, when);
+      continue;
+    }
+    assert.equal(e?.type, type === 'T' ? 'Total' : 'Partial', when);
+    assert.ok(Math.abs(e.peak - utc) * 86400 < 5, `${when}: deepest`);
+    assert.ok(Math.abs((e.end - e.start) * 1440 - minutes) < 0.2, `${when}: length`);
+  }
 });

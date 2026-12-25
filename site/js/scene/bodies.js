@@ -456,7 +456,6 @@ export function buildMoon(def) {
     look: LOOKS[def.id] || {},
   });
   b.mesh = new THREE.Mesh(def.id === 'moon' ? SPHERE_MID : SPHERE_LO, b.mat);
-  b.mesh.rotation.y = -Math.PI / 2; // put longitude 0 (sub-parent point) on +Z, the lookAt axis
   b.mesh.userData.body = b;
   b.group.add(b.mesh);
   if (t.under) b.veil = { over: t.map, under: t.under };
