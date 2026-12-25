@@ -761,7 +761,7 @@ export function buildCrafts() {
     if (c.size)
       c.rC = c.rT = c.R = (c.radius = c.size) * KM_TRUE; // the nucleus is drawn at its real size
     else if (c.comet) c.rC = c.rT = c.R = CRAFT_R / 3;
-    c.group = craftModel(def.model);
+    c.group = c.flight ? new THREE.Group() : craftModel(def.model); // the others are built with their path
     c.group.scale.setScalar(c.R);
     if (c.comet) buildTail(c);
     c.group.visible = false;
@@ -817,6 +817,7 @@ export function whenLoaded(ids, then, failed) {
       for (const c of crafts)
         if (files.has(c.flight)) {
           [c.t0, c.t1] = craftSpan(c.id);
+          if (!c.group.children.length) c.group.add(...craftModel(c.model).children);
           c.stops = new Set(CRAFT[c.id].legs.map((l) => l.c));
           if (c.station) {
             c.elements = known;
