@@ -33,7 +33,7 @@ Then open <http://localhost:8765>. There is nothing to install and no build step
 
 ### One file, no internet
 
-`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 26 MB). Double-click it to open it, even offline. Only the sharper maps need a connection.
+`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 31 MB). Double-click it to open it, even offline. Only the sharper maps need a connection.
 
 ## How accurate is it?
 
