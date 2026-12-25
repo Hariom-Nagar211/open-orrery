@@ -127,7 +127,7 @@ export function standCard() {
           `<button class="text-btn" data-moment="${k}">${MOMENTS[k].name ?? `${s.moment}, ${fmtDate(utcDays(s.when))}`}</button>`,
       )
       .join('')}</div>
-    <p class="place-note stand-note">The shape of the land is measured from orbit, with a height every ${mars ? '1 m nearby and every 20 m' : '2 m nearby and every 5 m or more'} farther out. Smaller rocks${mars ? ', the rover' : ', the lander'} and tracks are missing.${mars ? ' The sky is computed for an ordinary amount of dust; on real days it varies.' : ''}</p>
+    <p class="place-note stand-note">The shape of the land is measured from orbit, with a height every ${mars ? '1 m nearby and every 20 m' : '2 m nearby and every 5 m'} farther out. Smaller rocks${mars ? ', the rover' : ', the lander'} and tracks are missing.${mars ? ' The sky is computed for an ordinary amount of dust; on real days it varies.' : ''}</p>
     <div class="section-title">Data sources</div>
     <div class="source"><span class="badge real">Ground</span>${
       mars

@@ -9,7 +9,11 @@ export async function bytes(url, from, length) {
   for (let tries = 1; ; tries++) {
     try {
       const res = await fetch(url, { headers: { Range: `bytes=${from}-${from + length - 1}` } });
-      if (res.status === 429) await wait(1000 * (Number(res.headers.get('retry-after')) || 15 * tries)); // asked to slow down
+      if (res.status === 429) {
+        const pause = Number(res.headers.get('retry-after')) || 15 * tries; // asked to slow down
+        console.log(`the server asks to wait ${pause} s`);
+        await wait(1000 * pause);
+      }
       if (res.status !== 206) throw new Error(`${url}: ${res.status}`);
       const got = Buffer.from(await res.arrayBuffer());
       if (got.length !== length) throw new Error(`${url}: ${got.length} bytes instead of ${length}`);
@@ -23,8 +27,7 @@ export async function bytes(url, from, length) {
 
 const SIZE = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 12: 8, 16: 8 }; // bytes per value, by TIFF type
 // Little-endian, not compressed, in strips of whole rows; also the 64-bit kind used for files over 4 GB.
-export async function openTiff(address, folder) {
-  await mkdir(folder, { recursive: true });
+async function readHead(address) {
   const { url } = await fetch(address, { method: 'HEAD' }); // where the file really is, to be sent there only once
   const top = await bytes(url, 0, 16),
     big = top.readUInt16LE(2) === 43,
@@ -67,6 +70,26 @@ export async function openTiff(address, folder) {
     size = (width * bits) / 8;
   if ((await one(259, 1)) !== 1 || tag[324] || (await one(277, 1)) !== 1)
     throw new Error(`${address}: not a plain TIFF`);
+  return {
+    url,
+    width,
+    height,
+    bits,
+    perStrip,
+    strips,
+    size,
+    scale: await values(33550),
+    corner: await values(33922),
+    geo: await values(34736),
+  };
+}
+
+export async function openTiff(address, folder) {
+  await mkdir(folder, { recursive: true });
+  const about = join(folder, `${basename(address)}.head.json`),
+    head = existsSync(about) ? JSON.parse(await readFile(about, 'utf8')) : await readHead(address);
+  await writeFile(about, JSON.stringify(head));
+  const { url, perStrip, strips, size } = head;
   const where = (y) => strips[Math.floor(y / perStrip)] + (y % perStrip) * size;
   // Rows from, from + step, ... below `to`, one after the other.
   async function rows(from, to, step = 1) {
@@ -92,22 +115,13 @@ export async function openTiff(address, folder) {
       while (jobs.length) {
         const [i, n] = jobs.shift();
         (await bytes(url, where(from + i * step), n * size)).copy(out, i * size);
-        if (jobs.length % 500 === 0) console.log(`${basename(address)}: ${all - jobs.length} of ${all}`);
+        if (jobs.length % 5 === 0) console.log(`${basename(address)}: ${all - jobs.length} of ${all}`);
       }
     };
-    await Promise.all(Array.from({ length: 3 }, work));
+    await work(); // one at a time: the archives limit how much one may ask
     await writeFile(`${kept}.part`, out);
     await rename(`${kept}.part`, kept);
     return out;
   }
-  return {
-    width,
-    height,
-    bits,
-    size,
-    rows,
-    scale: await values(33550),
-    corner: await values(33922),
-    geo: await values(34736),
-  };
+  return { ...head, rows };
 }

@@ -27,8 +27,8 @@ const WORLDS = {
         url: `${LROC}DATA/SDP/NAC_DTM/APOLLO17/NAC_DTM_APOLLO17.TIF`,
         blocks: [
           [20.42, 20.06, 1],
-          [90, 20.42, 16],
-          [20.06, -90, 16],
+          [20.6, 20.42, 1],
+          [20.06, 19.8, 1],
         ],
       },
     ],
@@ -82,8 +82,17 @@ async function layer(world, L, stops) {
       else parts.push(p);
   }
   const held = [];
-  for (const [from, to, step] of parts) {
-    const raw = await t.rows(from, to, step);
+  for (const [from, to, step] of parts.sort((a, b) => a[0] - b[0])) {
+    const raw = await t.rows(from, to, step),
+      last = held.at(-1);
+    // Blocks that touch become one.
+    if (last && t.bits === 32 && last.step === step && last.from + last.n * step === from) {
+      const v = new Float32Array(last.v.length + raw.length / 4);
+      v.set(last.v);
+      v.set(new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), last.v.length);
+      Object.assign(last, { v, n: last.n + raw.length / t.size });
+      continue;
+    }
     held.push({
       from,
       step,
