@@ -112,7 +112,7 @@ export const EVENTS = [
     stop: '2017-09-15T10:31:55',
     speed: 2,
     ride: 'cassini',
-    text: 'Out of fuel after 13 years, Cassini is steered into Saturn. The simulation stops where contact was lost. The last signal took 83 minutes to reach Earth, arriving at 11:55 UTC.',
+    text: 'Almost out of fuel after 13 years, Cassini is steered into Saturn. The simulation stops where contact was lost. The last signal took 83 minutes to reach Earth, arriving at 11:55 UTC.',
   },
   {
     id: 'webb-launch',
@@ -226,14 +226,14 @@ export const EVENTS = [
   {
     id: 'halley-1910',
     group: 'Sky',
-    title: 'Halley\u2019s Comet brushes past Earth',
+    title: 'Halley\u2019s Comet sweeps past Earth',
     when: '19 May 1910',
     start: '1910-05-11T00:00',
     stop: '1910-05-28T00:00',
     speed: 5,
     ride: 'halley',
     dist: 9500,
-    text: 'The comet passes between Earth and the Sun, and its tail sweeps across us or very close by. Some newspapers warned of poison gas and people bought \u201ccomet pills\u201d. Nothing happened.',
+    text: 'The comet passes between Earth and the Sun, 23 million km away at its closest, and its tail sweeps across us or very close by. Some newspapers warned of poison gas and people bought \u201ccomet pills\u201d. Nothing happened.',
   },
   {
     id: 'halley-1986',
@@ -405,7 +405,7 @@ export const EVENTS = [
     stop: '1994-07-18T06:49',
     speed: 2,
     ride: 'shoemaker',
-    text: 'Comet Shoemaker–Levy 9 came in more than 20 pieces. This is the largest, piece G, falling at 60 km every second onto the night side. It left a dark scar wider than Earth. The other pieces are not shown.',
+    text: 'Comet Shoemaker–Levy 9 came in more than 20 pieces. This is piece G, one of the largest, falling at 60 km every second onto the night side. It left a dark scar as wide as Earth. The other pieces are not shown.',
   },
   {
     id: 'hale-bopp',

@@ -133,7 +133,7 @@ export const COMET_DEFS = [
     stats: [
       ['Closest to the Sun', '0.39 AU, on 27 September 2024'],
       ['Closest to Earth', '71 million km, on 12 October 2024'],
-      ['Discovered', 'January 2023, in China and South Africa'],
+      ['Discovered', '9 January 2023 in China, 22 February 2023 in South Africa'],
       ['Nucleus', 'Size not known'],
     ],
     facts: [
@@ -160,9 +160,9 @@ export const COMET_DEFS = [
     ],
     facts: [
       'Its name is Hawaiian for a messenger from afar arriving first.',
-      'Its brightness changed tenfold as it tumbled, so it must be far longer than it is wide.',
+      'Its brightness changed tenfold as it tumbled, so it must be far from round: very long, or very flat.',
       'It sped up slightly on its way out, as if gas was escaping, but nobody saw any.',
-      'It was found five weeks after it had passed the Sun, and was too faint to follow by early 2018.',
+      'It was found almost six weeks after it had passed the Sun, and was too faint to follow by early 2018.',
     ],
   },
   {
@@ -194,7 +194,7 @@ export const COMET_DEFS = [
     jump: '2025-10-29T00:00',
     desc: 'The third visitor from another star, and the fastest. The Sun can barely bend its path, so it crosses the Solar System in almost a straight line.',
     stats: [
-      ['Nucleus', 'At most 5.6 km'],
+      ['Nucleus', 'About 2.6 km'],
       ['Closest to the Sun', '1.36 AU, on 29 October 2025'],
       ['Closest to Earth', '270 million km, on 19 December 2025'],
       ['Speed between the stars', '58 km/s'],

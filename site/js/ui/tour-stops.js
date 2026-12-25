@@ -180,7 +180,7 @@ export const STOPS = [
   },
   {
     text: () =>
-      'Saturn. Its rings are countless pieces of ice, about 280,000 km from edge to edge, yet typically only about 10 meters thick.',
+      'Saturn. Its rings are countless pieces of ice, about 270,000 km from edge to edge, yet typically only about 10 meters thick.',
     seconds: 11,
     speed: 2,
     show: { orbits: false, labels: false, craft: false },

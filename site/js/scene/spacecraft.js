@@ -163,7 +163,7 @@ const CRAFT_DEFS = [
       ['Power', 'Plutonium generator'],
     ],
     facts: [
-      'It carried Ingenuity, the first aircraft to fly on another planet.',
+      'It carried Ingenuity, the first helicopter to fly on another planet.',
       'It drills out cores of rock and stores them in tubes, so that they could be brought to Earth one day.',
       'It carries the first microphones that have worked on Mars.',
     ],
@@ -218,7 +218,7 @@ const CRAFT_DEFS = [
     hidden: true,
     type: 'Piece of a comet · 1994',
     jump: '1994-07-18T02:00',
-    desc: 'The largest of more than 20 pieces of a comet that Jupiter had captured and torn apart. They hit the planet one after another in July 1994. Only this piece is shown.',
+    desc: 'One of the largest of more than 20 pieces of a comet that Jupiter had captured and torn apart. They hit the planet one after another in July 1994. Only this piece is shown.',
     stats: [
       ['Discovered', 'March 1993, already in pieces'],
       ['Torn apart', 'July 1992, on a close pass'],
@@ -227,7 +227,7 @@ const CRAFT_DEFS = [
     ],
     facts: [
       'It was found by Carolyn and Gene Shoemaker and David Levy.',
-      'It is the first crash between two worlds that people saw happen.',
+      'It was the first time people saw two bodies of the solar system collide.',
       'The dark scars it left on the clouds were visible in small telescopes for months.',
     ],
   },
