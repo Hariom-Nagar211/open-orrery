@@ -958,7 +958,7 @@ export const SURFACES = {
   ],
   earth: [
     true,
-    'Blue Marble land and sea floor, VIIRS 2012 city lights (NASA GIBS). Clouds and sea ice are from satellite pictures of one day, 25 September 2025, not live weather. Very close up, the finest cloud edges are invented.',
+    'Clouds, snow, sea ice and land as NOAA and NASA satellites photographed them on the day shown, from 24 February 2000 on (NASA GIBS). Loaded when you are near and time runs slowly. Two or three pictures of the day are joined, with older gaps filled from the day before, so nothing moves within a day. For other dates, for fast time and without a connection, the clouds of 25 September 2025 stand in, over the Blue Marble map. That map also shows where it was night all day. City lights are from 2012. Very close up, the finest cloud edges are invented.',
   ],
   moon: [
     true,

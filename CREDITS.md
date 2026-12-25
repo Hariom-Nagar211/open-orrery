@@ -31,7 +31,7 @@ We acknowledge the use of imagery provided by services from NASA's Global Imager
 
 ### Loaded while you explore
 
-Up close, the page loads map tiles directly from [NASA Solar System Treks](https://trek.nasa.gov) (NASA / JPL-Caltech), [USGS Astrogeology](https://astrogeology.usgs.gov) and [NASA GIBS](https://www.earthdata.nasa.gov/gibs). `site/js/data/sharper-maps.js` lists the exact layers. Sunspots of days newer than the built-in record come from the [NOAA Space Weather Prediction Center](https://www.swpc.noaa.gov).
+Up close, the page loads map tiles directly from [NASA Solar System Treks](https://trek.nasa.gov) (NASA / JPL-Caltech), [USGS Astrogeology](https://astrogeology.usgs.gov) and [NASA GIBS](https://www.earthdata.nasa.gov/gibs). `site/js/data/sharper-maps.js` lists the exact layers. Pictures of Earth on the day shown are the daily corrected reflectance (true color) of the VIIRS instruments on Suomi NPP, NOAA-20 and NOAA-21 and the MODIS instruments on Terra and Aqua, also from NASA GIBS and listed in `site/js/data/earth-days.js`. Sunspots of days newer than the built-in record come from the [NOAA Space Weather Prediction Center](https://www.swpc.noaa.gov).
 
 ## Data (`site/data/`)
 
