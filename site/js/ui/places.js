@@ -45,7 +45,9 @@ export function liftClouds(b) {
 let asked = null;
 export async function visit(p) {
   asked = p;
-  if (p.site && p.name in TRACKS) await loadTracks().catch(() => {}); // without its path the place is still worth a visit
+  // Without its path, or before a slow connection brings it, the place is still worth a visit.
+  if (p.site && p.name in TRACKS)
+    await Promise.race([loadTracks().catch(() => {}), new Promise((done) => setTimeout(done, 1500))]);
   if (asked !== p) return; // another place was chosen meanwhile
   const b = p.body,
     path = p.site && trackOf(p.name),
