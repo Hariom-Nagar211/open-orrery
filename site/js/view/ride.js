@@ -6,7 +6,7 @@ import { tailView, viewDistance } from '../scene/comet.js';
 import { updateCrafts, utcDays, whenLoaded } from '../scene/spacecraft.js';
 import { cutTo, endEvent, fmtDate, pathYears, throughBlack, toast, whyAbsent } from '../ui/events.js';
 import { selectBody, setDateInput, setSpeed } from '../ui/panels.js';
-import { startFlight } from './camera.js';
+import { leaveGround, startFlight } from './camera.js';
 import { updateSystem } from './update.js';
 
 // ---------- Ride-along: the camera sits just beyond the spacecraft, with its planet (or the Sun) ahead ----------
@@ -71,6 +71,7 @@ function rideCraft(c) {
 export function jumpToCraft(c, why) {
   endEvent();
   throughBlack(() => {
+    leaveGround();
     state.days = utcDays(c.jump);
     setDateInput();
     ride(c);

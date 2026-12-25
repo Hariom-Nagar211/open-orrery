@@ -135,7 +135,7 @@ test('nonsense values are left out', () => {
 });
 
 test('values out of range are brought back into it', () => {
-  assert.deepEqual(decodeLink('#1/mars?view=725,400,99999999999', known).look, [5, 90, 1e7]);
+  assert.deepEqual(decodeLink('#1/mars?view=725,400,999999999999', known).look, [5, 90, 1e11]);
   assert.deepEqual(decodeLink('#1/mars?over=-100,190,99999999', known).over, [-90, -170, 1e6]);
   assert.deepEqual(decodeLink('#1/sky?look=-90,120&fov=400', known).sky, [270, 89.4]);
   assert.equal(decodeLink('#1/sky?fov=400', known).fov, 100);

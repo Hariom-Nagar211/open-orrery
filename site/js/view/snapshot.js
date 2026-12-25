@@ -17,7 +17,17 @@ import { viewDistance } from '../scene/comet.js';
 import { crafts, utcDays, whenLoaded } from '../scene/spacecraft.js';
 import { cutTo, endEvent, playEvent, setScaleNow, throughBlack } from '../ui/events.js';
 import { selectBody, setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
-import { focusOn, refLength } from './camera.js';
+import { cloudsLifted, liftClouds } from '../ui/places.js';
+import {
+  chosenSpeed,
+  focusOn,
+  holdGround,
+  leaveGround,
+  onGround,
+  refLength,
+  setScaleMode,
+  slowedTo,
+} from './camera.js';
 import { notLoaded, rideDirection } from './ride.js';
 import { displayRadius, updateSystem } from './update.js';
 
@@ -40,7 +50,9 @@ export function takeView() {
     event: e?.id ?? null,
     days: state.days,
     playing: state.playing,
-    speed: state.speedIdx,
+    speed: chosenSpeed(),
+    slow: slowedTo(), // close to the ground, until you leave it
+    lifted: cloudsLifted(), // the same for clouds
     dir: state.dir,
     scale: sky ? 0 : e && state.scaleTo === (e.scale ?? 1) ? null : state.scaleTo,
     look: null,
@@ -59,7 +71,7 @@ export function takeView() {
     const unit = refLength(),
       off = camera.position.clone().sub(b ? b.pos : controls.target),
       far = off.length();
-    if (b?.mesh && b.kind !== 'star' && far / unit - 1 < LOW) {
+    if (b?.mesh && b.kind !== 'star' && (onGround() || far / unit - 1 < LOW)) {
       b.mesh.updateWorldMatrix(true, false);
       const p = b.mesh.worldToLocal(camera.position.clone()),
         r = p.length();
@@ -125,6 +137,10 @@ function aim(b, v) {
     dist = R * b.viewFactor;
   }
   cutTo(b, dir, Math.max(dist, b.mesh ? R * (1 + closest(b)) : R));
+  if (!v.over || !b.mesh) return;
+  holdGround(b, v.over[2] / b.radius, v.slow ?? undefined);
+  // A link from the ground of a cloudy world: they come back once you leave, as for a visit.
+  if (v.lifted ?? (b.veil && v.show.clouds === false)) liftClouds(b);
 }
 export function showSystem(look, to) {
   holdStill();
@@ -161,6 +177,8 @@ export function openView(v, { now = false, place = null, then } = {}) {
     else {
       skyWelcome();
       mySky.waiting = sky;
+      if (app.saved) setScaleMode(app.saved.scale === 1); // left over from the tour
+      app.saved = null;
     }
     return;
   }
@@ -183,7 +201,9 @@ export function openView(v, { now = false, place = null, then } = {}) {
     return;
   }
   const go = () => {
+    leaveGround();
     endEvent();
+    app.saved = null;
     ownPlace();
     setSwitches(v.show);
     setScaleNow(v.scale);
