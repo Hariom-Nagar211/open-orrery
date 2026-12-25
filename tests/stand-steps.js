@@ -114,6 +114,12 @@ export async function checkStops({ run, wait, expect, cut, forgive, offline }) {
     orrery.enterStand('lookout-hill');
     await pause(2500);
     out.last = at();
+    orrery.enterStand('shorty');
+    await till(() => document.getElementById('fade').classList.contains('on'));
+    await pause(200);
+    orrery.enterStand('delta');
+    await pause(3000);
+    out.fading = at();
     orrery.enterStand('delta');
     orrery.focusOn(orrery.bodies.saturn, { fly: false });
     await pause(2500);
@@ -142,6 +148,7 @@ export async function checkStops({ run, wait, expect, cut, forgive, offline }) {
     return out;
   })()`);
   expect(leave.last === 'lookout-hill', `of two quick choices, ${leave.last} came up`);
+  expect(leave.fading === 'delta', `a choice made while it is black is lost: ${leave.fading}`);
   expect(leave.other, 'a planet chosen while a stop loads does not win');
   expect(!leave.stuck, `something stays changed after leaving a stop by ${leave.stuck}`);
   expect(leave.back === 'perseverance' && leave.whole, `the tour does not lead back to the stop: ${leave.back}`);

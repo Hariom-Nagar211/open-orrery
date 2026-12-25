@@ -12,7 +12,7 @@ import { EVENTS } from '../data/events.js';
 import { stopById } from '../data/stops.js';
 import { toward } from '../ground/local-time.js';
 import { camera, controls, scene } from '../render/renderer.js';
-import { crafts, forgetWait, startWait, utcDays } from '../scene/spacecraft.js';
+import { crafts, startWait, utcDays } from '../scene/spacecraft.js';
 import { sky } from '../scene/stars.js';
 import { setScaleNow, settings, throughBlack, toast } from '../ui/events.js';
 import { layoutInfo, setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
@@ -41,7 +41,7 @@ export async function enterStand(id, { days = null, look = null, fov = null, the
   if (!wanted()) return built.dispose();
   throughBlack(
     () => {
-      forgetWait();
+      if (!wanted()) return built.dispose(); // something else was chosen while it grew dark
       const keep = settings(),
         here = !!standing();
       leaveScope();
