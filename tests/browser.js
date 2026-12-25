@@ -1,4 +1,4 @@
-// Opens the site in a real browser and uses it: every event, the sky from three cities, and back.
+// Opens the site in a real browser and uses it: every event, the sky from three cities, and back. Then once more as a phone.
 //   npm run test:browser                       the website in site/
 //   npm run test:browser -- dist/open-orrery.html   the one-file version, straight from disk
 // Set BROWSER to the path of Chrome, Edge or Chromium if it is not found.
@@ -140,6 +140,106 @@ try {
     return !orrery.scope;
   })()`);
   if (!left) problems.push('leaving the sky view does not work');
+
+  // The same page on a phone, used with emulated fingers.
+  const phoneStart = Date.now();
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await run('delete window.orrery');
+  await send('Page.navigate', { url });
+  await until('the scene on a phone', () => run('!!window.orrery'));
+  const fingers = (type, points) =>
+    send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  const swipe = async (from, to) => {
+    await fingers('touchStart', from);
+    for (let i = 1; i <= 12; i++) {
+      await fingers(
+        'touchMove',
+        from.map(([x, y], k) => [x + ((to[k][0] - x) * i) / 12, y + ((to[k][1] - y) * i) / 12]),
+      );
+      await wait(16);
+    }
+    await fingers('touchEnd', []);
+  };
+  const tapAt = async (x, y) => {
+    await fingers('touchStart', [[x, y]]);
+    await fingers('touchEnd', []);
+  };
+  const middle = (id) =>
+    run(`(() => {
+      const r = document.getElementById('${id}').getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    })()`);
+  const press = async (id) => tapAt(...(await middle(id)));
+  const sheet = () =>
+    run(`['open', 'peek'].filter((c) => document.getElementById('info').classList.contains(c)).join()`);
+  const height = () => run(`document.getElementById('info').getBoundingClientRect().height`);
+  const expect = (ok, what) => ok || problems.push(`phone: ${what}`);
+  const fits = async (where) => {
+    const out = await run(`(() => {
+      const bad = document.documentElement.scrollWidth > innerWidth ? ['the page scrolls sideways'] : [];
+      for (const id of ['topbar', 'timebar', 'btn-sky', 'btn-play', 'speed', 'btn-overview', 'btn-more', 'scope', 'info']) {
+        const el = document.getElementById(id), r = el.getBoundingClientRect();
+        if (!r.width || getComputedStyle(el).opacity === '0') continue;
+        if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) bad.push('#' + id + ' is cut off');
+        if (el.tagName === 'BUTTON' && Math.min(r.width, r.height) < 44) bad.push('#' + id + ' is too small to tap');
+      }
+      return bad;
+    })()`);
+    for (const what of out) expect(false, `${what} (${where})`);
+  };
+  await wait(700);
+  await fits('overview');
+  const name = `document.querySelector('.info-name')?.textContent`;
+  const [vx, vy] = await run(`(() => {
+    const o = orrery, v = o.bodies.venus.pos.clone().project(o.camera);
+    return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight];
+  })()`);
+  await tapAt(vx + 12, vy + 10); // beside it, as fingers do
+  await wait(2300);
+  expect((await run(name)) === 'Venus', `a tap beside Venus chose ${await run(name)}`);
+  expect((await sheet()) === 'open,peek', 'the info sheet does not open as a peek');
+  await fits('a world');
+
+  const low = await height();
+  await press('info-grab');
+  await wait(450);
+  expect((await sheet()) === 'open' && (await height()) > low * 1.8, 'a tap does not expand the sheet');
+  await fits('sheet open');
+  const [gx, gy] = await middle('info-grab');
+  await swipe([[gx, gy]], [[gx, gy + low * 1.6]]);
+  await wait(450);
+  expect((await sheet()) === 'open,peek', 'a drag down does not shrink the sheet');
+  await press('info-close');
+  await wait(350);
+  expect((await sheet()) === '', 'the sheet does not close');
+
+  const far = () => run('orrery.camera.position.distanceTo(orrery.bodies.venus.pos) / orrery.bodies.venus.R');
+  const before = await far();
+  const [[lx, ly], [rx, ry]] = [[150, 400], [240, 400]]; // prettier-ignore
+  await swipe([[lx, ly], [rx, ry]], [[lx - 45, ly], [rx + 45, ry]]); // prettier-ignore
+  await wait(200);
+  expect((await far()) < before * 0.7, 'a pinch does not zoom in');
+  expect((await sheet()) === '', 'a pinch counts as a tap');
+
+  await run(`(async () => {
+    orrery.mySky.place = (await orrery.findPlaces('nairobi'))[0];
+    await orrery.enterSky({ days: orrery.utcDays('2027-01-01T18:00') });
+  })()`);
+  await wait(1300);
+  await fits('sky');
+  const az = await run('orrery.mySky.az');
+  await swipe([[250, 400]], [[150, 400]]);
+  expect((await run('orrery.mySky.az')) !== az, 'a drag does not turn the sky');
+  await press('sky-tonight');
+  await wait(600);
+  expect((await sheet()) === 'open', 'Tonight does not open the card');
+  await press('scope-exit');
+  await wait(1200);
+  expect(await run('!orrery.scope'), 'the sky does not close');
+  console.log(
+    `phone: used for ${((Date.now() - phoneStart) / 1000).toFixed(0)} s, ${await run('document.getElementById("fps").textContent')} fps`,
+  );
   if (screenshot) {
     const { data } = await send('Page.captureScreenshot', { format: 'png' });
     await writeFile(screenshot, Buffer.from(data, 'base64'));
