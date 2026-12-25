@@ -15,9 +15,11 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 - **Share what you see.** *Share view* copies a link that opens the same world, place, date and time.
 - **Use it on a phone.** Tap, drag and pinch. The picture adjusts to what your device can draw smoothly.
 
-| Mars from close by | Saturn | The evening sky from Delhi |
+| Earth on 20 December 2026 | Saturn | Mars from close by |
 | --- | --- | --- |
-| ![Ridges, valleys and craters on Mars](docs/images/mars.jpg) | ![Saturn and its rings with two moons](docs/images/saturn.jpg) | ![Constellations, the Moon and Saturn over the western horizon](docs/images/night.jpg) |
+| ![Africa, Arabia and the Indian Ocean under the clouds of that day](docs/images/earth.jpg) | ![Saturn and its rings with two moons](docs/images/saturn.jpg) | ![Ridges, valleys and craters on Mars](docs/images/mars.jpg) |
+| **Vesta in its real shape** | **Where Apollo 17 drove** | **The evening sky from Delhi** |
+| ![The lumpy asteroid Vesta with grooves and craters in low sunlight](docs/images/vesta.jpg) | ![Three dashed paths across a valley between mountains on the Moon](docs/images/apollo17.jpg) | ![Constellations, the Moon and Saturn over the western horizon](docs/images/night.jpg) |
 
 ## Run it
 
@@ -59,7 +61,7 @@ Outside 1900–2100 the planets fall back to simpler orbits and are less exact. 
 
 ### What is real and what is painted
 
-Most maps come from spacecraft. Jupiter, Saturn, Uranus and Neptune are Hubble maps from 2019 to 2026. No spacecraft has been to Eris, so its surface is painted, and so are the clouds of Venus and the haze of Titan. The Sun is painted too, but its spots are real: every larger group since May 1874 is at the place, and as large, as observers measured it on that day. On dates without a record it shows none. Earth looks as satellites photographed it on the day shown, for any day since 24 February 2000, once you are near and time runs at 10 minutes per second or slower. For other dates, and without a connection, the clouds of one day in September 2025 stand in, and the info panel says so. Some maps were black and white and have been tinted, and areas no spacecraft has photographed, like the north of all five large moons of Uranus, are left as a plain tone. The info panel of every body says which is which.
+Most maps come from spacecraft. Jupiter, Saturn, Uranus and Neptune are Hubble maps from 2019 to 2026. No spacecraft has been to Eris, so its surface is painted, and so are the clouds of Venus and the haze of Titan. The Sun is painted too, but its spots are real: every larger group since May 1874 is at the place, and as large, as observers measured it on that day. On dates without a record it shows none. Earth looks as satellites photographed it on the day shown, for any day since 24 February 2000, once you are near and time runs at 10 minutes per second or slower. For other dates, and without a connection, the clouds of one day in September 2025 stand in, and the info panel says so. Some maps were black and white and have been tinted, and areas no spacecraft has photographed are a plain tone, as on the five large moons of Uranus, or filled in from their surroundings. The info panel of every body says which is which.
 
 A few things are changed on purpose:
 
