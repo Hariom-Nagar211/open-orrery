@@ -3,6 +3,7 @@
    ===================================================================== */
 import * as THREE from 'three';
 import { DEG } from '../core/constants.js';
+import { touch } from '../core/layout.js';
 import { app, bodies, byId, state } from '../core/state.js';
 import { MOON_DEFS } from '../data/bodies.js';
 import { inSky } from '../ground/state.js';
@@ -84,8 +85,9 @@ export function updateVisibility() {
   if (sky) sky.userData.mw.visible = state.show.sky;
 }
 
-function pick(clientX, clientY) {
-  if (app.scope) return app.scope.sky ? pickSky(clientX, clientY) : null;
+// `reach`: how far beside a small body a touch may land, in pixels. 0 for the mouse, which has its own limits.
+function pick(clientX, clientY, reach = 0) {
+  if (app.scope) return app.scope.sky ? pickSky(clientX, clientY, reach || undefined) : null;
   pointer.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
   const meshes = bodies.map((b) => b.mesh);
@@ -96,15 +98,17 @@ function pick(clientX, clientY) {
     return h < c.R * 1.1;
   });
   if (over) return over;
-  if (hit) return hit.object.userData.body;
-  // Small or distant bodies: choose the nearest projected body within 14 px.
+  // A finger on the world already in view probably means the small moon beside it.
+  const large = hit?.object.userData.body;
+  if (large && !(reach && large === app.focus)) return large;
+  // Small or distant bodies: choose the nearest projected body.
   let best = null,
-    bestD = 14;
+    bestD = reach || 14;
   for (const b of [...bodies, ...crafts]) {
     if (b.kind === 'moon' && !nearParent(b)) continue;
     if (b.kind === 'craft' && !b.label.visible) continue;
     _v.copy(b.pos).project(camera);
-    if (_v.z > 1) continue;
+    if (_v.z > 1 || (large && (b === large || behindFocus(b)))) continue;
     const sx = ((_v.x + 1) / 2) * window.innerWidth,
       sy = ((1 - _v.y) / 2) * window.innerHeight;
     const dd = Math.hypot(sx - clientX, sy - clientY);
@@ -113,23 +117,23 @@ function pick(clientX, clientY) {
       best = b;
     }
   }
-  return best;
+  return best || large;
 }
-let downAt = null;
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  downAt = { x: e.clientX, y: e.clientY, t: performance.now() };
-});
-renderer.domElement.addEventListener('pointerup', (e) => {
-  if (!downAt || e.button !== 0) return;
-  const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
-  if (moved < 5 && performance.now() - downAt.t < 500) {
-    const b = pick(e.clientX, e.clientY);
-    if (b) inSky() ? lookAtBody(b.id) : focusOn(b);
-  }
-  downAt = null;
-});
+// Fingers pass through labels so that a drag may begin on one; a tap on one still counts.
+const labelAt = (x, y) =>
+  [...document.querySelectorAll('.label')].find((el) => {
+    if (el.style.display === 'none') return false;
+    const r = el.getBoundingClientRect();
+    return x > r.left - 6 && x < r.right + 6 && y > r.top - 8 && y < r.bottom + 8;
+  });
+export function tapAt(x, y, finger) {
+  const label = (finger || touch()) && labelAt(x, y);
+  if (label) return label.click();
+  const b = pick(x, y, finger ? 30 : 0);
+  if (b) inSky() ? lookAtBody(b.id) : focusOn(b);
+}
 let hoverTick = 0;
 renderer.domElement.addEventListener('pointermove', (e) => {
-  if (++hoverTick % 3) return;
+  if (e.pointerType === 'touch' || ++hoverTick % 3) return;
   renderer.domElement.style.cursor = pick(e.clientX, e.clientY) ? 'pointer' : 'grab';
 });

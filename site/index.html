@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
+<meta name="theme-color" content="#000000">
 <title>Open Orrery: the solar system in 3D</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="description" content="An accurate, interactive 3D model of the solar system in your browser, built on NASA and JPL data. Fly to any world, ride along with spacecraft, or see tonight’s sky from your city.">
@@ -37,8 +38,8 @@
     <div id="time">—</div>
     <div id="status"><span>Scale: <b id="st-scale">Compressed</b></span><span><b id="fps">—</b> fps</span></div>
   </div>
-  <button class="text-btn" id="btn-sky" title="The sky from your city (S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.2 5 5.4.6-4 3.7 1.1 5.3L12 14.4l-4.7 2.7 1.1-5.3-4-3.7 5.4-.6zM2 20h20v1.6H2z"/></svg><span>Sky from my city</span></button>
-  <button class="icon-btn mobile-only" id="btn-bodies" title="Bodies, spacecraft and events" aria-label="Bodies, spacecraft and events">
+  <button class="text-btn" id="btn-sky" title="The sky from your city (S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.2 5 5.4.6-4 3.7 1.1 5.3L12 14.4l-4.7 2.7 1.1-5.3-4-3.7 5.4-.6zM2 20h20v1.6H2z"/></svg><span>Sky<span class="long"> from my city</span></span></button>
+  <button class="icon-btn compact-only" id="btn-bodies" title="Bodies, spacecraft and events" aria-label="Bodies, spacecraft and events" aria-expanded="false" aria-controls="bodies">
     <svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
   </button>
 </div>
@@ -59,6 +60,7 @@
 <div id="fade"></div>
 
 <aside id="info" class="panel" aria-live="polite">
+  <button class="compact-only" id="info-grab" aria-label="Show more" aria-expanded="false" aria-controls="info-content"></button>
   <button class="icon-btn small close" id="info-close" title="Close (camera stays locked)">
     <svg viewBox="0 0 24 24"><path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/></svg>
   </button>
@@ -68,6 +70,7 @@
 <div id="view" class="panel">
   <h3 id="view-head">View <span id="view-caret">▾</span></h3>
   <div class="view-body">
+    <div id="time-more" class="compact-only"></div>
     <div class="seg v-space" role="group" aria-label="Scale mode">
       <button id="scale-comp" class="on" title="Distances and sizes compressed so everything is visible together">Viewable</button>
       <button id="scale-true" title="Real distances and real sizes on one common scale">True scale</button>
@@ -110,19 +113,32 @@
   <button class="icon-btn" id="btn-hide-ui" title="Hide the interface (H)" aria-label="Hide the interface">
     <svg viewBox="0 0 24 24"><path d="M2.1 3.5 3.5 2.1l18.4 18.4-1.4 1.4-3.4-3.4A11 11 0 0 1 12 19.5C6.5 19.5 2.7 15.6 1 12a12.6 12.6 0 0 1 4.3-5.2zm5.2 5.2A4.5 4.5 0 0 0 13.3 14.7l-1.6-1.6a2.2 2.2 0 0 1-2.8-2.8zM12 4.5c5.5 0 9.3 3.9 11 7.5a12.7 12.7 0 0 1-3.2 4.3l-3.4-3.4A4.5 4.5 0 0 0 11.6 7.6L8.9 4.9A11.4 11.4 0 0 1 12 4.5z"/></svg>
   </button>
+  <button class="icon-btn compact-only" id="btn-more" title="More controls and settings" aria-label="More controls and settings" aria-expanded="false" aria-controls="view">
+    <svg viewBox="0 0 24 24"><path d="M3 6h9.2a3 3 0 0 1 5.6 0H21v2h-3.2a3 3 0 0 1-5.6 0H3zm12-.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM3 16h3.2a3 3 0 0 1 5.6 0H21v2h-9.2a3 3 0 0 1-5.6 0H3zm6-.2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>
+  </button>
 </div>
 
 <button class="icon-btn" id="ui-show" title="Show the interface (H)" aria-label="Show the interface">
   <svg viewBox="0 0 24 24"><path d="M12 4.5c5.5 0 9.3 3.9 11 7.5-1.7 3.6-5.5 7.5-11 7.5S2.7 15.6 1 12c1.7-3.6 5.5-7.5 11-7.5zm0 3a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zm0 2.2a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6z"/></svg>
 </button>
-<div id="ui-hint">Interface hidden · press <b>H</b> or the eye button to bring it back</div>
+<div id="ui-hint">Interface hidden · <span class="for-keys">press <b>H</b> or</span><span class="for-touch">tap</span> the eye button to bring it back</div>
 
 <div id="help" class="panel">
-<div class="v-space">  <b>Drag</b> rotate · <b>Right-drag</b> pan · <b>Scroll</b> zoom<br>
+<div class="v-space for-keys">  <b>Drag</b> rotate · <b>Right-drag</b> pan · <b>Scroll</b> zoom<br>
   <b>Click</b> a body to follow it · <b>Esc</b> overview<br>
   <b>Space</b> play/pause · <b>R</b> reverse · <b>[ ]</b> speed · <b>0–9</b> focus<br>
   <b>S</b> sky from your city · <b>E</b> events · <b>H</b> hide / show the interface</div>
-<div class="v-sky"><b>Drag</b> look around · <b>Scroll</b> zoom<br><b>Click</b> a planet to follow it<br><b>Space</b> play/pause · <b>[ ]</b> speed · <b>Esc</b> leave</div>
+<div class="v-sky for-keys"><b>Drag</b> look around · <b>Scroll</b> zoom<br><b>Click</b> a planet to follow it<br><b>Space</b> play/pause · <b>[ ]</b> speed · <b>Esc</b> leave</div>
+<div class="v-space for-touch"><b>Tap</b> a world to fly there<br><b>Drag</b> to turn · <b>Pinch</b> to zoom<br>In the overview, <b>drag with two fingers</b> to move around</div>
+<div class="v-sky for-touch"><b>Drag</b> to look around · <b>Pinch</b> to zoom<br><b>Tap</b> a planet to follow it</div>
+</div>
+
+<div id="lost" role="alertdialog" aria-labelledby="lost-title" hidden>
+  <div>
+    <div class="ld-title" id="lost-title">The 3D view stopped</div>
+    <p>Your device took back the graphics memory it needs. This can happen after a long sleep or with many apps open.</p>
+    <button class="text-btn" id="lost-reload">Reload the page</button>
+  </div>
 </div>
 
 <script type="module" src="js/main.js"></script>

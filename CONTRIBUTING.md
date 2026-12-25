@@ -8,7 +8,7 @@ Thank you for helping. For a bug, open an issue with your browser, your device a
 npm install       # development tools only
 npm start         # http://localhost:8765, reload the page to see a change
 npm test          # accuracy tests, a few seconds
-npm run test:browser   # plays every event in Chrome or Edge, about 40 seconds
+npm run test:browser   # plays every event in Chrome or Edge, then acts as a phone, about a minute
 npm run format
 ```
 
@@ -19,13 +19,15 @@ The site is plain JavaScript modules with no build step.
 | `core/` | Constants, shared state, number formats, file loading |
 | `data/` | Facts about each body, and the list of events |
 | `astro/` | Where everything is: orbits, spacecraft, and the sky from a place on Earth. No graphics, so tests can run it |
-| `render/` | The renderer, map loading, painted surfaces and shaders. `detail.js` streams in the sharper maps |
+| `render/` | The renderer, map loading, painted surfaces and shaders. `detail.js` streams in the sharper maps, `quality.js` adjusts the resolution to the device |
 | `scene/` | Builds the bodies, belts, stars, spacecraft and comet |
-| `view/` | Camera, labels, picking, and what changes every frame |
+| `view/` | Camera, labels, picking, gestures, and what changes every frame |
 | `ground/` | The sky from your city |
-| `ui/` | Panels, events, controls, the tour and links |
+| `ui/` | Panels, events, controls, the tour and links. `sheet.js` arranges the panels on phones and tablets |
 
 The maps in `site/maps/` that need more than a resize are made by the scripts in `tools/data/`; each one says at the top where its input comes from. After changing a map, run `pack-previews.js` to renew its small copy.
+
+Below 1180 px the page uses its layout for phones and tablets. The limits are in `core/layout.js` and `style.css`; keep them the same. Something new that floats over the scene can stay clear of the bars and the info sheet with the CSS lengths `--free-top` and `--free-bottom`.
 
 ## Ground rules
 

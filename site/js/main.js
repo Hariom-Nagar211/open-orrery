@@ -4,7 +4,7 @@
 import { skyAt } from './astro/ground.js';
 import { bodyKm, craftKm, toTDB } from './astro/orbits.js';
 import { $ } from './core/format.js';
-import { SPEEDS, app, byId, state } from './core/state.js';
+import { SPEEDS, app, bodies, byId, state } from './core/state.js';
 import { MOON_DEFS, PLANET_DEFS } from './data/bodies.js';
 import { EVENTS } from './data/events.js';
 import { goSee, refreshSkyCard } from './ground/card.js';
@@ -12,7 +12,7 @@ import { findPlaces, placeAt } from './ground/places.js';
 import { mySky } from './ground/state.js';
 import { enterSky } from './ground/view.js';
 import { updateDetail } from './render/detail.js';
-import { TEX, loadFullMaps, loadMap } from './render/maps.js';
+import { SAVE_MEMORY, TEX, loadFullMaps, loadMap, loadMapsInView } from './render/maps.js';
 import {
   RINGS,
   bakeEarthClouds,
@@ -23,17 +23,19 @@ import {
   precompileBakers,
   ringTexture,
 } from './render/painted.js';
+import { qualityNow, updateQuality } from './render/quality.js';
 import { camera, composer, controls, labelRenderer, renderer, scene } from './render/renderer.js';
 import { buildBelts } from './scene/belts.js';
 import { buildMoon, buildPlanet, buildSun, loadShapes } from './scene/bodies.js';
 import { buildCrafts, crafts, utcDays } from './scene/spacecraft.js';
 import { buildSky } from './scene/stars.js';
 import { buildEventLists, checkTimeline, playEvent } from './ui/events.js';
+import { fitScreen } from './ui/sheet.js';
 import { buildNavigator, layoutInfo, setDateInput, setSpeed, updateClock, updateLive, wireUI } from './ui/panels.js';
 import { openLink, viewLink, wireLinks } from './ui/links.js';
 import { goTo, offerTour, startTour, tourState, wireTour } from './ui/tour.js';
 import { focusOn, setScaleMode, updateCamera, updateScaleAnim } from './view/camera.js';
-import { updateVisibility } from './view/labels.js';
+import { pixelRadius, updateVisibility } from './view/labels.js';
 import { shiftForCard } from './view/telescope.js';
 import { updateSystem, updateUniforms } from './view/update.js';
 
@@ -57,6 +59,7 @@ function tick() {
   updateUniforms(now / 1000);
   updateDetail(now);
   updateVisibility();
+  updateQuality(now);
   composer.render();
   labelRenderer.render(scene, camera);
   updateClock();
@@ -86,7 +89,7 @@ async function init() {
   const maxTex = renderer.capabilities.maxTextureSize;
   const BIG = Math.min(2048, maxTex),
     SMALL = Math.min(1024, maxTex),
-    CLOUDS = maxTex >= 8192 ? 4096 : BIG;
+    CLOUDS = maxTex >= 8192 && !SAVE_MEMORY ? 4096 : BIG;
   // Everything that has to be downloaded starts at once, first as small maps; loadFullMaps() swaps in the rest later.
   const maps = Object.fromEntries(
     MAPS.map((id) => [id, loadMap(id, { srgb: !['earth-night', 'earth-water'].includes(id) })]),
@@ -151,8 +154,8 @@ async function init() {
   wireUI();
   wireLinks();
   wireTour();
-  if (window.innerWidth <= 760) $('view-head').click(); // start collapsed on phones
   layoutInfo();
+  camera.position.multiplyScalar(fitScreen(0.6));
   setSpeed(state.speedIdx);
   setDateInput();
   updateSystem(state.days);
@@ -167,7 +170,11 @@ async function init() {
   fill.style.width = '100%';
   $('loader').classList.add('done');
   renderer.setAnimationLoop(tick);
-  loadFullMaps(() => app.focus?.id);
+  if (SAVE_MEMORY) {
+    // The small copy of a map is enough until a world is this large on the screen.
+    const large = () => bodies.filter((b) => pixelRadius(b) > 60).map((b) => b.id);
+    setInterval(() => loadMapsInView(large()), 400);
+  } else loadFullMaps(() => app.focus?.id);
   if (!linked) offerTour();
   // Debug handle for the browser console.
   window.orrery = {
@@ -201,6 +208,7 @@ async function init() {
     goTo,
     tourState,
     viewLink,
+    qualityNow,
   };
 }
 

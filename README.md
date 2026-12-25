@@ -12,6 +12,7 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 - **See the true scale.** One switch changes from a compressed view to real sizes and distances.
 - **Take the tour.** Eight stops in 90 seconds, from the whole system to tonight's sky.
 - **Share what you see.** *Share view* copies a link that opens the same world, place, date and time.
+- **Use it on a phone.** Tap, drag and pinch. The picture adjusts to what your device can draw smoothly.
 
 | Mars from close by | Saturn | The evening sky from Delhi |
 | --- | --- | --- |
@@ -19,7 +20,7 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 
 ## Run it
 
-The page needs a browser with WebGL 2. To run it from the source, you need [Node.js](https://nodejs.org) 22 or newer.
+The page needs a browser with WebGL 2 (on an iPhone or iPad, iOS 16.4 or newer). To run it from the source, you need [Node.js](https://nodejs.org) 22 or newer.
 
 ```
 git clone https://github.com/Hariom-Nagar211/open-orrery.git
