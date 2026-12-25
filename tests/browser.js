@@ -256,7 +256,7 @@ try {
     await pause(2300);
     out.gone = now();
     // A comet with its tail stays in the picture after the scale has changed.
-    state.days = orrery.utcDays('2020-07-10');
+    state.days = orrery.utcDays('2020-07-10T00:00');
     orrery.updateSystem(state.days);
     orrery.setScaleMode(true);
     await pause(2500);

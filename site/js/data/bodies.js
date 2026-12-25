@@ -930,7 +930,7 @@ export const MOON_DEFS = [
 
 // The moons of Uranus: in 1986 only the south was in sunlight.
 const voyager2 = (unseen) =>
-  `Voyager 2 mosaic, 1986 (NASA / JPL / USGS). Black-and-white original, tinted. The north (${unseen}% of the globe) was in darkness. It has never been seen, and is filled in with pieces of the southern terrain.`;
+  `Voyager 2 mosaic, 1986 (NASA / JPL / USGS). Black-and-white original, tinted. The north, ${unseen}% of the globe, was in darkness and nobody has ever seen it. It is left as one plain tone, the average of the rest.`;
 
 // Where each surface comes from: [real image?, text shown on the info card].
 export const SURFACES = {
@@ -1015,10 +1015,10 @@ export const SURFACES = {
     true,
     'Cassini and Voyager mosaic (NASA / JPL / SSI / USGS), with brightness and colors from Cassini, toned toward what the eye sees.',
   ],
-  miranda: [true, voyager2(63)],
-  ariel: [true, voyager2(68)],
+  miranda: [true, voyager2(62)],
+  ariel: [true, voyager2(67)],
   umbriel: [true, voyager2(64)],
-  titania: [true, voyager2(70)],
+  titania: [true, voyager2(69)],
   oberon: [true, voyager2(67)],
   triton: [
     true,

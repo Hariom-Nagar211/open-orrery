@@ -9,6 +9,7 @@ import {
   eqToEcl,
   smooth,
 } from '../core/constants.js';
+import { ellipseAt, onEllipse } from './turns.js';
 import { loadJSON } from '../core/files.js';
 import { MOON_DEFS, PLANET_DEFS } from '../data/bodies.js';
 
@@ -316,21 +317,30 @@ export function moonAxes(id, d) {
 // ---------- Spacecraft ----------
 // Each mission is a chain of legs measured from the body that matters there (Sun, planet, or a moon during a
 // close flyby). A leg stores JPL Horizons positions and velocities at chosen times, joined by cubic Hermite curves.
-export const CRAFT = await loadJSON('spacecraft.json');
-const MORE = await loadJSON('more-paths.json'); // comets, later missions, and more flybys of earlier ones
-for (const id in MORE) {
-  CRAFT[id] ||= { legs: [], near: [] };
-  for (const kind of ['legs', 'near']) CRAFT[id][kind].push(...MORE[id][kind]);
-}
-for (const id in CRAFT)
-  for (const leg of [...CRAFT[id].legs, ...CRAFT[id].near]) {
-    const buf = base64Bytes(leg.d).buffer,
-      u = new Uint32Array(buf),
-      f = new Float32Array(buf);
-    leg.t = Float64Array.from({ length: leg.n }, (_, i) => leg.t0 + u[7 * i] / leg.k / 86400);
-    leg.v = f;
-    leg.d = null;
+export const CRAFT = {};
+function addPaths(paths) {
+  for (const id in paths) {
+    CRAFT[id] ||= { legs: [], near: [] };
+    for (const kind of ['legs', 'near'])
+      for (const leg of paths[id][kind]) {
+        const buf = base64Bytes(leg.d).buffer,
+          u = new Uint32Array(buf);
+        leg.t = Float64Array.from({ length: leg.n }, (_, i) => leg.t0 + u[7 * i] / leg.k / 86400);
+        leg.v = new Float32Array(buf);
+        leg.d = null;
+        CRAFT[id][kind].push(leg);
+      }
   }
+}
+addPaths(await loadJSON('spacecraft.json'));
+addPaths(await loadJSON('more-paths.json')); // comets, later missions, and more flybys of earlier ones
+// The missions of data/flights.js have a file each, loaded when one is first chosen.
+const loading = {};
+export const loadFlight = (id) =>
+  (loading[id] ||= loadJSON(`flight-${id}.json`).then(addPaths, (error) => {
+    loading[id] = null; // so that another click tries again
+    throw error;
+  }));
 export const craftSpan = (id) => {
   const L = CRAFT[id].legs;
   return [L[0].t0, L[L.length - 1].t1];
@@ -340,7 +350,8 @@ export function legAt(id, d) {
     [a, b] = craftSpan(id);
   if (d < a || d > b) return null;
   for (const n of L.near) if (d >= n.t0 && d <= n.t1) return n;
-  return L.legs.find((l) => d <= l.t1);
+  const leg = L.legs.find((l) => d <= l.t1);
+  return leg && d >= leg.t0 - 0.001 ? leg : null; // a few paths have gaps
 }
 // Position (km) relative to the leg's center body.
 export function legPosition(leg, d) {
@@ -353,6 +364,7 @@ export function legPosition(leg, d) {
     if (T[m] <= d) lo = m;
     else hi = m;
   }
+  if (leg.mu) return onEllipse(ellipseAt(v, lo, hi, T[lo], T[hi], clamp(d, leg.t0, leg.t1), leg.mu));
   const h = (T[hi] - T[lo]) * 86400,
     s = clamp((d - T[lo]) / (T[hi] - T[lo]), 0, 1),
     s2 = s * s,
@@ -380,11 +392,10 @@ export function planetKm(def, d) {
 export function bodyKm(id, d) {
   if (id === 'sun') return [0, 0, 0];
   const m = MOON_DEFS.find((x) => x.id === id);
-  if (!m)
-    return planetKm(
-      PLANET_DEFS.find((x) => x.id === id),
-      d,
-    ).T;
+  if (!m) {
+    const planet = PLANET_DEFS.find((x) => x.id === id);
+    return planet ? planetKm(planet, d).T : craftKm(id, d); // a comet or an asteroid being visited
+  }
   const p = bodyKm(m.parent, d),
     v = moonVector(id, d);
   return [p[0] + v[0], p[1] + v[1], p[2] + v[2]];

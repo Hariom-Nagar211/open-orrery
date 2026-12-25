@@ -8,8 +8,8 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 - **Come down to the ground.** Zoom in on 23 worlds and sharper maps stream in from NASA and USGS, down to about 80 m per pixel on the Moon.
 - **Visit famous places.** Land at Apollo 11, look into Tycho or fly over Olympus Mons. 2,255 names on 28 worlds appear as you come close, with stories for the best-known ones and for 54 landing and impact sites. Low above eight of them, lines show where the rovers really drove, from NASA’s records and other published measurements.
 - **Stand under your own sky.** Pick your city to see tonight's stars, planets and Moon, with real daylight, rise and set times, and upcoming eclipses.
-- **Ride along.** Follow Voyager, Cassini, New Horizons, Juno, Webb, Perseverance and Artemis II on the paths they really flew.
-- **Watch 41 events.** From the night Galileo found Jupiter's moons in 1610 to Venus passing in front of Jupiter in 2065.
+- **Ride along.** Follow 20 missions on the paths they really flew, from Pioneer 10 and the Voyagers to Rosetta, Parker Solar Probe and BepiColombo. Where a path is still a plan, the card says so. The Space Station is where it is today.
+- **Watch 49 events.** From the night Galileo found Jupiter's moons in 1610 to Venus passing in front of Jupiter in 2065.
 - **See the true scale.** One switch changes from a compressed view to real sizes and distances.
 - **Take the tour.** Eight stops in 90 seconds, from the whole system to tonight's sky.
 - **Share what you see.** *Share view* copies a link that opens the same world, place, date and time.
@@ -33,7 +33,7 @@ Then open <http://localhost:8765>. There is nothing to install and no build step
 
 ### One file, no internet
 
-`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 31 MB). Double-click it to open it, even offline. Only the sharper maps need a connection.
+`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 32 MB). Double-click it to open it, even offline. Only the sharper maps and the Space Station need a connection.
 
 ## How accurate is it?
 
@@ -49,6 +49,7 @@ Then open <http://localhost:8765>. There is nothing to install and no build step
 | Which side of a planet or our Moon faces you | 0.02° |
 | Which side of another moon faces you | 1.2° |
 | Spacecraft and comets | 0.2% of their distance |
+| Space Station, up to 3 days from its orbit data | 35 km |
 | Sun, Moon and planets in your sky | 0.01° |
 | Sunrise, sunset, moonrise and moonset | 32 seconds |
 | Start and end of solar eclipses | 6 seconds |
@@ -58,7 +59,7 @@ Outside 1900–2100 the planets fall back to simpler orbits and are less exact. 
 
 ### What is real and what is painted
 
-Most maps come from spacecraft. Jupiter, Saturn, Uranus and Neptune are Hubble maps from 2019 to 2026. No spacecraft has been to Eris, so its surface is painted, and so are the clouds of Venus and the haze of Titan. The Sun is painted too, but its spots are real: every larger group since May 1874 is at the place, and as large, as observers measured it on that day. On dates without a record it shows none. Earth looks as satellites photographed it on the day shown, for any day since 24 February 2000, once you are near and time runs at 10 minutes per second or slower. For other dates, and without a connection, the clouds of one day in September 2025 stand in, and the info panel says so. Some maps were black and white and have been tinted, and areas no spacecraft has photographed are filled in, like the north of all five moons of Uranus. The info panel of every body says which is which.
+Most maps come from spacecraft. Jupiter, Saturn, Uranus and Neptune are Hubble maps from 2019 to 2026. No spacecraft has been to Eris, so its surface is painted, and so are the clouds of Venus and the haze of Titan. The Sun is painted too, but its spots are real: every larger group since May 1874 is at the place, and as large, as observers measured it on that day. On dates without a record it shows none. Earth looks as satellites photographed it on the day shown, for any day since 24 February 2000, once you are near and time runs at 10 minutes per second or slower. For other dates, and without a connection, the clouds of one day in September 2025 stand in, and the info panel says so. Some maps were black and white and have been tinted, and areas no spacecraft has photographed, like the north of all five large moons of Uranus, are left as a plain tone. The info panel of every body says which is which.
 
 A few things are changed on purpose:
 
@@ -70,7 +71,7 @@ A few things are changed on purpose:
 
 ### What it loads from elsewhere
 
-When you come close to a world, your browser asks the public map servers of NASA and USGS for the pieces in view. Close to Earth it also asks NASA for the pictures satellites took on the day shown, about 3 MB for each day and at most 60 days in one visit. For days newer than the built-in sunspot record, it asks NOAA for the current list when you come close to the Sun. Switch off **Sharper maps** in the View panel to prevent all of this. Your city and location never leave your browser, unless you choose to put your city into a link you share.
+When you come close to a world, your browser asks the public map servers of NASA and USGS for the pieces in view. Close to Earth it also asks NASA for the pictures satellites took on the day shown, about 3 MB for each day and at most 60 days in one visit. For days newer than the built-in sunspot record, it asks NOAA for the current list when you come close to the Sun. When you choose the Space Station, it asks [CelesTrak](https://celestrak.org) for the station's current orbit, at most once per visit, and keeps the answer for eight hours. These servers see your internet address, as any website does, and nothing else about you. Switch off **Sharper maps** in the View panel to prevent all of this. Your city and location never leave your browser, unless you choose to put your city into a link you share.
 
 ## Contributing
 

@@ -2,7 +2,19 @@
    SPACECRAFT: real missions, their paths and simple models
    ===================================================================== */
 import * as THREE from 'three';
-import { CRAFT, bodyKm, craftSpan, legAt, legPosition, moonVector, planetKm } from '../astro/orbits.js';
+import {
+  CRAFT,
+  bodyKm,
+  craftSpan,
+  legAt,
+  legPosition,
+  loadFlight,
+  moonVector,
+  planetKm,
+  toTDB,
+} from '../astro/orbits.js';
+import { loadStation } from '../astro/station.js';
+import { daysPerAngle, ellipseAt } from '../astro/turns.js';
 import {
   AU_KM,
   COMP_K,
@@ -19,10 +31,12 @@ import {
 import { app, bodies, byId, state } from '../core/state.js';
 import { PLANET_DEFS } from '../data/bodies.js';
 import { COMET_DEFS } from '../data/comets.js';
+import { FLIGHT_DEFS, STATION_DEF } from '../data/flights.js';
 import { camera, renderer, scene } from '../render/renderer.js';
 import { DOT_FS, DOT_VS, TRAIL_FS, TRAIL_VS } from '../render/shaders.js';
 import { compRadius, makeLabel } from './bodies.js';
 import { buildTail, updateTail } from './comet.js';
+import { MODELS } from './flight-models.js';
 import { pixelRadius } from '../view/labels.js';
 
 const CRAFT_R = 0.002; // drawn size (about 20 km in True scale); the real ones are only meters across
@@ -73,6 +87,7 @@ const CRAFT_DEFS = [
     name: 'Cassini',
     color: '#ffb27d',
     model: 'cassini',
+    done: true,
     type: 'NASA / ESA / ASI orbiter · 1997–2017',
     jump: '2004-06-30T20:00',
     desc: 'It orbited Saturn for 13 years, dropped the Huygens probe onto Titan, and found an ocean venting into space from Enceladus.',
@@ -133,6 +148,7 @@ const CRAFT_DEFS = [
     name: 'Webb telescope',
     color: '#ffe08a',
     model: 'webb',
+    faces: 'sun',
     type: 'NASA / ESA / CSA telescope · launched 2021',
     jump: '2022-07-12T00:00',
     desc: 'The largest telescope ever put in space. It circles a balance point called L2, about 1.5 million km from Earth on the side away from the Sun.',
@@ -153,6 +169,7 @@ const CRAFT_DEFS = [
     name: 'Perseverance',
     color: '#ffa98a',
     model: 'aeroshell',
+    done: true,
     type: 'NASA Mars rover · launched 2020',
     jump: '2021-02-18T06:00',
     desc: 'The rover that is looking for signs of ancient life in Jezero crater, once a lake with a river delta. It is shown here on its way to Mars, folded up inside its heat shield.',
@@ -173,6 +190,8 @@ const CRAFT_DEFS = [
     name: 'Artemis II',
     color: '#f2f2ea',
     model: 'orion',
+    faces: 'sun',
+    done: true,
     type: 'NASA crewed flight · April 2026',
     jump: '2026-04-06T20:00',
     desc: 'The first people to travel to the Moon since 1972. Four astronauts flew around its far side in the Orion spacecraft Integrity and came straight home, without landing.',
@@ -250,7 +269,7 @@ function craftModel(kind) {
     return o;
   };
   const box = (w, h, d) => new THREE.BoxGeometry(w, h, d),
-    cyl = (a, b, h, n = 24) => new THREE.CylinderGeometry(a, b, h, n);
+    cyl = (a, b, h, n = 24, ...open) => new THREE.CylinderGeometry(a, b, h, n, ...open);
   const rod = (from, to, r, m) => {
     const a = new THREE.Vector3(...from),
       b = new THREE.Vector3(...to),
@@ -265,15 +284,30 @@ function craftModel(kind) {
       const x = i / 16;
       p.push(new THREE.Vector2(Math.max(1e-4, x * r), x * x * depth));
     }
-    add(new THREE.LatheGeometry(p, 48), white, 0, 0, z).rotation.x = Math.PI / 2;
+    const o = add(new THREE.LatheGeometry(p, 48), white, 0, 0, z);
+    o.rotation.x = Math.PI / 2;
     rod([0, 0, z], [0, 0, z + depth * 1.9], r * 0.04, gray);
     add(cyl(r * 0.13, r * 0.09, r * 0.06), gray, 0, 0, z + depth * 1.9).rotation.x = Math.PI / 2;
+    return o;
   };
   const flat = (o) => {
     o.rotation.x = Math.PI / 2;
     return o;
   };
-  if (kind === 'voyager') {
+  const cells = (w, h, x, y, z) => {
+    const p = add(box(w, h, 0.01), mat(0x24386e, 0.35, 0.3), x, y, z);
+    p.add(new THREE.Mesh(box(w * 1.03, h * 1.03, 0.006), gray));
+    p.children[0].position.z = -0.004;
+    return p;
+  };
+  // Parts that were dropped on the way: what `build` adds disappears at that time.
+  const until = (utc, build) => {
+    const n = g.children.length;
+    build();
+    for (const o of g.children.slice(n)) o.userData.until = utcDays(utc);
+  };
+  if (MODELS[kind]) MODELS[kind]({ add, box, cyl, rod, dish, flat, mat, cells, until, white, gold, dark, gray });
+  else if (kind === 'voyager') {
     dish(0.55, 0.16, 0.05);
     flat(add(cyl(0.27, 0.27, 0.14, 10), dark, 0, 0, -0.06));
     flat(add(cyl(0.12, 0.12, 0.01), gold, 0.16, 0.225, -0.06)).rotation.z = 0.6;
@@ -394,7 +428,8 @@ function craftModel(kind) {
     const r = new THREE.SphereGeometry(0.8, 96, 64),
       p = r.attributes.position,
       v = new THREE.Vector3();
-    const duck = kind === 'duck',
+    const peanut = kind === 'peanut',
+      duck = kind === 'duck',
       shard = kind === 'shard',
       comet = kind === 'comet' || duck,
       rnd = mulberry32(duck ? 67 : shard ? 2017 : comet ? 1986 : 99942),
@@ -414,6 +449,13 @@ function craftModel(kind) {
         const lobe = (x, l) => x * v.x + Math.sqrt(Math.max(0, l * l - x * x * (1 - v.x * v.x)));
         const l = Math.max(lobe(-0.42, 0.62), lobe(0.42, 0.47)) * n;
         p.setXYZ(i, v.x * l, v.y * l, v.z * l * 0.85);
+        continue;
+      }
+      if (peanut) {
+        // two long lobes that touch
+        const lobe = (x, l) => x * v.x + Math.sqrt(Math.max(0, l * l - x * x * (1 - v.x * v.x)));
+        const l = Math.max(lobe(-0.47, 0.5), lobe(0.5, 0.53)) * n;
+        p.setXYZ(i, v.x * l, v.y * l * 0.85, v.z * l * 0.75);
         continue;
       }
       if (shard) {
@@ -454,8 +496,8 @@ function bendDir(D, dl, rel, dist, w) {
     n = vlen(v) || 1;
   return [v[0] / n, v[1] / n, v[2] / n];
 }
-function planetFrames(d) {
-  return PLANET_DEFS.filter((def) => !def.minor).map((def) => {
+function planetFrames(d, c) {
+  return PLANET_DEFS.filter((def) => !def.minor || c.stops?.has(def.id)).map((def) => {
     const { T, a } = planetKm(def, d),
       k = COMP_K / Math.sqrt(a) / AU_KM;
     return { def, T, C: [T[0] * k, T[1] * k, T[2] * k], S: sunRule(T), r: vlen(T), rC: compRadius(def.radius) };
@@ -572,10 +614,19 @@ function fillTrail(line, pts, t0) {
 }
 function legTimes(leg, sub, a = leg.t0, b = leg.t1) {
   const out = [];
-  for (let i = 0; i < leg.n - 1; i++) {
-    if (leg.t[i + 1] < a || leg.t[i] > b) continue;
-    for (let k = 0; k < sub; k++) out.push(leg.t[i] + ((leg.t[i + 1] - leg.t[i]) * k) / sub);
-  }
+  if (leg.mu) {
+    // turns kept as ellipses: a point every few degrees
+    let i = 0;
+    for (let t = Math.max(a, leg.t0); t < Math.min(b, leg.t1);) {
+      while (i < leg.n - 2 && leg.t[i + 1] <= t) i++;
+      out.push(t);
+      t += daysPerAngle(ellipseAt(leg.v, i, i + 1, leg.t[i], leg.t[i + 1], t, leg.mu), leg.mu, 0.06);
+    }
+  } else
+    for (let i = 0; i < leg.n - 1; i++) {
+      if (leg.t[i + 1] < a || leg.t[i] > b) continue;
+      for (let k = 0; k < sub; k++) out.push(leg.t[i] + ((leg.t[i + 1] - leg.t[i]) * k) / sub);
+    }
   out.push(Math.min(b, leg.t1));
   return out;
 }
@@ -597,18 +648,22 @@ function buildCruise(c, now) {
     fillTrail(c.cruise, pts, pts[0][2]);
     return;
   }
+  const from = c.trip ? now - c.trip : -Infinity,
+    to = c.trip ? now + c.trip : Infinity;
   CRAFT[c.id].legs.forEach((leg, i) => {
-    if (leg.orbit) return;
-    for (const d of legTimes(leg, leg.c === 'sun' ? 14 : 5)) {
+    if (leg.orbit || leg.t1 < from || leg.t0 > to) return;
+    for (const d of legTimes(leg, leg.c === 'sun' ? 14 : 5, Math.max(leg.t0, from), Math.min(leg.t1, to))) {
+      if (d < from) continue;
       const p = legPosition(leg, d),
         o = bodyKm(leg.c, d),
         km = [p[0] + o[0], p[1] + o[1], p[2] + o[2]];
-      pts.push([drawnFromSun(km, planetFrames(d)), toUnits(km), d, i]);
+      pts.push([drawnFromSun(km, planetFrames(d, c)), toUnits(km), d, i]);
     }
   });
-  c.cruise = makeTrail(c.color);
+  c.cruise ||= makeTrail(c.color);
+  c.cruiseAt = now;
+  c.cruise.userData.empty = !pts.length;
   if (pts.length) fillTrail(c.cruise, pts, pts[0][2]);
-  else c.cruise.userData.empty = true;
 }
 // Webb's path turns with the line from the Sun to Earth, which is what makes its loop around L2 visible.
 const earthAngle = (d) => {
@@ -618,19 +673,42 @@ const earthAngle = (d) => {
 const turnZ = (v, q) => [v[0] * Math.cos(q) - v[1] * Math.sin(q), v[0] * Math.sin(q) + v[1] * Math.cos(q), v[2]];
 // Path relative to the planet it is visiting now.
 const ORBIT_WINDOW = { cassini: 24, juno: 32, webb: 130 };
+// How many days of an orbit to draw on either side of the date: about one turn.
+function orbitWindow(c, leg, d) {
+  if (!leg.orbit) return 1e9;
+  if (!leg.mu) return ORBIT_WINDOW[c.id] || c.window || 3;
+  const i = clamp(leg.t.findIndex((t) => t > d) - 1, 0, leg.n - 2),
+    a = leg.v[7 * i + 1];
+  return clamp((0.65 * TAU * Math.sqrt(a ** 3 / leg.mu)) / 86400, 0.2, 30);
+}
 function buildLocal(c, leg, d) {
-  const w = leg.orbit ? ORBIT_WINDOW[c.id] : 1e9,
-    a = Math.max(leg.t0, d - w),
-    b = Math.min(leg.t1, d + w),
-    host = byId[leg.c];
-  let times = legTimes(leg, 2, a, b);
-  times = legTimes(leg, clamp(Math.round((1400 / times.length) * 2), 3, 24), a, b);
+  const w = orbitWindow(c, leg, d),
+    host = byId[leg.c],
+    all = CRAFT[c.id].legs;
+  // The path around one world may be cut into several legs, one right after the other.
+  let first = all.indexOf(leg),
+    last = first;
+  const joined = (p, q) => p && q && p.c === q.c && q.t0 - p.t1 < 0.001;
+  if (leg.orbit) {
+    while (joined(all[first - 1], all[first])) first--;
+    while (joined(all[last], all[last + 1])) last++;
+  }
+  const a = Math.max(all[first].t0, d - w),
+    b = Math.min(all[last].t1, d + w);
+  let times = [];
+  for (const l of all.slice(first, last + 1)) {
+    const from = Math.max(l.t0, a),
+      to = Math.min(l.t1, b);
+    if (to < from) continue;
+    const few = l.mu ? 0 : legTimes(l, 2, from, to).length;
+    times.push(...legTimes(l, few && clamp(Math.round((1400 / few) * 2), 3, 24), from, to));
+  }
   const near = CRAFT[c.id].near.filter((n) => n.t1 > a && n.t0 < b);
   for (const n of near) times = times.filter((t) => t < n.t0 || t > n.t1).concat(legTimes(n, 10));
   if (near.length) times.sort((x, y) => x - y);
   const pts = times.map((t) => {
     const n = near.find((x) => t >= x.t0 && t <= x.t1),
-      p = n ? legPosition(n, t) : legPosition(leg, t);
+      p = legPosition(n || all.slice(first, last + 1).find((l) => t <= l.t1) || leg, t);
     let rel = p;
     _nearLeg = null;
     if (n) {
@@ -638,7 +716,8 @@ function buildLocal(c, leg, d) {
       rel = [p[0] + m[0], p[1] + m[1], p[2] + m[2]];
       _nearLeg = { id: n.c, rel: p };
     }
-    const out = [nearPlanet(host, host.rC, rel, t), toUnits(rel), t, 0];
+    // around a comet or an asteroid everything keeps its real size in both scales
+    const out = [host.kind === 'craft' ? toUnits(rel) : nearPlanet(host, host.rC, rel, t), toUnits(rel), t, 0];
     if (c.id === 'webb') {
       const q = -earthAngle(t);
       out[0] = turnZ(out[0], q);
@@ -650,16 +729,20 @@ function buildLocal(c, leg, d) {
   fillTrail(c.local, pts, a);
   c.localFor = leg;
   c.localAt = d;
+  c.localWindow = w;
   c.localBuilt = performance.now();
 }
 
 // ---------- Build and update ----------
 let craftLight = null,
+  fillLight = null,
   dots = null;
+let placing = []; // comets and rocks first, since a spacecraft may be measured from one
 export function buildCrafts() {
   const comets = COMET_DEFS.map((def) => ({ model: 'comet', comet: true, hidden: true, trip: 13900, ...def }));
-  for (const def of [...CRAFT_DEFS, ...comets]) {
-    const [a, b] = craftSpan(def.id);
+  const flights = [STATION_DEF, ...FLIGHT_DEFS].map((def) => ({ ...def, flight: def.guestOf || def.id }));
+  for (const def of [...CRAFT_DEFS, ...flights, ...comets]) {
+    const [a, b] = def.flight ? [NaN, NaN] : craftSpan(def.id); // unknown until its file is loaded
     const c = {
       ...def,
       kind: 'craft',
@@ -676,9 +759,9 @@ export function buildCrafts() {
       km: [0, 0, 0],
     };
     if (c.size)
-      c.rC = c.rT = c.R = c.size * KM_TRUE; // the nucleus is drawn at its real size
+      c.rC = c.rT = c.R = (c.radius = c.size) * KM_TRUE; // the nucleus is drawn at its real size
     else if (c.comet) c.rC = c.rT = c.R = CRAFT_R / 3;
-    c.group = craftModel(def.model);
+    c.group = c.flight ? new THREE.Group() : craftModel(def.model); // the others are built with their path
     c.group.scale.setScalar(c.R);
     if (c.comet) buildTail(c);
     c.group.visible = false;
@@ -688,8 +771,10 @@ export function buildCrafts() {
     crafts.push(c);
     byId[c.id] = c;
   }
+  placing = [...crafts].sort((a, b) => !!b.size - !!a.size);
   craftLight = new THREE.DirectionalLight(0xffffff, 3.6);
-  scene.add(craftLight, craftLight.target, new THREE.AmbientLight(0x9fb4d8, 0.28));
+  fillLight = new THREE.DirectionalLight(0xbfd0f0, 0.9); // weak, from the camera, so that a shaded side is not plain black
+  scene.add(fillLight, fillLight.target, craftLight, craftLight.target, new THREE.AmbientLight(0x9fb4d8, 0.28));
   // Points of light for planets and spacecraft too small to show as disks.
   const list = [...bodies.filter((b) => b.kind !== 'star'), ...crafts],
     g = new THREE.BufferGeometry();
@@ -714,10 +799,43 @@ export function buildCrafts() {
   });
   scene.add(dots);
 }
+// Runs `then` once the paths of these spacecraft are there: at once, or after loading them. A newer request, or
+// going somewhere else in the meantime (forgetWait), cancels it.
+let wait = 0;
+export const forgetWait = () => void wait++;
+export function whenLoaded(ids, then, failed) {
+  const files = new Set(
+      ids
+        .map((id) => byId[id])
+        .filter((c) => c?.flight && !CRAFT[c.id])
+        .map((c) => c.flight),
+    ),
+    turn = ++wait;
+  if (!files.size) return then();
+  Promise.all([...files].map((id) => (id === 'iss' ? loadStation() : loadFlight(id)))).then(
+    ([known]) => {
+      for (const c of crafts)
+        if (files.has(c.flight)) {
+          [c.t0, c.t1] = craftSpan(c.id);
+          if (!c.group.children.length) c.group.add(...craftModel(c.model).children);
+          c.stops = new Set(CRAFT[c.id].legs.map((l) => l.c));
+          if (c.station) {
+            c.elements = known;
+            c.jump = new Date().toISOString().slice(0, 16);
+          }
+        }
+      if (turn === wait) then();
+    },
+    (error) => turn === wait && failed?.(error),
+  );
+}
+// Most missions are far from anything else, and too many to show at once: they appear when they are chosen.
+const chosen = (id) => app.selected?.id === id || app.focus?.id === id || app.scope?.from === id;
+const present = (c) => !c.flight || (CRAFT[c.id] && (chosen(c.id) || (c.guestOf && chosen(c.guestOf))));
 export function updateCrafts(d) {
   let frames = null;
-  for (const c of crafts) {
-    const leg = legAt(c.id, d);
+  for (const c of placing) {
+    const leg = present(c) ? legAt(c.id, d) : null;
     c.alive = !!leg;
     c.leg = leg;
     if (!leg) {
@@ -732,7 +850,15 @@ export function updateCrafts(d) {
     c.near = leg.c === 'sun' ? null : byId[leg.c];
     const host = c.near ? (c.near.kind === 'moon' ? c.near.parentBody : c.near) : null;
     c.host = host;
-    if (host) {
+    if (!c.size && !c.comet) {
+      // beside a comet a few kilometers across, the model has to shrink
+      const R = host?.kind === 'craft' ? Math.min(CRAFT_R, 0.012 * vlen(p) * KM_TRUE) : CRAFT_R;
+      if (R !== c.R) c.group.scale.setScalar((c.rC = c.rT = c.R = R));
+    }
+    if (host?.kind === 'craft') {
+      const u = toUnits(p);
+      eclToThree(u[0], u[1], u[2], c.pos).add(host.pos);
+    } else if (host) {
       let rel = p;
       _nearLeg = null;
       if (host !== c.near) {
@@ -745,24 +871,28 @@ export function updateCrafts(d) {
       );
       _nearLeg = null;
     } else {
-      if (!c.comet) frames ||= planetFrames(d);
       mixScale(
-        state.scaleT < 1 ? (c.comet ? sunRule(km) : drawnFromSun(km, frames)) : km,
+        state.scaleT < 1
+          ? c.comet || c.size
+            ? sunRule(km)
+            : drawnFromSun(km, c.flight ? planetFrames(d, c) : (frames ||= planetFrames(d, c)))
+          : km,
         toUnits(km),
         state.scaleT,
         c.pos,
       );
     }
-    if (c.comet) c.shown = c.always || c === app.selected || c === app.focus || vlen(km) < 3 * AU_KM; // far away, others only clutter
+    if (c.comet)
+      c.shown = c.always || c === app.selected || c === app.focus || c === app.focus?.near || vlen(km) < 3 * AU_KM; // far away, others only clutter
     c.group.position.copy(c.pos);
   }
 }
 export function updateTrails(d) {
   for (const c of crafts) {
     const on = c.alive && c === app.selected && state.show.orbits && !app.scope;
-    const leg = c.host && CRAFT[c.id].legs.find((l) => d <= l.t1),
+    const leg = c.host && CRAFT[c.id].legs.find((l) => d <= l.t1), // the one around the world it is visiting
       i = leg ? CRAFT[c.id].legs.indexOf(leg) : -9;
-    if (on && (!c.cruise || (c.comet && Math.abs(d - c.cruiseAt) > c.trip / 9))) buildCruise(c, d);
+    if (on && (!c.cruise || (c.trip && Math.abs(d - c.cruiseAt) > c.trip / 9))) buildCruise(c, d);
     if (c.cruise) {
       c.cruise.visible = on && !c.cruise.userData.empty;
       const u = c.cruise.material.uniforms;
@@ -770,17 +900,13 @@ export function updateTrails(d) {
       u.uNow.value = d - (c.cruise.userData.t0 || 0);
       u.uSkip.value = i;
       u.uCraft.value.copy(c.pos);
-      u.uHide.value = Math.max(
-        CRAFT_R * 25,
-        c.pos.length() * 3e-6,
-        c.comet ? camera.position.distanceTo(c.pos) * 0.02 : 0,
-      );
+      u.uHide.value = Math.max(c.R * 25, c.pos.length() * 3e-6, c.comet ? camera.position.distanceTo(c.pos) * 0.02 : 0);
     }
     c.local.visible = on && !!leg;
     if (!c.local.visible) continue;
     if (
       c.localFor !== leg ||
-      (leg.orbit && Math.abs(d - c.localAt) > ORBIT_WINDOW[c.id] * 0.25 && performance.now() - c.localBuilt > 200)
+      (leg.orbit && Math.abs(d - c.localAt) > c.localWindow * 0.25 && performance.now() - c.localBuilt > 200)
     )
       buildLocal(c, leg, d);
     c.local.position.copy(c.host.pos);
@@ -788,7 +914,7 @@ export function updateTrails(d) {
     u.uScale.value = state.scaleT;
     u.uNow.value = d - c.local.userData.t0;
     u.uCraft.value.copy(c.pos).sub(c.host.pos);
-    u.uHide.value = CRAFT_R * 25;
+    u.uHide.value = c.R * 25;
     if (c.id === 'webb') {
       const q = earthAngle(d);
       c.local.rotation.y = q;
@@ -804,12 +930,20 @@ export function updateCraftLook(cam) {
       c.alive && (c.comet ? c.shown : state.show.craft || c === app.focus) && !app.scope && pixelRadius(c) > 0.4;
     if (!c.group.visible) continue;
     if (c.comet) c.group.rotation.set(0.4, (((state.days * 24) / (c.spin || 24)) * TAU) % TAU, 0.9);
-    else if (c.model === 'rock')
+    else if (c.model === 'rock' || c.model === 'peanut')
       c.group.rotation.set(0.5, (((state.days * 24) / 30.6) * TAU) % TAU, 0); // turns about once in 30.6 h
-    else c.group.lookAt(c.model === 'webb' || c.model === 'orion' ? app.sun.pos : earth.pos);
+    else if (c.station) {
+      // flies belly down, its long beam across the direction of flight
+      const v = vsub(legPosition(c.leg, toTDB(state.days) + 0.0005), c.rel);
+      eclToThree(v[0], v[1], v[2], c.group.up).normalize();
+      c.group.lookAt(earth.pos);
+    } else c.group.lookAt(c.faces === 'sun' ? app.sun.pos : earth.pos);
+    for (const o of c.group.children) if (o.userData.until) o.visible = state.days < o.userData.until;
   }
   if (app.focus && app.focus.kind === 'craft') {
     craftLight.target.position.copy(app.focus.pos);
+    fillLight.target.position.copy(app.focus.pos);
+    fillLight.position.copy(cam);
     craftLight.position.copy(app.sun.pos).sub(app.focus.pos).normalize().add(app.focus.pos);
   }
   const g = dots.geometry,

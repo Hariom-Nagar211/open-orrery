@@ -6,7 +6,7 @@ import { SPEEDS, app, bodies, byId, state } from '../core/state.js';
 import { EVENTS } from '../data/events.js';
 import { camera, controls } from '../render/renderer.js';
 import { viewDistance } from '../scene/comet.js';
-import { crafts, utcDays, vlen, vsub } from '../scene/spacecraft.js';
+import { crafts, forgetWait, utcDays, vlen, vsub, whenLoaded } from '../scene/spacecraft.js';
 import {
   releaseCamera,
   setDateInput,
@@ -19,7 +19,7 @@ import {
 } from './panels.js';
 import { choiceMade, toTop } from './sheet.js';
 import { focusOn, leaveGround, overview, refLength, setScaleMode } from '../view/camera.js';
-import { jumpToCraft, rideDirection } from '../view/ride.js';
+import { jumpToCraft, notLoaded, rideDirection } from '../view/ride.js';
 import { enterScope, leaveScope } from '../view/telescope.js';
 import { displayRadius, updateSystem } from '../view/update.js';
 
@@ -31,6 +31,7 @@ export function setScaleNow(s) {
 }
 // Leaving an event puts the scale and speed back the way they were.
 export function endEvent() {
+  forgetWait();
   leaveScope();
   if (!app.activeEvent) return;
   app.activeEvent = null;
@@ -55,12 +56,16 @@ export function throughBlack(fn) {
     fadeTimer = setTimeout(() => f.classList.remove('on'), 120);
   }, 280);
 }
+export const eventCrafts = (e) => [e.ride, e.select, e.focus, e.scope?.from, e.scope?.to].filter(Boolean);
 // What an event or the sky puts back in the end.
 export function settings() {
   leaveGround();
   return app.saved || { scale: state.scaleTo, speed: state.speedIdx, playing: state.playing };
 }
 export function playEvent(e, then) {
+  whenLoaded(eventCrafts(e), () => startEvent(e, then), notLoaded);
+}
+function startEvent(e, then) {
   throughBlack(() => {
     const keep = settings();
     leaveScope();
@@ -77,12 +82,14 @@ export function playEvent(e, then) {
     setPlaying(true);
     setDateInput();
     updateClock(true);
+    if (!e.scope) {
+      app.focus = byId[e.ride || e.focus];
+      app.selected = byId[e.select] || app.focus;
+    }
     updateSystem(state.days);
     if (e.scope) enterScope(e.scope);
     else {
-      const b = byId[e.ride || e.focus];
-      app.focus = b;
-      app.selected = byId[e.select] || b;
+      const b = app.focus;
       controls.enablePan = false;
       const dir =
         b.kind === 'craft'
@@ -157,8 +164,18 @@ export function showTab(id) {
 }
 const eventDate = (e) => e.when + (utcDays(e.start) > (Date.now() - J2000_MS) / DAY_MS ? ' · still to come' : '');
 export function buildEventLists() {
-  for (const c of crafts) {
-    if (c.hidden) continue;
+  const heading = (list, text) => {
+    const h = document.createElement('div');
+    h.className = 'nav-title';
+    h.textContent = text;
+    $(list).appendChild(h);
+  };
+  const fleet = crafts.filter((c) => !c.hidden),
+    begun = (c) => +/\d{4}/.exec(c.type)[0];
+  fleet.sort((a, b) => !!a.done - !!b.done || begun(a) - begun(b));
+  for (const c of fleet) {
+    if (c === fleet[0]) heading('list-craft', 'Flying now');
+    else if (c === fleet.find((x) => x.done)) heading('list-craft', 'Journeys completed');
     const b = document.createElement('button');
     b.className = 'body-btn';
     b.innerHTML = `<span class="dot" style="background:${c.color};box-shadow:0 0 8px ${c.color}88"></span><span class="two">${c.name}<small>${c.type.split(' · ')[1]}</small></span>`;
@@ -173,10 +190,7 @@ export function buildEventLists() {
     ['Sky', 'In the sky'],
     ['Missions', 'Space missions'],
   ]) {
-    const h = document.createElement('div');
-    h.className = 'nav-title';
-    h.textContent = title;
-    $('list-events').appendChild(h);
+    heading('list-events', title);
     for (const e of EVENTS.filter((x) => x.group === g).sort((a, b) => utcDays(a.start) - utcDays(b.start))) {
       const b = document.createElement('button');
       b.className = 'body-btn';
@@ -210,6 +224,29 @@ function showEventCard(e) {
   });
   updateLive(true);
 }
+// How much of a path was flown, and how much is still a plan.
+const planned = (c) => c.known && state.days > utcDays(c.known);
+function pathNote(c) {
+  if (c.station)
+    return `Worked out from the orbital elements of ${fmtDate(c.elements)}, published by CelesTrak. Good to a few kilometers near that date and to some tens a few days later, so only ${fmtDate(c.t0)} to ${fmtDate(c.t1)} is shown.`;
+  const out = [];
+  if (c.known) {
+    const day = fmtDate(utcDays(c.known));
+    out.push(
+      c.coasting
+        ? `Nobody has heard from it since ${day}; from then on this is where gravity takes it.`
+        : `Measured by tracking up to ${day}. After that it is the planned path, which can still change.`,
+    );
+  } else if (c.t1 > (Date.now() - J2000_MS) / DAY_MS) out.push('Future dates are JPL\u2019s prediction.');
+  if (c.gap) out.push(`Left out: ${c.gap}, thousands of turns.`);
+  return out.join(' ');
+}
+export const whyAbsent = (c) =>
+  c.station
+    ? 'The station\u2019s place is only known around today'
+    : c.gap && toTDB(state.days) > c.t0 && toTDB(state.days) < c.t1
+      ? `This page leaves out ${c.name}\u2019s lowest orbits`
+      : `${c.name} was not flying on that date`;
 function craftRows(c) {
   if (c.comet)
     return `<div class="live-row"><span>Distance from Sun</span><span id="lv-near">—</span></div>
@@ -223,21 +260,22 @@ function craftRows(c) {
     <div class="live-row"><span>Radio signal delay</span><span id="lv-light">—</span></div>`;
 }
 export function craftCard(c) {
+  const moments = EVENTS.filter((x) => (x.ride || x.select || x.scope?.from) === c.id);
   const stat = ([k, v]) =>
     `<div class="stat${v.length > 22 ? ' wide' : ''}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
   $('info-content').innerHTML = `
     <div class="info-head"><div class="info-swatch" style="background:${swatchCSS(c)}"></div><div><div class="info-name">${c.name}</div><div class="info-type">${c.type}</div></div></div>
     <div class="info-desc">${c.desc}</div>
-    <div class="section-title lead-title">Live · simulation time</div><div class="live lead">${craftRows(c)}</div>
+    <div class="section-title lead-title" id="lv-title">Live · simulation time</div><div class="live lead">${craftRows(c)}</div>
     <div class="section-title">Key facts</div><div class="stats">${c.stats.map(stat).join('')}</div>
-    <div class="section-title">Moments to watch</div>
+    ${moments.length || c.comet ? '<div class="section-title">Moments to watch</div>' : ''}
     <div class="info-actions wrap" id="craft-events">${c.comet ? '<button class="text-btn" id="craft-best">See it at its best</button>' : ''}</div>
     <div class="section-title">Data sources</div>
-    <div class="source"><span class="badge real">Path</span>JPL Horizons, ${fmtDate(c.t0)} to ${fmtDate(c.t1)}. ${c.t1 > (Date.now() - J2000_MS) / DAY_MS ? 'Future dates are JPL\u2019s prediction.' : ''}</div>
+    <div class="source"><span class="badge real">Path</span>${c.station ? '' : `JPL Horizons, ${fmtDate(c.t0)} to ${fmtDate(c.t1)}. `}${pathNote(c)}</div>
     <div class="source"><span class="badge painted">Model</span>${c.tail ? 'The dust tail follows real physics: grains pushed back by sunlight. Tail brightness, the gas tail\u2019s length and the nucleus\u2019s bumps are estimates.' + (c.size ? '' : ' The size of the nucleus is a guess.') : 'A simplified shape, drawn far larger than life so you can see it.'}</div>
     <div class="section-title">Did you know?</div><ul class="facts">${c.facts.map((f) => `<li>${f}</li>`).join('')}</ul>
     <div class="info-actions"><button class="text-btn" id="info-release">Release camera</button></div>`;
-  for (const e of EVENTS.filter((x) => (x.ride || x.select || x.scope?.from) === c.id)) {
+  for (const e of moments) {
     const b = document.createElement('button');
     b.className = 'text-btn';
     b.textContent = e.title;
@@ -250,8 +288,13 @@ export function craftCard(c) {
   if (c.comet) $('craft-best').addEventListener('click', () => jumpToCraft(c));
   updateLive(true);
 }
+const slowly = (v) => (v < 0.1 ? `${(v * 1000).toFixed(1)} m/s` : `${v.toFixed(2)} km/s`);
 export function updateCraftLive(c, set) {
-  if (!c.alive) return;
+  if (!c.alive) {
+    set('lv-title', 'Not shown on this date');
+    for (const id of ['near', 'rel', 'speed', 'earth', 'light', 'tail']) set(`lv-${id}`, '\u2014');
+    return;
+  }
   const d = toTDB(state.days),
     near = c.near,
     r = vlen(c.rel),
@@ -264,13 +307,14 @@ export function updateCraftLive(c, set) {
       q = at(b);
     return vlen(vsub(q, p)) / ((b - a) * 86400);
   };
+  set('lv-title', `${planned(c) ? (c.coasting ? 'Calculated path' : 'Planned path') : 'Live'} · simulation time`);
   set('lk-near', near ? `Height above ${near.name}` : 'Distance from Sun');
   set('lv-near', near ? fmtKm(Math.max(0, r - near.radius)) : `${(r / AU_KM).toFixed(2)} AU · ${fmtKm(r)}`);
   const row = document.getElementById('lr-rel');
   if (row) row.style.display = near ? '' : 'none';
   if (near) set('lk-rel', `Speed seen from ${near.name}`);
   if (near && c.leg && d - h >= c.leg.t0 && d + h <= c.leg.t1)
-    set('lv-rel', speed((t) => legPosition(c.leg, t)).toFixed(2) + ' km/s');
+    set('lv-rel', slowly(speed((t) => legPosition(c.leg, t))));
   set('lv-speed', speed((t) => craftKm(c.id, t)).toFixed(2) + ' km/s');
   if (c.tail)
     set('lv-tail', c.tail.length > 0.004 ? fmtKm(Math.round((c.tail.length * AU_KM) / 1e6) * 1e6) : 'None, too cold');
@@ -299,12 +343,18 @@ export function checkTimeline(before) {
     toast(
       c.comet
         ? pathYears(c)
-        : state.dir < 0
-          ? `This is where ${c.name}\u2019s flight begins`
-          : `JPL\u2019s data for ${c.name} ends here, on ${fmtDate(before)}`,
+        : c.station
+          ? whyAbsent(c)
+          : state.days > c.t0 + 1 && state.days < c.t1 - 1
+            ? whyAbsent(c)
+            : state.dir < 0
+              ? `This is where ${c.name}\u2019s flight begins`
+              : `JPL\u2019s data for ${c.name} ends here, on ${fmtDate(before)}`,
     );
   } else {
-    toast(c.comet ? pathYears(c) : `${c.name} was not flying on ${fmtDate(state.days)}`);
+    toast(
+      c.comet ? pathYears(c) : c.gap || c.station ? whyAbsent(c) : `${c.name} was not flying on ${fmtDate(state.days)}`,
+    );
     overview();
   }
 }

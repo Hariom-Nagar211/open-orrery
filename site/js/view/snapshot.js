@@ -14,7 +14,7 @@ import { enterSky, faceSomething } from '../ground/view.js';
 import { closest } from '../render/detail.js';
 import { camera, controls } from '../render/renderer.js';
 import { viewDistance } from '../scene/comet.js';
-import { crafts, utcDays } from '../scene/spacecraft.js';
+import { crafts, utcDays, whenLoaded } from '../scene/spacecraft.js';
 import { cutTo, endEvent, playEvent, setScaleNow, throughBlack } from '../ui/events.js';
 import { selectBody, setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
 import { cloudsLifted, liftClouds } from '../ui/places.js';
@@ -28,7 +28,7 @@ import {
   setScaleMode,
   slowedTo,
 } from './camera.js';
-import { rideDirection } from './ride.js';
+import { notLoaded, rideDirection } from './ride.js';
 import { displayRadius, updateSystem } from './update.js';
 
 const USUAL = { ...state.show }; // read before anything has been switched
@@ -217,10 +217,17 @@ export function openView(v, { now = false, place = null, then } = {}) {
       app.focus = b;
       selectBody(b);
       controls.enablePan = false;
+      if (b.kind === 'craft') updateSystem(state.days); // some are only placed once they are chosen
       aim(b, v);
     }
     then?.();
   };
-  if (now) go();
-  else throughBlack(go);
+  whenLoaded(
+    [v.where],
+    () => (now ? go() : throughBlack(go)),
+    () => {
+      notLoaded();
+      then?.();
+    },
+  );
 }

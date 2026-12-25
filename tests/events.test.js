@@ -1,9 +1,12 @@
 // Events have to play, and the times and distances in their texts have to match the model.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CRAFT, bodyKm, craftKm, legAt, legPosition, toTDB } from '../site/js/astro/orbits.js';
+import { CRAFT, bodyKm, craftKm, legAt, legPosition, loadFlight, toTDB } from '../site/js/astro/orbits.js';
 import { MOON_DEFS, PLANET_DEFS } from '../site/js/data/bodies.js';
 import { EVENTS } from '../site/js/data/events.js';
+import { FLIGHT_DEFS } from '../site/js/data/flights.js';
+
+for (const f of FLIGHT_DEFS) if (!f.guestOf) await loadFlight(f.id);
 
 const days = (utc) => Date.parse(`${utc}${utc.length < 17 ? ':00' : ''}Z`) / 86400000 - 10957.5;
 const length = (v) => Math.hypot(...v);
@@ -13,7 +16,7 @@ const radius = (id) => [...PLANET_DEFS, ...MOON_DEFS].find((b) => b.id === id).r
 const height = (craft, world, utc) => {
   const leg = legAt(craft, toTDB(days(utc)));
   assert.equal(leg.c, world);
-  return length(legPosition(leg, toTDB(days(utc)))) - radius(world);
+  return length(legPosition(leg, toTDB(days(utc)))) - (CRAFT[world] || world === 'sun' ? 0 : radius(world));
 };
 const apart = (a, b, utc) => {
   const at = (id) => (CRAFT[id] ? craftKm : bodyKm)(id, toTDB(days(utc)));
@@ -64,6 +67,24 @@ test('Perseverance reaches the ground of Jezero crater at 20:44', () => {
 
 test('piece G of Shoemaker-Levy 9 is about to hit Jupiter at 06:49', () => {
   assert.ok(height('shoemaker', 'jupiter', '1994-07-18T06:49') < 10000);
+});
+
+test('the later missions pass their worlds at the times and heights the texts give', () => {
+  for (const [craft, world, from, to, km, slack, when, minutes] of [
+    ['pioneer10', 'jupiter', '1973-12-03T18:00', '1973-12-04T12:00', 130000, 2000, '1973-12-04T02:26', 2],
+    ['galileo', 'io', '1995-12-07T17:00', '1995-12-07T18:50', 900, 10, '1995-12-07T17:46', 1.1],
+    ['galileo', 'jupiter', '1995-12-07T21:00', '1995-12-08T00:00', 215000, 1000, '1995-12-07T21:54', 1.1],
+    ['rosetta', 'churyumov', '2014-08-06T00:00', '2014-08-07T00:00', 100, 10, '2014-08-06T12:00', 720],
+    ['dawn', 'ceres', '2015-03-06T12:38', '2015-03-06T12:40', 60500, 300, '2015-03-06T12:39', 2],
+    ['parker', 'sun', '2024-12-24T06:00', '2024-12-24T18:00', 6.2e6 + 695700, 5e4, '2024-12-24T11:45', 15],
+    ['lucy', 'donaldjohanson', '2025-04-20T17:42', '2025-04-20T18:04', 960, 60, '2025-04-20T17:51', 1.1],
+    ['psyche', 'mars', '2026-05-15T16:00', '2026-05-15T22:00', 4600, 30, '2026-05-15T19:28', 1.1],
+    ['bepicolombo', 'mercury', '2026-11-21T17:00', '2026-11-21T20:00', 630, 10, '2026-11-21T18:44', 1.1],
+  ]) {
+    const [low, at] = lowest(from, to, (t) => height(craft, world, t));
+    near(low, km, slack);
+    near(days(at) * 1440, days(when) * 1440, minutes);
+  }
 });
 
 test('Mars is closest on 27 August 2003, at 55.8 million km', () => {
