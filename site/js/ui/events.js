@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { bodyKm, craftKm, legAt, legPosition, toTDB } from '../astro/orbits.js';
-import { AU_KM, C_KM_S, DAY_MS, J2000_MS, clamp } from '../core/constants.js';
+import { AU_KM, C_KM_S, DAY_MS, J2000_MS, DEG, clamp } from '../core/constants.js';
 import { $, MON, fmtKm, fmtLight } from '../core/format.js';
 import { SPEEDS, app, bodies, byId, state } from '../core/state.js';
 import { EVENTS } from '../data/events.js';
@@ -19,7 +19,7 @@ import {
 } from './panels.js';
 import { choiceMade } from './sheet.js';
 import { focusOn, overview, refLength, setScaleMode } from '../view/camera.js';
-import { rideDirection } from '../view/ride.js';
+import { jumpToCraft, rideDirection } from '../view/ride.js';
 import { enterScope, leaveScope } from '../view/telescope.js';
 import { displayRadius, updateSystem } from '../view/update.js';
 
@@ -82,13 +82,15 @@ export function playEvent(e, then) {
       const dir =
         b.kind === 'craft'
           ? rideDirection(b)
-          : e.view === 'sun'
-            ? app.sun.pos
-                .clone()
-                .sub(b.pos)
-                .normalize()
-                .add(new THREE.Vector3(0, 0.1, 0))
-            : new THREE.Vector3(...e.view);
+          : e.over
+            ? above(b, e.over)
+            : e.view === 'sun'
+              ? app.sun.pos
+                  .clone()
+                  .sub(b.pos)
+                  .normalize()
+                  .add(new THREE.Vector3(0, 0.1, 0))
+              : new THREE.Vector3(...e.view);
       cutTo(
         b,
         dir,
@@ -104,6 +106,15 @@ export function playEvent(e, then) {
     showEventCard(e);
     then?.();
   });
+}
+// Direction from the center of a world to a place on it.
+function above(b, [lat, lon]) {
+  const c = Math.cos(lat * DEG);
+  b.mesh.updateWorldMatrix(true, false);
+  return b.mesh
+    .localToWorld(new THREE.Vector3(c * Math.cos(lon * DEG), Math.sin(lat * DEG), -c * Math.sin(lon * DEG)))
+    .sub(b.pos)
+    .normalize();
 }
 export function cutTo(b, dir, dist) {
   app.camAnim = null;
@@ -121,6 +132,9 @@ export const fmtDate = (days) => {
   return `${t.getUTCDate()} ${MON[t.getUTCMonth()]} ${t.getUTCFullYear()}`;
 };
 let toastTimer = 0;
+// The years a comet's stored path covers, in words.
+const year = (days) => Math.round(2000 + (days - 0.5) / 365.25);
+export const pathYears = (c) => `JPL’s path for ${c.name} covers ${year(c.t0)} to ${year(c.t1)}`;
 export function toast(text) {
   const t = $('toast');
   t.textContent = text;
@@ -136,6 +150,7 @@ export function showTab(id) {
   }
   $('bodies').scrollTop = 0;
 }
+const eventDate = (e) => e.when + (utcDays(e.start) > (Date.now() - J2000_MS) / DAY_MS ? ' · still to come' : '');
 export function buildEventLists() {
   for (const c of crafts) {
     if (c.hidden) continue;
@@ -160,7 +175,7 @@ export function buildEventLists() {
     for (const e of EVENTS.filter((x) => x.group === g).sort((a, b) => utcDays(a.start) - utcDays(b.start))) {
       const b = document.createElement('button');
       b.className = 'body-btn';
-      b.innerHTML = `<span class="two">${e.title}<small>${e.when}</small></span>`;
+      b.innerHTML = `<span class="two">${e.title}<small>${eventDate(e)}</small></span>`;
       b.addEventListener('click', () => {
         playEvent(e);
         choiceMade();
@@ -176,7 +191,7 @@ function showEventCard(e) {
   const c = byId[e.ride || e.select],
     live = c ? craftRows(c) : '';
   $('info-content').innerHTML = `
-    <div class="info-head"><div><div class="info-name">${e.title}</div><div class="info-type">${e.when}</div></div></div>
+    <div class="info-head"><div><div class="info-name">${e.title}</div><div class="info-type">${eventDate(e)}</div></div></div>
     <div class="info-desc">${e.text}</div>
     ${live ? `<div class="section-title">${c.name} · live</div><div class="live">${live}</div>` : ''}
     <div class="info-actions"><button class="text-btn" id="ev-replay">Replay</button><button class="text-btn" id="ev-leave">Leave event</button></div>
@@ -194,7 +209,7 @@ function craftRows(c) {
     return `<div class="live-row"><span>Distance from Sun</span><span id="lv-near">—</span></div>
     <div class="live-row"><span>Speed around Sun</span><span id="lv-speed">—</span></div>
     <div class="live-row"><span>Distance from Earth</span><span id="lv-earth">—</span></div>
-    <div class="live-row"><span>Gas tail, roughly</span><span id="lv-tail">—</span></div>`;
+    ${c.tail ? '<div class="live-row"><span>Gas tail, roughly</span><span id="lv-tail">—</span></div>' : ''}`;
   return `<div class="live-row"><span id="lk-near">Distance from Sun</span><span id="lv-near">—</span></div>
     <div class="live-row" id="lr-rel"><span id="lk-rel">Speed</span><span id="lv-rel">—</span></div>
     <div class="live-row"><span>Speed around Sun</span><span id="lv-speed">—</span></div>
@@ -210,10 +225,10 @@ export function craftCard(c) {
     <div class="section-title lead-title">Live · simulation time</div><div class="live lead">${craftRows(c)}</div>
     <div class="section-title">Key facts</div><div class="stats">${c.stats.map(stat).join('')}</div>
     <div class="section-title">Moments to watch</div>
-    <div class="info-actions wrap" id="craft-events"></div>
+    <div class="info-actions wrap" id="craft-events">${c.comet ? '<button class="text-btn" id="craft-best">See it at its best</button>' : ''}</div>
     <div class="section-title">Data sources</div>
     <div class="source"><span class="badge real">Path</span>JPL Horizons, ${fmtDate(c.t0)} to ${fmtDate(c.t1)}. ${c.t1 > (Date.now() - J2000_MS) / DAY_MS ? 'Future dates are JPL\u2019s prediction.' : ''}</div>
-    <div class="source"><span class="badge painted">Model</span>${c.comet ? 'The dust tail follows real physics: grains pushed back by sunlight. Tail brightness, the gas tail\u2019s length and the nucleus\u2019s bumps are estimates.' : 'A simplified shape, drawn far larger than life so you can see it.'}</div>
+    <div class="source"><span class="badge painted">Model</span>${c.tail ? 'The dust tail follows real physics: grains pushed back by sunlight. Tail brightness, the gas tail\u2019s length and the nucleus\u2019s bumps are estimates.' + (c.size ? '' : ' The size of the nucleus is a guess.') : 'A simplified shape, drawn far larger than life so you can see it.'}</div>
     <div class="section-title">Did you know?</div><ul class="facts">${c.facts.map((f) => `<li>${f}</li>`).join('')}</ul>
     <div class="info-actions"><button class="text-btn" id="info-release">Release camera</button></div>`;
   for (const e of EVENTS.filter((x) => (x.ride || x.select || x.scope?.from) === c.id)) {
@@ -225,6 +240,7 @@ export function craftCard(c) {
   }
   $('info').classList.add('open');
   $('info-release').addEventListener('click', releaseCamera);
+  if (c.comet) $('craft-best').addEventListener('click', () => jumpToCraft(c));
   updateLive(true);
 }
 export function updateCraftLive(c, set) {
@@ -249,7 +265,7 @@ export function updateCraftLive(c, set) {
   if (near && c.leg && d - h >= c.leg.t0 && d + h <= c.leg.t1)
     set('lv-rel', speed((t) => legPosition(c.leg, t)).toFixed(2) + ' km/s');
   set('lv-speed', speed((t) => craftKm(c.id, t)).toFixed(2) + ' km/s');
-  if (c.comet)
+  if (c.tail)
     set('lv-tail', c.tail.length > 0.004 ? fmtKm(Math.round((c.tail.length * AU_KM) / 1e6) * 1e6) : 'None, too cold');
   const e = vlen(vsub(c.km, bodyKm('earth', d)));
   set('lv-earth', fmtKm(e));
@@ -275,17 +291,13 @@ export function checkTimeline(before) {
     setPlaying(false);
     toast(
       c.comet
-        ? `JPL\u2019s path for ${c.name} covers 1900 to 2100`
+        ? pathYears(c)
         : state.dir < 0
           ? `This is where ${c.name}\u2019s flight begins`
           : `JPL\u2019s data for ${c.name} ends here, on ${fmtDate(before)}`,
     );
   } else {
-    toast(
-      c.comet
-        ? `JPL\u2019s path for ${c.name} covers 1900 to 2100`
-        : `${c.name} was not flying on ${fmtDate(state.days)}`,
-    );
+    toast(c.comet ? pathYears(c) : `${c.name} was not flying on ${fmtDate(state.days)}`);
     overview();
   }
 }

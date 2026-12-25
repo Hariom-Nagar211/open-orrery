@@ -78,8 +78,8 @@ function tick() {
 // prettier-ignore
 const MAPS = [
   'mercury', 'venus', 'earth', 'earth-night', 'earth-water', 'moon', 'mars', 'phobos', 'deimos', 'vesta', 'ceres',
-  'jupiter', 'io', 'europa', 'ganymede', 'callisto', 'saturn', 'titan', 'rhea', 'enceladus', 'uranus', 'neptune',
-  'triton', 'pluto', 'charon',
+  'jupiter', 'io', 'europa', 'ganymede', 'callisto', 'saturn', 'mimas', 'enceladus', 'tethys', 'dione', 'rhea', 'titan',
+  'iapetus', 'uranus', 'miranda', 'ariel', 'umbriel', 'titania', 'oberon', 'neptune', 'triton', 'pluto', 'charon',
 ];
 
 async function init() {
@@ -124,9 +124,9 @@ async function init() {
       },
     ],
     [
-      'Painting the worlds no one has mapped',
+      'Painting the world no one has mapped',
       async () => {
-        for (const id of ['miranda', 'titania', 'oberon', 'eris']) await bakeRocky(id, SMALL);
+        await bakeRocky('eris', SMALL);
         TEX.rings = {};
         for (const k in RINGS) TEX.rings[k] = ringTexture(RINGS[k].inner, RINGS[k].outer, RINGS[k].fn);
       },

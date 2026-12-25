@@ -129,10 +129,12 @@ try {
       [...document.querySelectorAll('#spots button')].find((el) => text(el) === '${name}').click();
       await pause(4500);
       const label = [...document.querySelectorAll('.place')].find((el) => el.textContent === '${name}'),
-        box = label?.getBoundingClientRect();
+        box = label?.getBoundingClientRect(),
+        // Panels may push the picture aside, so its middle is where the center of the world is drawn.
+        middle = orrery.bodies.${world}.pos.clone().project(orrery.camera);
       return {
-        off: box ? Math.hypot(box.x + (label.classList.contains('site') ? 5 : box.width / 2) - innerWidth / 2,
-          box.y + box.height / 2 - innerHeight / 2) : Infinity,
+        off: box ? Math.hypot(box.x + (label.classList.contains('site') ? 5 : box.width / 2) - ((1 + middle.x) / 2) * innerWidth,
+          box.y + box.height / 2 - ((1 - middle.y) / 2) * innerHeight) : Infinity,
         opacity: label ? +label.style.opacity : 0,
         title: document.getElementById('place-name')?.textContent,
         story: document.querySelector('#info-content .info-desc')?.innerText.length,

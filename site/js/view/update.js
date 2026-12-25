@@ -108,7 +108,8 @@ export function updateSystem(utc) {
       m.group.quaternion.copy(poleFrame(o[0], o[1]).quat);
       m.mesh.rotation.y = (o[2] % 360) * DEG;
     } else {
-      m.group.up.copy(p.frame.P);
+      if (def.pole) m.spin ||= poleFrame(...def.pole).P;
+      m.group.up.copy(m.spin || p.frame.P);
       m.group.lookAt(p.pos);
     }
     if (Math.abs(d - m.orbitBuiltAt) > m.P * 0.2 && m.orbitLine.visible) rebuildMoonOrbit(m, d);
@@ -138,10 +139,21 @@ export function updateSystem(utc) {
 }
 
 // Per-body shader uniforms (positions relative to each body's center).
+// Only four can cast a shadow at once, so leave out those that are not between b and the Sun.
+const _sunward = new THREE.Vector3();
+function mayShade(o, b) {
+  const r = b.trueAU.length(),
+    off = _v.copy(o.trueAU).sub(b.trueAU),
+    along = -off.dot(_sunward.copy(b.trueAU).divideScalar(r));
+  if (along <= 0) return false;
+  const miss = off.addScaledVector(_sunward, along).length() * AU_KM;
+  return miss < 1.1 * (b.radius + o.radius + (along * R_SUN_KM) / r);
+}
 function setOccluders(u, b, list) {
   let n = 0;
   for (const o of list) {
     if (n >= 4) break;
+    if (!mayShade(o, b)) continue;
     const p = o.real || o.pos,
       c = b.real || b.pos,
       q = u.uOcc.value[n];

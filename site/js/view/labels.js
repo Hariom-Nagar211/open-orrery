@@ -13,6 +13,7 @@ import { crafts, updateCraftLook } from '../scene/spacecraft.js';
 import { sky } from '../scene/stars.js';
 import { afterVisit, visit } from '../ui/places.js';
 import { focusOn } from './camera.js';
+import { moonInView, thinMoonLabels } from './moon-labels.js';
 import { placeUnder, updatePlaces } from './places.js';
 import { _v, _v2 } from './update.js';
 
@@ -21,11 +22,6 @@ const pointer = new THREE.Vector2();
 export function pixelRadius(b) {
   const d = camera.position.distanceTo(b.pos);
   return ((b.R / Math.max(d, 1e-9)) * (window.innerHeight / 2)) / Math.tan((camera.fov * DEG) / 2);
-}
-function nearParent(b) {
-  const p = b.parentBody;
-  const d = camera.position.distanceTo(p.pos);
-  return d < Math.max(p.moonExtent * 9, p.R * 40);
 }
 // Is b hidden behind the body the camera is watching?
 function behindFocus(b) {
@@ -42,7 +38,7 @@ function behindFocus(b) {
 export function updateVisibility() {
   for (const b of bodies) {
     let show = state.show.labels && (!app.scope || (app.scope.sky ? skyLabel(b) : app.scope.labels.includes(b.id)));
-    if (b.kind === 'moon' && !app.scope) show = show && nearParent(b);
+    if (b.kind === 'moon' && !app.scope) show = show && moonInView(b);
     if (show && b === app.focus && pixelRadius(b) > 28) show = false;
     if (show && !app.scope && behindFocus(b)) show = false;
     b.label.visible = show;
@@ -52,7 +48,7 @@ export function updateVisibility() {
     }
     if (b.orbitLine) {
       const isSel = b === app.selected || (app.selected && app.selected.parentBody === b);
-      b.orbitLine.visible = state.show.orbits && !app.scope && (b.kind !== 'moon' || nearParent(b));
+      b.orbitLine.visible = state.show.orbits && !app.scope && (b.kind !== 'moon' || moonInView(b));
       b.orbitLine.material.uniforms.uOpacity.value =
         b === app.selected ? 0.95 : b.kind === 'moon' ? 0.4 : isSel ? 0.65 : 0.5;
     }
@@ -60,6 +56,7 @@ export function updateVisibility() {
     if (b.clouds) b.clouds.visible = state.show.clouds;
     if (b.veil) b.mat.uniforms.uMap.value = state.show.clouds ? b.veil.over : b.veil.under;
   }
+  thinMoonLabels();
   for (const m of MOON_DEFS) {
     const b = byId[m.id];
     if (b.axis) b.axis.visible = false;
@@ -69,7 +66,7 @@ export function updateVisibility() {
       c.alive &&
       !app.scope &&
       (c === app.selected ||
-        c.comet ||
+        (c.comet && c.shown) ||
         (state.show.craft &&
           !c.hidden &&
           (!c.host || camera.position.distanceTo(c.host.pos) < Math.max(c.host.moonExtent * 9, c.host.R * 40))));
@@ -109,7 +106,7 @@ function pick(clientX, clientY, reach = 0) {
   let best = null,
     bestD = reach || 14;
   for (const b of [...bodies, ...crafts]) {
-    if (b.kind === 'moon' && !nearParent(b)) continue;
+    if (b.kind === 'moon' && !moonInView(b)) continue;
     if (b.kind === 'craft' && !b.label.visible) continue;
     _v.copy(b.pos).project(camera);
     if (_v.z > 1 || (large && (b === large || behindFocus(b)))) continue;

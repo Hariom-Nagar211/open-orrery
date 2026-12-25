@@ -263,6 +263,11 @@ export function poleAt(p, d) {
 // Each mission is a chain of legs measured from the body that matters there (Sun, planet, or a moon during a
 // close flyby). A leg stores JPL Horizons positions and velocities at chosen times, joined by cubic Hermite curves.
 export const CRAFT = await loadJSON('spacecraft.json');
+const MORE = await loadJSON('more-paths.json'); // comets, later missions, and more flybys of earlier ones
+for (const id in MORE) {
+  CRAFT[id] ||= { legs: [], near: [] };
+  for (const kind of ['legs', 'near']) CRAFT[id][kind].push(...MORE[id][kind]);
+}
 for (const id in CRAFT)
   for (const leg of [...CRAFT[id].legs, ...CRAFT[id].near]) {
     const buf = base64Bytes(leg.d).buffer,

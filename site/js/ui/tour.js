@@ -330,6 +330,12 @@ export function offerTour() {
     document.removeEventListener('click', away);
     if (cardIs('offer')) decline(false);
   });
+  // So has whoever opened a world in the scene; on phones its panel needs this spot.
+  new MutationObserver((_, seen) => {
+    if (!$('info').classList.contains('open')) return;
+    seen.disconnect();
+    if (cardIs('offer')) decline(false);
+  }).observe($('info'), { attributes: true, attributeFilter: ['class'] });
 }
 function decline(tell) {
   remember();
