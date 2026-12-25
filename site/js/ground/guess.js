@@ -26,5 +26,6 @@ export async function townAt({ name, lat, lon }) {
   );
   const off = (p) => Math.hypot(p.lat - lat, p.lon - lon);
   const town = near.sort((a, b) => off(a) - off(b))[0];
-  return town ? [town.lat, town.lon] : [Math.round(lat * 10) / 10, Math.round(lon * 10) / 10];
+  return town ? [town.lat, town.lon] : rounded({ lat, lon });
 }
+export const rounded = ({ lat, lon }) => [Math.round(lat * 10) / 10, Math.round(lon * 10) / 10];

@@ -13,7 +13,7 @@ import { bloom, camera, composer, controls, labelRenderer, renderer } from '../r
 import { crafts } from '../scene/spacecraft.js';
 import { craftCard, endEvent, showTab, updateCraftLive } from './events.js';
 import { listPlaces } from './places.js';
-import { choiceMade, closeDrawers, layoutSheet, openDrawer, wireSheet } from './sheet.js';
+import { choiceMade, closeDrawers, layoutSheet, openDrawer, toTop, wireSheet } from './sheet.js';
 import { focusOn, overview, setScaleMode } from '../view/camera.js';
 import { zoomScope } from '../view/telescope.js';
 
@@ -103,6 +103,7 @@ export function selectBody(b) {
       ${b.parentBody ? `<button class="text-btn" id="info-parent">Go to ${parentName}</button>` : ''}
     </div>`;
   $('info').classList.add('open');
+  toTop();
   $('info-release').addEventListener('click', releaseCamera);
   if (b.parentBody) $('info-parent').addEventListener('click', () => focusOn(b.parentBody));
   updateLive(true);
@@ -263,6 +264,8 @@ export function wireUI() {
     if (e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range') return;
     const k = e.key;
     if (k === ' ') {
+      // Reached with the Tab key, a button or switch keeps Space for itself. After a mouse click it pauses.
+      if (e.target.matches('button:focus-visible, a:focus-visible, input[type=checkbox]:focus-visible')) return;
       e.preventDefault();
       setPlaying(!state.playing);
     } else if (k === 'r' || k === 'R') setReverse(state.dir > 0);
