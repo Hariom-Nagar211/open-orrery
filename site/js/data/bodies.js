@@ -807,17 +807,23 @@ export const MOON_DEFS = [
 
 // Where each surface comes from: [real image?, text shown on the info card].
 export const SURFACES = {
-  sun: [false, 'Painted by a shader, with granulation and spots placed for illustration.'],
+  sun: [
+    false,
+    'Painted by a shader. The number of spots follows the real 11-year cycle, but where they appear is invented. The corona is drawn far brighter than it is.',
+  ],
   mercury: [true, 'MESSENGER global mosaic (NASA / USGS). Black-and-white original, tinted.'],
   venus: [
     false,
-    'Painted cloud tops. Underneath is the real Magellan radar map (NASA / USGS): turn off “Clouds & haze” to see it.',
+    'Painted cloud tops, nearly without marks, as the eye would see them. Underneath is the real Magellan radar map (NASA / USGS): turn off “Clouds & haze” to see it.',
   ],
   earth: [
     true,
-    'Blue Marble land and sea floor, VIIRS 2012 city lights (NASA GIBS). Clouds are painted, not live weather.',
+    'Blue Marble land and sea floor, VIIRS 2012 city lights (NASA GIBS). Clouds and sea ice are from satellite pictures of one day, 25 September 2025, not live weather. Very close up, the finest cloud edges are invented.',
   ],
-  moon: [true, 'Lunar Reconnaissance Orbiter color and laser-altimeter relief (NASA SVS / USGS).'],
+  moon: [
+    true,
+    'Lunar Reconnaissance Orbiter color and laser-altimeter relief (NASA SVS / USGS). The glow of earthlight on its night side is brightened so that you can see it.',
+  ],
   mars: [true, 'Viking color mosaic (NASA / USGS, color-balanced) with MOLA laser-altimeter relief.'],
   jupiter: [true, 'Hubble map, December 2025 (NASA / ESA / STScI, OPAL program). The storms have drifted since.'],
   saturn: [
@@ -834,7 +840,7 @@ export const SURFACES = {
   ],
   pluto: [
     true,
-    'New Horizons color map, 2015 (NASA / JHUAPL / SwRI). The far south (22% of the globe) was in darkness and is filled in.',
+    'New Horizons color map, 2015 (NASA / JHUAPL / SwRI). The far south (22% of the globe) was in darkness and is filled in. The blue haze is real, but drawn a little brighter.',
   ],
   vesta: [
     true,
