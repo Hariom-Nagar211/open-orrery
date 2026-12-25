@@ -46,7 +46,9 @@ Up close, the page loads map tiles directly from [NASA Solar System Treks](https
 
 The landing sites in `site/js/data/landings.js` name the paper or table behind every position, most of them from the [NASA Space Science Data Coordinated Archive](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html), NASA/JPL-Caltech and journal articles.
 
-Test data in `tests/reference/` comes from JPL Horizons and the [US Naval Observatory](https://aa.usno.navy.mil/).
+Facts and figures on the info cards come mainly from [JPL Solar System Dynamics](https://ssd.jpl.nasa.gov), the [NASA planetary fact sheets](https://nssdc.gsfc.nasa.gov/planetary/planetfact.html) and [NASA Science](https://science.nasa.gov/solar-system/). Poles and rotation follow the IAU working group (Archinal et al. 2018).
+
+Test data in `tests/reference/` comes from JPL Horizons and the [US Naval Observatory](https://aa.usno.navy.mil/). `eclipses.json`: Eclipse Predictions by Fred Espenak and Jean Meeus ([NASA's GSFC](https://eclipse.gsfc.nasa.gov)).
 
 ## Libraries
 

@@ -62,7 +62,6 @@ export const PLANET_DEFS = [
       O: [76.67984255, -0.27769418],
     },
     pole: { ra: 272.76, dec: 67.16, W0: 160.2, Wd: -1.4813688 },
-    atmo: { color: [1.0, 0.82, 0.52], H: 0.05, intensity: 1.25, rim: 0.35 },
     info: {
       desc: 'Wrapped in thick clouds of sulfuric acid, Venus is the hottest planet thanks to a runaway greenhouse effect.',
       mass: '4.867 × 10²⁴ kg (0.815 Earths)',
@@ -102,7 +101,6 @@ export const PLANET_DEFS = [
       O: [0.0, 0.0],
     },
     pole: { ra: 0.0, dec: 90.0, raT: -0.641, decT: -0.557, W0: 190.46062, Wd: 360.98562984, ut: true },
-    atmo: { color: [0.32, 0.58, 1.0], H: 0.022, intensity: 1.7, rim: 0.55 },
     info: {
       desc: 'Our home: the only world known to host life, with liquid-water oceans, plate tectonics and a protective magnetic field.',
       mass: '5.972 × 10²⁴ kg',
@@ -141,7 +139,6 @@ export const PLANET_DEFS = [
       O: [49.55953891, -0.29257343],
     },
     pole: { ra: 317.68143, dec: 52.8865, raT: -0.1061, decT: -0.0609, W0: 176.63, Wd: 350.89198226 },
-    atmo: { color: [0.95, 0.62, 0.42], H: 0.018, intensity: 0.7, rim: 0.25 },
     bump: 2.4,
     info: {
       desc: 'A cold desert world with the largest volcanoes and canyons in the Solar System and polar caps of water and CO₂ ice.',
@@ -260,7 +257,6 @@ export const PLANET_DEFS = [
       O: [100.47390909, 0.20469106],
     },
     pole: { ra: 268.056595, dec: 64.495303, raT: -0.006499, decT: 0.002413, W0: 284.95, Wd: 870.536 },
-    atmo: { color: [0.85, 0.78, 0.66], H: 0.012, intensity: 0.55, rim: 0.2 },
     rings: 'jupiter',
     info: {
       desc: 'The largest planet, a gas giant of hydrogen and helium striped by powerful jet streams and home to the Great Red Spot.',
@@ -300,7 +296,6 @@ export const PLANET_DEFS = [
       O: [113.66242448, -0.28867794],
     },
     pole: { ra: 40.589, dec: 83.537, raT: -0.036, decT: -0.004, W0: 38.9, Wd: 810.7939024 },
-    atmo: { color: [0.92, 0.82, 0.6], H: 0.012, intensity: 0.5, rim: 0.18 },
     rings: 'saturn',
     info: {
       desc: 'The jewel of the Solar System: a gas giant less dense than water, girdled by a spectacular system of icy rings.',
@@ -340,7 +335,6 @@ export const PLANET_DEFS = [
       O: [74.01692503, 0.04240589],
     },
     pole: { ra: 257.311, dec: -15.175, W0: 203.81, Wd: -501.1600928 },
-    atmo: { color: [0.62, 0.9, 1.0], H: 0.03, intensity: 0.9, rim: 0.35 },
     rings: 'uranus',
     info: {
       desc: 'An ice giant knocked onto its side, probably by an ancient collision, with faint dark rings and a hazy cyan atmosphere.',
@@ -380,7 +374,6 @@ export const PLANET_DEFS = [
       O: [131.78422574, -0.00508664],
     },
     pole: { ra: 299.36, dec: 43.46, W0: 249.978, Wd: 541.1397757, nut: [357.85, 52.316, 0.7, -0.51, -0.48] },
-    atmo: { color: [0.5, 0.74, 1.0], H: 0.03, intensity: 0.9, rim: 0.35 },
     rings: 'neptune',
     info: {
       desc: 'The windiest world: a pale-blue ice giant whose position was predicted mathematically before anyone saw it.',
@@ -420,7 +413,6 @@ export const PLANET_DEFS = [
       O: [110.30393684, -0.01183482],
     },
     pole: { ra: 132.993, dec: -6.163, W0: 302.695, Wd: 56.3625225 },
-    atmo: { color: [0.55, 0.7, 1.0], H: 0.02, intensity: 0.35, rim: 0.1 },
     info: {
       desc: 'The best-known dwarf planet: a world of nitrogen glaciers, water-ice mountains and blue hazes, explored by New Horizons in 2015.',
       mass: '1.303 × 10²² kg (0.0022 Earths)',
@@ -757,7 +749,6 @@ export const MOON_DEFS = [
     radius: 2574.76,
     a: 1221900,
     color: '#e0a855',
-    atmo: { color: [1.0, 0.62, 0.28], H: 0.09, intensity: 1.5, rim: 0.6 },
     info: {
       type: 'Largest moon of Saturn',
       desc: 'The only moon with a thick atmosphere, and the only other place known to have stable surface liquids: lakes of methane and ethane.',
@@ -899,7 +890,6 @@ export const MOON_DEFS = [
     radius: 1352.6,
     a: 354800,
     color: '#d9c4b8',
-    atmo: { color: [0.75, 0.82, 1.0], H: 0.02, intensity: 0.25, rim: 0.08 },
     info: {
       type: 'Largest moon of Neptune',
       desc: 'A captured Kuiper belt object on a backwards orbit, with nitrogen geysers and "cantaloupe" terrain.',
@@ -961,18 +951,21 @@ export const SURFACES = {
     'Lunar Reconnaissance Orbiter color and laser-altimeter relief (NASA SVS / USGS). The glow of earthlight on its night side is brightened so that you can see it.',
   ],
   mars: [true, 'Viking color mosaic (NASA / USGS, color-balanced) with MOLA laser-altimeter relief.'],
-  jupiter: [true, 'Hubble map, December 2025 (NASA / ESA / STScI, OPAL program). The storms have drifted since.'],
+  jupiter: [
+    true,
+    'Hubble map, December 2025 (NASA / ESA / STScI, OPAL program). The storms have drifted since. The thin ring is drawn brighter than it is.',
+  ],
   saturn: [
     true,
-    'Hubble maps (NASA / ESA / STScI, OPAL program): the north from 2019, the south from 2026. Colors toned toward what the eye sees. Ring gaps sit at their measured radii.',
+    'Hubble maps (NASA / ESA / STScI, OPAL program): the north from 2019, the south from 2026. Colors toned toward what the eye sees. The clouds have changed since. Rings and gaps sit at their measured radii, but the finest ringlets are invented.',
   ],
   uranus: [
     true,
-    'Hubble map, October 2026 (NASA / ESA / STScI, OPAL program), colors toned toward what the eye sees. The south, half of the globe, is turned away from Earth and is filled in.',
+    'Hubble map, October 2026 (NASA / ESA / STScI, OPAL program), colors toned toward what the eye sees. The south, half of the globe, is turned away from Earth and is filled in. The thin rings are drawn wider and brighter than they are.',
   ],
   neptune: [
     true,
-    'Hubble map, August 2026 (NASA / ESA / STScI, OPAL program), colors toned toward what the eye sees. The far north (18% of the globe) is turned away from Earth and is filled in. The Great Dark Spot that Voyager 2 saw in 1989 has vanished.',
+    'Hubble map, August 2026 (NASA / ESA / STScI, OPAL program), colors toned toward what the eye sees. The far north (18% of the globe) is turned away from Earth and is filled in. The Great Dark Spot that Voyager 2 saw in 1989 has vanished, and today’s clouds have moved. The thin rings are drawn wider and brighter than they are.',
   ],
   pluto: [
     true,

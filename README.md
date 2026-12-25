@@ -33,29 +33,41 @@ Then open <http://localhost:8765>. There is nothing to install and no build step
 
 ### One file, no internet
 
-`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 26 MB). Double-click it to open it, even offline. Only the sharper maps need a connection.
+`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 28 MB). Double-click it to open it, even offline. Only the sharper maps need a connection.
 
 ## How accurate is it?
 
-`npm test` compares the model with positions from JPL Horizons and times from the US Naval Observatory that were kept out of the fit.
+`npm test` compares the model with positions from JPL Horizons, times from the US Naval Observatory and NASA's eclipse catalog, all kept out of the fit.
 
 | What | Largest error found |
 | --- | --- |
 | Earth's position (1900–2100) | 2 km |
-| Mercury, Venus and Mars | 84 km |
-| Jupiter to Pluto | 1,410 km |
+| Mercury, Venus and Mars | 50 km |
+| Jupiter to Pluto, Vesta, Ceres and Eris | 1,100 km |
 | Our Moon | 0.4 km |
-| Other moons, as seen from their planet | 0.23° |
+| Other moons, as seen from their planet (1950–2060) | 0.23° |
+| Which side of a planet or our Moon faces you | 0.02° |
+| Which side of another moon faces you | 1.2° |
 | Spacecraft and comets | 0.2% of their distance |
-| Sun, Moon and planets in your sky | 0.007° |
+| Sun, Moon and planets in your sky | 0.01° |
 | Sunrise, sunset, moonrise and moonset | 32 seconds |
 | Start and end of solar eclipses | 6 seconds |
+| Middle of all 224 solar and 142 partial or total lunar eclipses of this century | 1 second |
 
-Outside 1900–2100 the planets fall back to simpler orbits and are less exact. The paths of comets Encke and 67P cover 1980 to 2050, because JPL's orbits for them drift apart outside those years. The other comets cover 1900 to 2100.
+Outside 1900–2100 the planets fall back to simpler orbits and are less exact. The paths of comets Encke and 67P cover 1980 to 2050, because JPL's orbits for them drift apart outside those years. The other comets cover 1900 to 2100. Times after about 2030 can shift by seconds, because nobody can say exactly how fast the Earth will turn.
 
 ### What is real and what is painted
 
 Most maps come from spacecraft. Jupiter, Saturn, Uranus and Neptune are Hubble maps from 2019 to 2026. No spacecraft has been to Eris, so its surface is painted, and so are the Sun, the clouds of Venus and the haze of Titan. Earth's clouds are real, photographed by weather satellites on one day in September 2025. Some maps were black and white and have been tinted, and areas no spacecraft has photographed are filled in, like the north of all five moons of Uranus. The info panel of every body says which is which.
+
+A few things are changed on purpose:
+
+- The view you start in squeezes distances and enlarges the planets. Press **True scale** for the real ones.
+- Worlds stand where they are at the time on the clock. Only the telescope views and the sky from your city show them where they were when their light set out.
+- Stars, the Milky Way, faint rings (all but Saturn's), comet tails and the Sun's corona are brighter than your eye would see them.
+- Asteroids are dots, and spacecraft are drawn many kilometers long, because you could not see them otherwise.
+- The relief of the Moon and Mars is shaded more strongly than it is.
+- Clouds and storms on the giant planets do not change. They stay as they were on the day of the picture, and turn at one speed.
 
 ### What it loads from elsewhere
 
