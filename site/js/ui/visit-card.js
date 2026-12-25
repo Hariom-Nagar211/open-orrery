@@ -1,6 +1,7 @@
 // The small card at the bottom that invites to the tour, carries its captions, and asks before a city goes into a link.
 // There is one at a time. It never covers the whole scene and never takes the keyboard unless asked for.
 import { $ } from '../core/format.js';
+import { closeDrawers } from './sheet.js';
 
 let card = null;
 let from = null; // what had the focus before the card took it
@@ -8,6 +9,7 @@ let from = null; // what had the focus before the card took it
 // Text goes in as text. actions: [label, what to do, is it the main one]
 export function showCard({ label, title, text, actions = [], className = '' }) {
   hideCard();
+  closeDrawers();
   $('toast').classList.remove('show'); // it would lie on top
   card = document.createElement('section');
   card.id = 'visit';
