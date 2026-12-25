@@ -15,6 +15,7 @@ import { sunspotsNow } from '../render/sun.js';
 import { crafts } from '../scene/spacecraft.js';
 import { craftCard, endEvent, showTab, updateCraftLive } from './events.js';
 import { listPlaces } from './places.js';
+import { soundSources, toggleSound } from './sound.js';
 import { choiceMade, closeDrawers, layoutSheet, openDrawer, toTop, wireSheet } from './sheet.js';
 import { focusOn, overview, setScaleMode } from '../view/camera.js';
 import { zoomScope } from '../view/telescope.js';
@@ -98,6 +99,7 @@ export function selectBody(b) {
     <div class="section-title">Data sources</div>
     <div class="source"><span class="badge ${SURFACES[b.id][0] ? 'real' : 'painted'}">${SURFACES[b.id][0] ? 'Real map' : 'Painted'}</span>${SURFACES[b.id][1]}${SHARPER_MAPS[b.id] ? ` Up close, sharper pieces load from ${SHARPER_MAPS[b.id].from}.` : ''}</div>
     ${b.kind === 'star' ? '' : `<div class="source"><span class="badge real">Orbit</span>${orbitSource(b)}</div>`}
+    ${soundSources(b.id)}
     <div class="section-title">Did you know?</div>
     <ul class="facts">${i.facts.map((f) => `<li>${f}</li>`).join('')}</ul>
     <div class="info-actions">
@@ -300,6 +302,7 @@ export function wireUI() {
       state.show.orbits = !state.show.orbits;
       sync('tg-orbits', 'orbits');
     } else if (k === 't' || k === 'T') setScaleMode(state.scaleTo !== 1);
+    else if (k === 'm' || k === 'M') toggleSound('music');
     else if (k === 's' || k === 'S') openSky();
     else if (k === 'e' || k === 'E') {
       showTab('events');

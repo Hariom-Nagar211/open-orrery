@@ -13,6 +13,7 @@ const TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
+  '.mp3': 'audio/mpeg',
   '.svg': 'image/svg+xml',
 };
 

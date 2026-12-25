@@ -33,6 +33,7 @@ import { buildEventLists, checkTimeline, playEvent } from './ui/events.js';
 import { fitScreen } from './ui/sheet.js';
 import { buildNavigator, layoutInfo, setDateInput, setSpeed, updateClock, updateLive, wireUI } from './ui/panels.js';
 import { openLink, viewLink, wireLinks } from './ui/links.js';
+import { soundNow, updateSound, wireSound } from './ui/sound.js';
 import { goTo, offerTour, startTour, tourState, wireTour } from './ui/tour.js';
 import { focusOn, setScaleMode, updateCamera, updateScaleAnim } from './view/camera.js';
 import { pixelRadius, updateVisibility } from './view/labels.js';
@@ -61,6 +62,7 @@ function tick() {
   updateEarthDay(now, pixelRadius(byId.earth));
   updateVisibility();
   updateQuality(now);
+  updateSound(now);
   composer.render();
   labelRenderer.render(scene, camera);
   updateClock();
@@ -153,6 +155,7 @@ async function init() {
   wireUI();
   wireLinks();
   wireTour();
+  wireSound();
   layoutInfo();
   camera.position.multiplyScalar(fitScreen(0.6));
   setSpeed(state.speedIdx);
@@ -208,6 +211,7 @@ async function init() {
     tourState,
     viewLink,
     qualityNow,
+    soundNow,
   };
 }
 

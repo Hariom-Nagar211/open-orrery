@@ -17,6 +17,7 @@ import {
   updateClock,
   updateLive,
 } from './panels.js';
+import { soundSources } from './sound.js';
 import { choiceMade, toTop } from './sheet.js';
 import { focusOn, leaveGround, overview, refLength, setScaleMode } from '../view/camera.js';
 import { jumpToCraft, notLoaded, rideDirection } from '../view/ride.js';
@@ -273,6 +274,7 @@ export function craftCard(c) {
     <div class="section-title">Data sources</div>
     <div class="source"><span class="badge real">Path</span>${c.station ? '' : `JPL Horizons, ${fmtDate(c.t0)} to ${fmtDate(c.t1)}. `}${pathNote(c)}</div>
     <div class="source"><span class="badge painted">Model</span>${c.tail ? 'The dust tail follows real physics: grains pushed back by sunlight. Tail brightness, the gas tail\u2019s length and the nucleus\u2019s bumps are estimates.' + (c.size ? '' : ' The size of the nucleus is a guess.') : 'A simplified shape, drawn far larger than life so you can see it.'}</div>
+    ${soundSources(c.id)}
     <div class="section-title">Did you know?</div><ul class="facts">${c.facts.map((f) => `<li>${f}</li>`).join('')}</ul>
     <div class="info-actions"><button class="text-btn" id="info-release">Release camera</button></div>`;
   for (const e of moments) {

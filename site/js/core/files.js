@@ -1,6 +1,6 @@
 /* =====================================================================
    DATA FILES
-   On the website, data and maps are separate files next to the page. In the
+   On the website, data, maps and sounds are separate files next to the page. In the
    one-file download they are embedded in the page as base64 or JSON text, in
    <script type="text/plain" data-file="..."> tags. Tests read them from disk.
    ===================================================================== */
@@ -24,14 +24,26 @@ export async function loadText(name) {
 }
 export const loadJSON = async (name) => JSON.parse(await loadText(name));
 
+// The address of a sound, for an audio element or fetch().
+const heardBefore = {};
+export function soundURL(id) {
+  const path = `sounds/${id}.mp3`,
+    tag = embedded(path);
+  if (tag) {
+    heardBefore[id] = URL.createObjectURL(new Blob([bytes(tag.textContent)], { type: 'audio/mpeg' }));
+    tag.remove(); // the text is no longer needed
+  }
+  return heardBefore[id] || path;
+}
+const bytes = (base64) => Uint8Array.from(atob(base64.trim()), (c) => c.charCodeAt(0));
+
 // A map as { blob, width }. The width is read from the JPEG header, so big maps can be shrunk while decoding.
 export async function loadImage(id) {
   const path = `maps/${id}.jpg`,
     tag = embedded(path);
   let blob;
   if (tag) {
-    const text = atob(tag.textContent.trim());
-    blob = new Blob([Uint8Array.from(text, (c) => c.charCodeAt(0))], { type: 'image/jpeg' });
+    blob = new Blob([bytes(tag.textContent)], { type: 'image/jpeg' });
     tag.remove(); // the text is no longer needed
   } else blob = await (await fetchFile(path)).blob();
   return { blob, width: jpegWidth(new DataView(await blob.slice(0, 65536).arrayBuffer())) };

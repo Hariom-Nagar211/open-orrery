@@ -285,6 +285,46 @@ try {
   if (after.comet < 5 || after.comet > 60 || after.comet !== after.cometLink)
     problems.push('a comet is shown from the wrong distance');
 
+  // Sound: none before the first click, then music. A recording near Jupiter, wind on Mars, only music at Venus.
+  const mouse = async (id) => {
+    const [x, y] = await run(`(() => {
+      const r = document.getElementById('${id}').getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    })()`);
+    for (const type of ['mousePressed', 'mouseReleased'])
+      await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+  };
+  const listen = (id) =>
+    run(`(async () => {
+      if ('${id}') orrery.focusOn(orrery.bodies['${id}'], { fly: true });
+      await pause(5000);
+      const { running, tune, clip, mixer } = orrery.soundNow();
+      if (!mixer) return 'silent';
+      const ear = mixer.ctx.createAnalyser(), wave = new Float32Array(ear.fftSize = 16384);
+      mixer.master.connect(ear);
+      await pause(600);
+      ear.getFloatTimeDomainData(wave);
+      return [running && wave.some((v) => Math.abs(v) > 1e-3) ? 'heard' : 'silent', tune && 'music', clip].filter(Boolean).join(' ');
+    })()`);
+  const heard = { before: await listen('') };
+  await mouse('btn-overview');
+  heard.overview = await listen('');
+  for (const id of ['jupiter', 'venus', 'mars']) heard[id] = await listen(id);
+  await mouse('btn-music');
+  await mouse('btn-sounds');
+  heard.off = await listen('');
+  console.log('sound:', JSON.stringify(heard));
+  const right = {
+    before: 'silent',
+    overview: 'heard music',
+    jupiter: 'heard music jupiter',
+    venus: 'heard music',
+    mars: 'heard music mars-wind',
+    off: 'silent',
+  };
+  for (const [when, what] of Object.entries(right))
+    if (heard[when] !== what) problems.push(`sound, ${when}: ${heard[when]} instead of ${what}`);
+
   // The same page on a phone, used with emulated fingers.
   const phoneStart = Date.now();
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

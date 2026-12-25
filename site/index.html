@@ -58,6 +58,7 @@
 
 <div id="scope" class="panel"><span id="scope-text"></span><span id="scope-fov"></span><button class="text-btn" id="sky-tonight">Tonight</button><button class="text-btn" id="scope-exit">Leave</button></div>
 <div id="toast" role="status"></div>
+<div id="hearing" role="status"></div>
 <div id="fade"></div>
 
 <aside id="info" class="panel" aria-live="polite">
@@ -90,6 +91,9 @@
     <label class="toggle v-sky"><span>Constellation names</span><input type="checkbox" id="tg-names"><span class="sw"></span></label>
     <label class="toggle" title="A real map of the sky, brighter than the eye would see it"><span>Milky Way</span><input type="checkbox" id="tg-sky" checked><span class="sw"></span></label>
     <div class="v-sky lights"><div class="speed-label"><span>Lights around you</span><b id="lights-val"></b></div><input type="range" id="lights" min="0" max="1" step="0.01" aria-label="Lights around you, from a dark site to a city center"></div>
+    <label class="toggle in-drawer"><span>Music</span><input type="checkbox" id="tg-music" checked><span class="sw"></span></label>
+    <label class="toggle in-drawer" title="Heard near Mars, Earth, Jupiter, Saturn and Voyager 1"><span>Real recordings</span><input type="checkbox" id="tg-sounds" checked><span class="sw"></span></label>
+    <div class="volume"><div class="speed-label"><span>Volume</span><b id="volume-val"></b></div><input type="range" id="volume" min="0" max="1" step="0.01" aria-label="Volume of music and recordings"></div>
     <div class="visit-row"><button class="text-btn" id="btn-share" title="Copy a link that opens this view">Share view</button><button class="text-btn" id="btn-tour" title="A guided tour of the solar system, 90 seconds">Take the tour</button></div>
   </div>
 </div>
@@ -112,6 +116,12 @@
   <button class="icon-btn" id="btn-overview" title="System overview (Esc)">
     <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 0 1 7.75 6H16.9A5 5 0 0 0 7.1 10H4.25A8 8 0 0 1 12 4zm0 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM4.25 14H7.1a5 5 0 0 0 9.8 0h2.85A8 8 0 0 1 4.25 14z"/></svg>
   </button>
+  <button class="icon-btn sound-btn" id="btn-music" title="Music on or off (M)" aria-label="Music" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3v13.2a3.3 3.3 0 1 1-2-3V7.4l-8 1.7v9.1a3.3 3.3 0 1 1-2-3V5.6z"/><path class="slash" d="M3.5 2.1 21.9 20.5l-1.4 1.4L2.1 3.5z"/></svg>
+  </button>
+  <button class="icon-btn sound-btn" id="btn-sounds" title="Real recordings on or off, heard near Mars, Earth, Jupiter, Saturn and Voyager 1" aria-label="Real recordings" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5h2v5H3zm4-3h2v11H7zm4-3h2v17h-2zm4 4h2v9h-2zm4 2.5h2v4h-2z"/><path class="slash" d="M3.5 2.1 21.9 20.5l-1.4 1.4L2.1 3.5z"/></svg>
+  </button>
   <button class="icon-btn" id="btn-hide-ui" title="Hide the interface (H)" aria-label="Hide the interface">
     <svg viewBox="0 0 24 24"><path d="M2.1 3.5 3.5 2.1l18.4 18.4-1.4 1.4-3.4-3.4A11 11 0 0 1 12 19.5C6.5 19.5 2.7 15.6 1 12a12.6 12.6 0 0 1 4.3-5.2zm5.2 5.2A4.5 4.5 0 0 0 13.3 14.7l-1.6-1.6a2.2 2.2 0 0 1-2.8-2.8zM12 4.5c5.5 0 9.3 3.9 11 7.5a12.7 12.7 0 0 1-3.2 4.3l-3.4-3.4A4.5 4.5 0 0 0 11.6 7.6L8.9 4.9A11.4 11.4 0 0 1 12 4.5z"/></svg>
   </button>
@@ -129,7 +139,7 @@
 <div class="v-space for-keys">  <b>Drag</b> rotate · <b>Right-drag</b> pan · <b>Scroll</b> zoom<br>
   <b>Click</b> a body to follow it · <b>Esc</b> overview<br>
   <b>Space</b> play/pause · <b>R</b> reverse · <b>[ ]</b> speed · <b>0–9</b> focus<br>
-  <b>S</b> sky from your city · <b>E</b> events · <b>N</b> place names · <b>H</b> hide / show the interface</div>
+  <b>S</b> sky from your city · <b>E</b> events · <b>N</b> place names · <b>M</b> music · <b>H</b> hide / show the interface</div>
 <div class="v-sky for-keys"><b>Drag</b> look around · <b>Scroll</b> zoom<br><b>Click</b> a planet to follow it<br><b>Space</b> play/pause · <b>[ ]</b> speed · <b>Esc</b> leave</div>
 <div class="v-space for-touch"><b>Tap</b> a world to fly there<br><b>Drag</b> to turn · <b>Pinch</b> to zoom<br>In the overview, <b>drag with two fingers</b> to move around</div>
 <div class="v-sky for-touch"><b>Drag</b> to look around · <b>Pinch</b> to zoom<br><b>Tap</b> a planet to follow it</div>

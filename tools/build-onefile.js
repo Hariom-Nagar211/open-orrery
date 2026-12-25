@@ -30,6 +30,10 @@ for (const folder of ['maps/small/', 'maps/'])
     const base64 = await readFile(new URL(folder + name, site), 'base64');
     tags.push(`<script type="text/plain" data-file="${folder}${name}">${base64}</script>`);
   }
+for (const name of (await readdir(new URL('sounds/', site))).sort())
+  tags.push(
+    `<script type="text/plain" data-file="sounds/${name}">${await readFile(new URL(`sounds/${name}`, site), 'base64')}</script>`,
+  );
 
 // Every copy has to carry the licenses of what is inside it.
 const repo = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');

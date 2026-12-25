@@ -25,6 +25,8 @@ The site is plain JavaScript modules with no build step.
 | `ground/` | The sky from your city |
 | `ui/` | Panels, events, controls, the tour and links. `sheet.js` arranges the panels on phones and tablets |
 
+Recordings are listed in `data/sounds.js` and played by `ui/sound.js`. Only real recordings go in, with a source, and signals that were made audible say so.
+
 The maps in `site/maps/` that need more than a resize are made by the scripts in `tools/data/`; each one says at the top where its input comes from. After changing a map, run `pack-previews.js` to renew its small copy.
 
 Below 1180 px the page uses its layout for phones and tablets. The limits are in `core/layout.js` and `style.css`; keep them the same. Something new that floats over the scene can stay clear of the bars and the info sheet with the CSS lengths `--free-top` and `--free-bottom`.

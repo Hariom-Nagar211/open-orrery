@@ -49,6 +49,22 @@ Up close, the page loads map tiles directly from [NASA Solar System Treks](https
 
 The orbit of the Space Station comes from [CelesTrak](https://celestrak.org/NORAD/elements/), which republishes the elements of the U.S. Space Force. The model that goes with them, SGP4, follows Spacetrack Report No. 3 (Hoots and Roehrich 1980) and its revision (Vallado and others, AIAA 2006-6753).
 
+## Sounds (`site/sounds/`)
+
+All clips were cut, brought to a similar loudness and re-saved by `tools/data/pack-sounds.js`, which links to the exact files. The Earth, Jupiter, Saturn and Voyager clips are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): original space audio recordings provided courtesy of NASA and The University of Iowa, [space-audio.org](https://space-audio.org/).
+
+| File | Source |
+| --- | --- |
+| `mars-wind.mp3` | [Wind on Mars](https://science.nasa.gov/resource/first-audio-recording-of-sounds-on-mars/): Perseverance’s SuperCam microphone, 19 February 2021. NASA / JPL-Caltech / LANL / CNES / CNRS / ISAE-Supaéro |
+| `mars-wheels.mp3` | [Perseverance driving](https://science.nasa.gov/resource/sounds-of-perseverance-mars-rover-driving-sol-16-90-second-highlights/): Perseverance’s landing microphone, 7 March 2021, noise partly filtered by NASA. NASA / JPL-Caltech |
+| `mars-helicopter.mp3` | [Ingenuity flying, in the wind](https://science.nasa.gov/resource/listen-to-nasas-ingenuity-mars-helicopter-in-flight-2/): Perseverance’s SuperCam microphone, 30 April 2021, hum of the blades made louder by NASA. NASA / JPL-Caltech / LANL / CNES / CNRS / ISAE-Supaéro |
+| `earth-chorus.mp3` | [Earth’s “dawn chorus”](https://space.physics.uiowa.edu/plasma-wave/space-audio/sounds/EarthChorus/EarthChorus.html): Injun 3. NASA / University of Iowa |
+| `earth-whistlers.mp3` | [Whistlers from lightning](https://space.physics.uiowa.edu/plasma-wave/space-audio/sounds/EarthWhistlers/EarthWhistlers.html): Injun 3. NASA / University of Iowa |
+| `jupiter.mp3` | [Plasma waves at Jupiter](https://space.physics.uiowa.edu/plasma-wave/space-audio/sounds/JupiterChorus/JovianChorus.html): Voyager 1, 5 March 1979, slowed down 4 times. NASA / University of Iowa |
+| `saturn.mp3` | [Radio waves from Saturn’s auroras](https://space.physics.uiowa.edu/space-audio/cassini/SKR1/): Cassini, 20 November 2003, shifted down 44 times. NASA / University of Iowa |
+| `voyager.mp3` | [Radio waves from the edge of the Sun’s realm](https://space.physics.uiowa.edu/plasma-wave/space-audio/vgr-helio.html): Voyager 1, 1982 to 2003, sped up. NASA / University of Iowa |
+| `music.mp3` | [Space Music: Out There](https://opengameart.org/content/space-music-out-there) by yd, public domain ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). Fades added at both ends |
+
 ## Data (`site/data/`)
 
 | File | Source |

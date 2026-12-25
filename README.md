@@ -11,6 +11,7 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 - **Ride along.** Follow 20 missions on the paths they really flew, from Pioneer 10 and the Voyagers to Rosetta, Parker Solar Probe and BepiColombo. Where a path is still a plan, the card says so. The Space Station is where it is today.
 - **Watch 49 events.** From the night Galileo found Jupiter's moons in 1610 to Venus passing in front of Jupiter in 2065.
 - **See the true scale.** One switch changes from a compressed view to real sizes and distances.
+- **Listen.** Hear the wind, a rover’s wheels and a helicopter, recorded by microphones on Mars, and radio signals from Earth, Jupiter, Saturn and Voyager 1 made audible. Quiet music plays in between, and each has its own switch.
 - **Take the tour.** Eight stops in 90 seconds, from the whole system to tonight's sky.
 - **Share what you see.** *Share view* copies a link that opens the same world, place, date and time.
 - **Use it on a phone.** Tap, drag and pinch. The picture adjusts to what your device can draw smoothly.
@@ -35,7 +36,7 @@ Then open <http://localhost:8765>. There is nothing to install and no build step
 
 ### One file, no internet
 
-`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 32 MB). Double-click it to open it, even offline. Only the sharper maps, the daily pictures of Earth, the newest sunspots and the Space Station need a connection.
+`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 39 MB). Double-click it to open it, even offline. Only the sharper maps, the daily pictures of Earth, the newest sunspots and the Space Station need a connection.
 
 ## How accurate is it?
 
@@ -69,6 +70,7 @@ A few things are changed on purpose:
 - Worlds stand where they are at the time on the clock. Only the telescope views and the sky from your city show them where they were when their light set out.
 - Stars, the Milky Way, faint rings (all but Saturn's), comet tails and the Sun's corona are brighter than your eye would see them.
 - Asteroids are dots, and spacecraft are drawn many kilometers long, because you could not see them otherwise.
+- Space is silent. Only the sounds of Mars were recorded by microphones; the others are radio and plasma signals turned into sound, some of them sped up or slowed down, and a label says so. Worlds without a recording stay silent. The music is just music.
 - Clouds and storms on the giant planets do not change. They stay as they were on the day of the picture, and turn at one speed.
 
 ### What it loads from elsewhere

@@ -724,6 +724,50 @@ body.scoped #scope {
 #toast.show {
   opacity: 1;
 }
+/* What the recording is that begins to play. */
+#hearing {
+  position: fixed;
+  left: 50%;
+  top: 16px;
+  transform: translateX(-50%);
+  z-index: 2;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(460px, 92vw);
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: rgba(12, 16, 28, 0.8);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+#hearing b {
+  margin-right: 4px;
+  color: var(--accent);
+}
+#hearing.show {
+  opacity: 1;
+}
+body.ui-hidden #hearing {
+  opacity: 0;
+}
+.sound-btn .slash {
+  display: none;
+}
+.sound-btn:not(.on) .slash {
+  display: block;
+}
+.sound-btn:not(.on) {
+  color: var(--muted);
+}
+.in-drawer {
+  display: none;
+}
+.volume {
+  margin-top: 6px;
+}
 #fade {
   position: fixed;
   inset: 0;
@@ -1237,6 +1281,7 @@ body.ui-hidden #ui-show {
   }
   .seg,
   .lights,
+  .volume,
   #time-more,
   #help {
     grid-column: span 2;
@@ -1263,6 +1308,12 @@ body.ui-hidden #ui-show {
     font-size: 12.5px;
   }
 
+  .in-drawer {
+    display: flex;
+  }
+  #hearing {
+    top: calc(var(--free-top) + 8px);
+  }
   #toast {
     bottom: calc(var(--free-bottom) + 10px);
     width: max-content;
@@ -1353,7 +1404,15 @@ body.ui-hidden #ui-show {
     width: min(290px, 80vw);
   }
 }
+@media (max-width: 900px) {
+  #btn-sounds {
+    display: none; /* its switch is in the View drawer */
+  }
+}
 @media (max-width: 384px) {
+  #btn-music {
+    display: none; /* the switch in the View drawer remains */
+  }
   .long {
     display: none;
   }
