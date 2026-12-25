@@ -175,7 +175,7 @@ export async function buildStand(stop) {
         blending: THREE.CustomBlending,
         blendSrc: THREE.OneFactor,
         blendDst: THREE.SrcAlphaFactor, // what is behind shows through as far as the dust lets it
-        uniforms: { ...skyUniforms, uSun: sun, uDepth: { value: marsLight.depth[1] } },
+        uniforms: { ...skyUniforms, uSun: sun, uDepth: { value: marsLight.depth[1] }, uWide: { value: 0.003 } },
       }),
     );
     air.renderOrder = 30;
@@ -286,7 +286,7 @@ export async function buildStand(stop) {
         const x = 1 / (Math.sin(Math.max(alt, 0) * DEG) + 0.50572 * Math.max(alt + 6.07995, 0.5) ** -1.6364),
           direct = marsLight.depth.map((d) => Math.exp(-d * Math.min(x, 24))),
           all = sum[1] + direct[1] * Math.max(0, Math.sin(alt * DEG)),
-          gain = 3.4 / (all + 0.012) ** 0.82; // eyes adapt, but not fully
+          gain = 4.1 / (all + 0.012) ** 0.25; // eyes adapt, but not fully
         now = {
           sky: (gain * Math.PI) / 1000,
           sun: direct.map((d) => (alt > -1.2 ? d * gain : 0)),
@@ -294,6 +294,7 @@ export async function buildStand(stop) {
         };
       }
       const k = dim * (1 - share);
+      air.material.uniforms.uWide.value = wide;
       g.uSkyGain.value = air.material.uniforms.uSkyGain.value = now.sky * k;
       g.uSunLight.value.setRGB(...now.sun).multiplyScalar(k);
       g.uFill.value.setRGB(...now.fill).multiplyScalar(k);

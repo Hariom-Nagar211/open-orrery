@@ -795,13 +795,16 @@ void main() {
 // Laid over everything beyond the dust: dims it, and adds the light of the sky.
 export const STAND_SKY_FS = /* glsl */ `
 varying vec3 vDir;
-uniform float uDepth;
+uniform float uDepth, uWide;
 ${MARS_SKY}
 void main() {
   vec3 v = normalize(vDir); v.z = -v.z;
   float h = max(degrees(asin(clamp(v.y, -1.0, 1.0))), 0.0);
   float X = min(1.0 / (sin(radians(h)) + 0.50572 * pow(h + 6.07995, -1.6364)), 24.0);
-  gl_FragColor = vec4(marsSky(v), exp(-uDepth * X));
+  float left = exp(-uDepth * X);
+  // The Sun is some ten thousand times as bright as the sky, so its disk still shines through where nothing else does.
+  float disk = 1.0 - smoothstep(uWide, uWide * 1.06, acos(clamp(dot(v, uSun), -1.0, 1.0)));
+  gl_FragColor = vec4(marsSky(v), max(left, disk * 4000.0 * left / (1.0 + 4000.0 * left)));
 }`;
 
 // Spacecraft paths carry both the compressed and the true position of every point.

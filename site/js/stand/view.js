@@ -195,7 +195,7 @@ export function updateStandView() {
   g.turn(stand.north, stand.east, stand.up);
   // Zoomed in on the Sun, a dark filter comes in front, as on a telescope.
   const aside = S.angleTo(v.copy(controls.target).sub(eye)) / DEG,
-    dim = 1 - 0.997 * smooth(12, 2.5, app.scope.fov) * smooth(14, 5, aside);
+    dim = 1 - 0.9996 * smooth(12, 2.5, app.scope.fov) * smooth(14, 5, aside);
   g.light({ dim, s: local(S), alt, wide, share: cover, lamp: local(E), lampLight: altAz(E).alt > 0 ? lit : 0 });
 
   // On the Moon the sky is black by day too, but next to sunlit ground the eye sees no stars.
