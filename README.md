@@ -8,7 +8,7 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 - **Come down to the ground.** Zoom in on 23 worlds and sharper maps stream in from NASA and USGS, down to about 80 m per pixel on the Moon.
 - **Stand under your own sky.** Pick your city to see tonight's stars, planets and Moon, with real daylight, rise and set times, and upcoming eclipses.
 - **Ride along.** Follow Voyager, Cassini, New Horizons, Juno, Webb, Perseverance and Artemis II on the paths they really flew.
-- **Watch 27 events.** From the 1910 return of Halley's Comet to the 2027 total solar eclipse.
+- **Watch 41 events.** From the night Galileo found Jupiter's moons in 1610 to Venus passing in front of Jupiter in 2065.
 - **See the true scale.** One switch changes from a compressed view to real sizes and distances.
 
 | Mars from close by | Saturn | The evening sky from Delhi |
