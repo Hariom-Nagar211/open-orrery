@@ -34,7 +34,7 @@ import { liftBodies } from '../ground/view.js';
 import { axesFrame, poleFrame } from '../render/frames.js';
 import { LOOKS, topOf } from '../render/looks.js';
 import { bloom, camera, renderer } from '../render/renderer.js';
-import { spotsAt } from '../render/sun.js';
+import { updateSpots } from '../render/sun.js';
 import { rebuildMoonOrbit, rebuildPlanetOrbit } from '../scene/bodies.js';
 import { updateCrafts, updateTrails } from '../scene/spacecraft.js';
 import { sky } from '../scene/stars.js';
@@ -220,7 +220,6 @@ function updateAir(b, u) {
   if (b.veil) b.halo.visible = state.show.clouds;
   if (b.veil) u.uHaze.value.fromArray(air.haze).multiplyScalar(state.show.clouds ? 1 : 0);
 }
-let spotsFor = Infinity;
 export function updateUniforms(t) {
   const cam = camera.position;
   app.sun.mat.uniforms.uTime.value = t;
@@ -237,10 +236,7 @@ export function updateUniforms(t) {
   const close = smooth(10, 50, pixelRadius(app.sun));
   bloom.strength = 0.85 - 0.6 * close;
   app.sun.mat.uniforms.uGlow.value = 1.9 - 1.15 * close;
-  if (Math.abs(state.days - spotsFor) > 0.2) {
-    spotsFor = state.days;
-    spotsAt(spotsFor).forEach((s, i) => app.sun.mat.uniforms.uSpots.value[i].fromArray(s));
-  }
+  updateSpots(app.selected === app.sun || pixelRadius(app.sun) > 30);
 
   for (const b of bodies) {
     if (b.kind === 'star') continue;

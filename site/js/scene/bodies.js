@@ -167,6 +167,9 @@ function planetMaterial(opts) {
     uniforms.uNight = { value: opts.night };
     uniforms.uClouds = { value: opts.clouds };
     uniforms.uCloudy = { value: 1 };
+    uniforms.uDay0 = { value: opts.clouds }; // stand-ins until a day is loaded, see render/earth-day.js
+    uniforms.uDay1 = { value: opts.clouds };
+    uniforms.uDay = { value: new THREE.Vector2() };
   }
   if (opts.ringShadow) {
     uniforms.uRingN = { value: new THREE.Vector3() };
@@ -303,6 +306,7 @@ export function buildSun() {
       uCamRel: { value: new THREE.Vector3() },
       uGrain: { value: grainTexture() },
       uSpots: { value: Array.from({ length: SPOTS }, () => new THREE.Vector4()) },
+      uSpotN: { value: 0 },
     },
   });
   b.mesh = new THREE.Mesh(SPHERE_MID, b.mat);

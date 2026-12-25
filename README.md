@@ -58,7 +58,7 @@ Outside 1900–2100 the planets fall back to simpler orbits and are less exact. 
 
 ### What is real and what is painted
 
-Most maps come from spacecraft. Jupiter, Saturn, Uranus and Neptune are Hubble maps from 2019 to 2026. No spacecraft has been to Eris, so its surface is painted, and so are the Sun, the clouds of Venus and the haze of Titan. Earth's clouds are real, photographed by weather satellites on one day in September 2025. Some maps were black and white and have been tinted, and areas no spacecraft has photographed are filled in, like the north of all five moons of Uranus. The info panel of every body says which is which.
+Most maps come from spacecraft. Jupiter, Saturn, Uranus and Neptune are Hubble maps from 2019 to 2026. No spacecraft has been to Eris, so its surface is painted, and so are the clouds of Venus and the haze of Titan. The Sun is painted too, but its spots are real: every larger group since May 1874 is at the place, and as large, as observers measured it on that day. On dates without a record it shows none. Earth looks as satellites photographed it on the day shown, for any day since 24 February 2000, once you are near and time runs at 10 minutes per second or slower. For other dates, and without a connection, the clouds of one day in September 2025 stand in, and the info panel says so. Some maps were black and white and have been tinted, and areas no spacecraft has photographed are filled in, like the north of all five moons of Uranus. The info panel of every body says which is which.
 
 A few things are changed on purpose:
 
@@ -70,7 +70,7 @@ A few things are changed on purpose:
 
 ### What it loads from elsewhere
 
-When you come close to a world, your browser asks the public map servers of NASA and USGS for the pieces in view. Switch off **Sharper maps** in the View panel to prevent that. Your city and location never leave your browser, unless you choose to put your city into a link you share.
+When you come close to a world, your browser asks the public map servers of NASA and USGS for the pieces in view. Close to Earth it also asks NASA for the pictures satellites took on the day shown, about 3 MB for each day and at most 60 days in one visit. For days newer than the built-in sunspot record, it asks NOAA for the current list when you come close to the Sun. Switch off **Sharper maps** in the View panel to prevent all of this. Your city and location never leave your browser, unless you choose to put your city into a link you share.
 
 ## Contributing
 
