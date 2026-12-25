@@ -133,13 +133,15 @@ export async function checkStops({ run, wait, expect, cut, forgive, offline }) {
     const out = {}, whole = () => !orrery.scope && !document.body.classList.contains('at-stop') && orrery.bodies.mars.group.visible && orrery.bodies.moon.group.visible && Math.abs(orrery.camera.fov - 45) < 0.01 && !orrery.stand.ground && orrery.controls.enabled;
     orrery.enterStand('shorty');
     orrery.enterStand('lookout-hill');
-    await pause(2500);
+    await till(() => at() !== 'delta'); // where the last step ended
+    await pause(1500); // long enough for the other one to push in
     out.last = at();
     orrery.enterStand('shorty');
     await till(() => document.getElementById('fade').classList.contains('on'));
     await pause(200);
     orrery.enterStand('delta');
-    await pause(3000);
+    await till(() => at() === 'delta');
+    await pause(1500);
     out.fading = at();
     orrery.enterStand('delta');
     orrery.focusOn(orrery.bodies.saturn, { fly: false });
