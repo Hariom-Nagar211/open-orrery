@@ -84,6 +84,8 @@ try {
   await until('the scene', () => run('!!window.orrery'));
   console.log(`ready after ${((Date.now() - start) / 1000).toFixed(1)} s`);
   await run('window.pause = (ms) => new Promise((r) => setTimeout(r, ms)); 1');
+  if (!(await run(`!!document.querySelector('#visit.offer')`)))
+    problems.push('the tour is not offered on a first visit');
 
   const events = await run(`(async () => {
     const bad = [];
@@ -140,6 +142,53 @@ try {
     return !orrery.scope;
   })()`);
   if (!left) problems.push('leaving the sky view does not work');
+
+  // The tour: every stop has its caption, and leaving puts everything back.
+  const tour = await run(`(async () => {
+    if (orrery.state.playing) document.getElementById('btn-play').click();
+    document.getElementById('tg-kuiper').click();
+    await pause(100);
+    const now = () => JSON.stringify([orrery.viewLink(), orrery.mySky.place, orrery.mySky.lights, orrery.state.show]);
+    const before = now(), captions = new Set();
+    orrery.startTour();
+    const { stops } = orrery.tourState();
+    for (let i = 0; i < stops; i++) {
+      orrery.goTo(i);
+      await pause(900);
+      captions.add(document.getElementById('tour-text').textContent.trim());
+    }
+    captions.delete('');
+    const sky = !!orrery.scope?.sky;
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await pause(900);
+    return { stops, captions: captions.size, sky, before, after: now(), gone: !document.getElementById('visit') };
+  })()`);
+  console.log(`tour: ${tour.captions} of ${tour.stops} stops`);
+  if (tour.captions !== tour.stops || !tour.sky) problems.push('a stop of the tour does not come up');
+  if (tour.before !== tour.after || !tour.gone)
+    problems.push(`the tour leaves something changed: ${tour.before} ${tour.after}`);
+
+  // A link brings back the same place on the ground of Mars. One that makes no sense changes nothing.
+  const link = await run(`(async () => {
+    const mars = orrery.bodies.mars, place = () => orrery.viewLink().split('#')[1];
+    orrery.focusOn(mars, { fly: false });
+    await pause(100);
+    const sun = orrery.bodies.sun.pos.clone().sub(mars.pos).normalize();
+    orrery.camera.position.copy(mars.pos).addScaledVector(sun, mars.R * 1.2);
+    await pause(300);
+    const shared = place();
+    orrery.playEvent(orrery.events[0]);
+    await pause(500);
+    location.hash = shared;
+    await pause(700);
+    const opened = place();
+    location.hash = '1/nowhere?view=<img src=x>';
+    await pause(300);
+    return { shared, opened, after: place() };
+  })()`);
+  console.log(`link: #${link.shared}`);
+  if (!link.shared.includes('over=') || link.opened !== link.shared || link.after !== link.shared)
+    problems.push(`a link opens another view: ${JSON.stringify(link)}`);
   if (screenshot) {
     const { data } = await send('Page.captureScreenshot', { format: 'png' });
     await writeFile(screenshot, Buffer.from(data, 'base64'));

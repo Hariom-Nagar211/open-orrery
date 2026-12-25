@@ -54,7 +54,7 @@ export function throughBlack(fn) {
     fadeTimer = setTimeout(() => f.classList.remove('on'), 120);
   }, 280);
 }
-export function playEvent(e) {
+export function playEvent(e, then) {
   throughBlack(() => {
     const keep = app.saved || { scale: state.scaleTo, speed: state.speedIdx, playing: state.playing };
     leaveScope();
@@ -101,6 +101,7 @@ export function playEvent(e) {
       );
     }
     showEventCard(e);
+    then?.();
   });
 }
 export function cutTo(b, dir, dist) {

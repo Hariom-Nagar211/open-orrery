@@ -10,6 +10,8 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 - **Ride along.** Follow Voyager, Cassini, New Horizons, Juno and Webb on the paths they really flew.
 - **Watch 27 events.** From the 1910 return of Halley's Comet to the 2027 total solar eclipse.
 - **See the true scale.** One switch changes from a compressed view to real sizes and distances.
+- **Take the tour.** Eight stops in 90 seconds, from the whole system to tonight's sky.
+- **Share what you see.** *Share view* copies a link that opens the same world, place, date and time.
 
 | Mars from close by | Saturn | The evening sky from Delhi |
 | --- | --- | --- |
@@ -55,7 +57,7 @@ Most maps come from spacecraft. Jupiter, Saturn, Uranus and Neptune are Hubble m
 
 ### What it loads from elsewhere
 
-When you come close to a world, your browser asks the public map servers of NASA and USGS for the pieces in view. Switch off **Sharper maps** in the View panel to prevent that. Your city and location never leave your browser.
+When you come close to a world, your browser asks the public map servers of NASA and USGS for the pieces in view. Switch off **Sharper maps** in the View panel to prevent that. Your city and location never leave your browser, unless you choose to put your city into a link you share.
 
 ## Contributing
 

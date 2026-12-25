@@ -23,7 +23,7 @@ The site is plain JavaScript modules with no build step.
 | `scene/` | Builds the bodies, belts, stars, spacecraft and comet |
 | `view/` | Camera, labels, picking, and what changes every frame |
 | `ground/` | The sky from your city |
-| `ui/` | Panels, events and controls |
+| `ui/` | Panels, events, controls, the tour and links |
 
 The maps in `site/maps/` that need more than a resize are made by the scripts in `tools/data/`; each one says at the top where its input comes from. After changing a map, run `pack-previews.js` to renew its small copy.
 

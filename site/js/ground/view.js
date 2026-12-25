@@ -7,7 +7,7 @@ import { EVENTS } from '../data/events.js';
 import { skyCard, skyWelcome } from './card.js';
 import { toward } from './local-time.js';
 import { buildGround, ground } from './scenery.js';
-import { SKY_EVENT, inSky, mySky } from './state.js';
+import { SKY_EVENT, inSky, mySky, ownPlace } from './state.js';
 import { bloom, camera, controls, renderer } from '../render/renderer.js';
 import { crafts } from '../scene/spacecraft.js';
 import { sky } from '../scene/stars.js';
@@ -19,6 +19,8 @@ import { _v, updateSystem } from '../view/update.js';
 
 // ---------- Going there and back ----------
 export function openSky() {
+  ownPlace();
+  mySky.waiting = null;
   if (!mySky.place) {
     skyWelcome();
     return;
@@ -26,9 +28,12 @@ export function openSky() {
   enterSky({ days: inSky() ? null : (Date.now() - J2000_MS) / DAY_MS });
 }
 let building = null;
+export async function readySky() {
+  if (!ground) await (building ||= buildGround());
+}
 export async function enterSky({ days = null, look = null } = {}) {
   try {
-    if (!ground) await (building ||= buildGround());
+    await readySky();
   } catch (err) {
     building = null;
     console.error(err);

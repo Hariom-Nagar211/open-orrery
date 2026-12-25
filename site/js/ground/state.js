@@ -18,6 +18,7 @@ export const mySky = {
   north: new THREE.Vector3(),
   east: new THREE.Vector3(),
   night: null,
+  waiting: null, // what a link wants to show as soon as a place is picked, see enterSky
   eclipses: null,
 };
 export const SKY_EVENT = { id: 'my-sky', start: '1900-01-01T00:00', stop: '9999-01-01T00:00' };
@@ -26,9 +27,20 @@ try {
 } catch {
   /* private window: nothing is remembered */
 }
+// A place from a link or from the tour is only borrowed: it is never remembered, and the visitor's own comes back.
+let own = null; // { place, borrowed }
+export function borrowPlace(p) {
+  own = { place: own ? own.place : mySky.place, borrowed: p };
+  mySky.place = p;
+}
+export function ownPlace() {
+  if (own && mySky.place === own.borrowed) mySky.place = own.place;
+  own = null;
+}
 export function rememberSky() {
-  const { place, daylight, lines, names, lights } = mySky;
+  const { daylight, lines, names, lights } = mySky;
   try {
+    const place = own && mySky.place === own.borrowed ? own.place : mySky.place;
     localStorage.setItem('solar-system-sky', JSON.stringify({ place, daylight, lines, names, lights }));
   } catch {
     /* fine */

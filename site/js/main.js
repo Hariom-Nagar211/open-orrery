@@ -30,6 +30,8 @@ import { buildCrafts, crafts, utcDays } from './scene/spacecraft.js';
 import { buildSky } from './scene/stars.js';
 import { buildEventLists, checkTimeline, playEvent } from './ui/events.js';
 import { buildNavigator, layoutInfo, setDateInput, setSpeed, updateClock, updateLive, wireUI } from './ui/panels.js';
+import { openLink, viewLink, wireLinks } from './ui/links.js';
+import { goTo, offerTour, startTour, tourState, wireTour } from './ui/tour.js';
 import { focusOn, setScaleMode, updateCamera, updateScaleAnim } from './view/camera.js';
 import { updateVisibility } from './view/labels.js';
 import { shiftForCard } from './view/telescope.js';
@@ -147,6 +149,8 @@ async function init() {
   buildNavigator();
   buildEventLists();
   wireUI();
+  wireLinks();
+  wireTour();
   if (window.innerWidth <= 760) $('view-head').click(); // start collapsed on phones
   layoutInfo();
   setSpeed(state.speedIdx);
@@ -159,10 +163,12 @@ async function init() {
   const compiled = renderer.compileAsync(scene, camera);
   renderer.setRenderTarget(null);
   await compiled;
+  const linked = await openLink(true);
   fill.style.width = '100%';
   $('loader').classList.add('done');
   renderer.setAnimationLoop(tick);
   loadFullMaps(() => app.focus?.id);
+  if (!linked) offerTour();
   // Debug handle for the browser console.
   window.orrery = {
     state,
@@ -191,6 +197,10 @@ async function init() {
     findPlaces,
     placeAt,
     goSee,
+    startTour,
+    goTo,
+    tourState,
+    viewLink,
   };
 }
 

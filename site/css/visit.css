@@ -1,0 +1,153 @@
+/* ---------- The welcome, tour and share card, and the row in the View panel ---------- */
+.visit-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.visit-row .text-btn {
+  flex: 1 1 auto;
+}
+.text-btn.main {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.text-btn.main:hover {
+  background: #9bd2ff;
+}
+#view .visit-row {
+  margin-top: 8px;
+}
+#view .text-btn {
+  height: 32px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+#visit {
+  position: fixed;
+  left: 50%;
+  bottom: var(--above, 84px);
+  transform: translateX(-50%);
+  z-index: 4;
+  width: min(420px, calc(100vw - 24px));
+  padding: 14px 16px 16px;
+  background: var(--panel-strong);
+  outline: none;
+  animation: visit-in 0.5s ease 0.1s backwards;
+}
+@keyframes visit-in {
+  from {
+    opacity: 0;
+  }
+}
+#visit h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 650;
+}
+#visit p {
+  margin: 0 0 12px;
+  color: #cdd5e3;
+}
+#visit :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+#visit.ask .text-btn {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#visit input {
+  width: 100%;
+  height: 36px;
+  margin: 4px 0 12px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+  font: inherit;
+  user-select: text;
+}
+
+/* ---------- During the tour the scene has the screen to itself ---------- */
+body.touring .panel:not(#topbar, #visit) {
+  opacity: 0;
+  pointer-events: none;
+}
+body.touring :is(#topbar button, #status) {
+  display: none;
+}
+#visit.tour {
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  width: min(560px, calc(100vw - 24px));
+  padding: 16px 18px 12px;
+}
+#visit.tour p {
+  min-height: 3em;
+  margin-bottom: 10px;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.tour-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tour-row .icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+#tour-leave {
+  margin-left: auto;
+}
+#tour-dots {
+  display: flex;
+  gap: 6px;
+  margin-left: 8px;
+}
+#tour-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.22);
+}
+#tour-dots .past {
+  background: rgba(124, 196, 255, 0.6);
+}
+#tour-dots .now {
+  width: 26px;
+  background: linear-gradient(var(--accent) 0 0) 0 / calc(100% * var(--done, 0)) 100% no-repeat
+    rgba(255, 255, 255, 0.22);
+}
+.at-end #tour-dots .now {
+  background: var(--accent);
+}
+#tour-end {
+  display: none;
+  margin-bottom: 12px;
+}
+.at-end #tour-end {
+  display: flex;
+}
+body:has(#visit) #toast {
+  bottom: 290px;
+}
+
+@media (max-width: 760px) {
+  #visit.tour {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    padding: 14px 14px 10px;
+  }
+  #visit.tour p {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #visit {
+    animation: none;
+  }
+}

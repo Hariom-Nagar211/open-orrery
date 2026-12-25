@@ -31,7 +31,8 @@ function wireFinder() {
     mySky.place = p;
     rememberSky();
     q.blur();
-    enterSky({ days: inSky() ? null : (Date.now() - J2000_MS) / DAY_MS });
+    enterSky(mySky.waiting || { days: inSky() ? null : (Date.now() - J2000_MS) / DAY_MS });
+    mySky.waiting = null;
   };
   loadPlaces();
   let asked = 0;
@@ -81,7 +82,7 @@ function wireFinder() {
   if (window.innerWidth > 760) q.focus();
 }
 // The night the card describes: tonight, or the one still going on before sunrise.
-function currentNoon() {
+export function currentNoon() {
   const w = new Date(wallClock(state.days)),
     noon = Date.UTC(w.getUTCFullYear(), w.getUTCMonth(), w.getUTCDate(), 12),
     early = w.getUTCHours() < 12 && skyAt('sun', mySky.place, state.days).alt < -0.8;

@@ -7,6 +7,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="description" content="An accurate, interactive 3D model of the solar system in your browser, built on NASA and JPL data. Fly to any world, ride along with spacecraft, or see tonight’s sky from your city.">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/visit.css">
 <script type="importmap">
 {
   "imports": {
@@ -84,6 +85,7 @@
     <label class="toggle v-sky"><span>Constellation names</span><input type="checkbox" id="tg-names"><span class="sw"></span></label>
     <label class="toggle"><span>Milky Way</span><input type="checkbox" id="tg-sky" checked><span class="sw"></span></label>
     <div class="v-sky lights"><div class="speed-label"><span>Lights around you</span><b id="lights-val"></b></div><input type="range" id="lights" min="0" max="1" step="0.01" aria-label="Lights around you, from a dark site to a city center"></div>
+    <div class="visit-row"><button class="text-btn" id="btn-share" title="Copy a link that opens this view">Share view</button><button class="text-btn" id="btn-tour" title="A guided tour of the solar system, 90 seconds">Take the tour</button></div>
   </div>
 </div>
 
