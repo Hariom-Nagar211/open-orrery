@@ -35,6 +35,8 @@ test('features are where the literature puts them', () => {
     ['phobos', 'Stickney', 1, 360 - 49, 1],
     ['callisto', 'Valhalla', 14.7, 360 - 56, 1],
     ['titan', 'Kraken Mare', 68, 360 - 310, 1],
+    ['mimas', 'Herschel', -1.4, 360 - 111.8, 1],
+    ['tethys', 'Odysseus', 32.8, 360 - 128.9, 1],
   ]) {
     const p = find(id, name);
     assert.ok(apart(p, { lat, lon }) < limit, `${name} at ${p.lat}, ${p.lon}`);
@@ -117,10 +119,13 @@ test('the Sun stands where the scene lights the ground', () => {
     ['io', 'jupiter'],
     ['titan', 'saturn'],
     ['triton', 'neptune'],
+    ['iapetus', 'saturn'],
+    ['miranda', 'uranus'],
   ]) {
     const group = new THREE.Object3D(),
-      { pole } = PLANET_DEFS.find((p) => p.id === parent);
-    group.up.copy(poleFrame(...poleAt(pole, d)).P);
+      { pole } = PLANET_DEFS.find((p) => p.id === parent),
+      own = MOON_DEFS.find((m) => m.id === id).pole;
+    group.up.copy(poleFrame(...(own || poleAt(pole, d))).P);
     group.lookAt(eclToThree(...moonVector(id, d), new THREE.Vector3()).negate());
     check(id, group, -Math.PI / 2);
   }

@@ -5,6 +5,7 @@ import { formatSpot, goodHeight, nextLight } from '../astro/places.js';
 import { DEG, clamp } from '../core/constants.js';
 import { $, MON } from '../core/format.js';
 import { app, state } from '../core/state.js';
+import { utcDays } from '../scene/spacecraft.js';
 import { LANDING_SOURCES } from '../data/landings.js';
 import { closest } from '../render/detail.js';
 import { camera, controls } from '../render/renderer.js';
@@ -13,9 +14,12 @@ import { above, choosePlace, hasPlaces, placesOf } from '../view/places.js';
 import { displayRadius, updateSystem } from '../view/update.js';
 import { cutTo, endEvent, fmtDate, throughBlack, toast } from './events.js';
 import { selectBody, setDateInput, swatchCSS, updateClock } from './panels.js';
+import { toTop } from './sheet.js';
 
 // Where the maps show nothing although the place is known, by latitude. Radar found Titan's polar lakes.
 const BLANK = { titan: (lat) => lat > 45 || lat < -62 };
+// Winter night lasts about 40 years at the poles of these moons. All we know of them was seen on this day.
+const VOYAGER = { parent: 'uranus', at: '1986-01-24T12:00' };
 const BEST = 6; // places shown before "More places"
 const onWorld = (b) => (b.id === 'moon' ? 'the Moon' : b.name);
 const fmtSize = (km) => `${km < 10 ? km : Math.round(km).toLocaleString('en-US')} km`;
@@ -30,6 +34,11 @@ let lifted = null; // the world whose clouds a visit switched off, until you lea
 function setClouds(on) {
   state.show.clouds = $('tg-clouds').checked = on;
 }
+export const cloudsLifted = () => !!lifted;
+export function liftClouds(b) {
+  setClouds(false);
+  lifted = b;
+}
 export function visit(p) {
   const b = p.body;
   endEvent();
@@ -37,8 +46,7 @@ export function visit(p) {
   controls.enablePan = false;
   const said = [];
   if (b.veil && state.show.clouds) {
-    setClouds(false);
-    lifted = b;
+    liftClouds(b);
     said.push(`Clouds and haze are off while you visit ${b.name}`);
   }
   // Seen from straight above, a feature fills about half of the picture.
@@ -47,7 +55,8 @@ export function visit(p) {
     low = Math.max(closest(b) * 1.15, navigator.onLine ? 0 : 0.17), // without sharper maps, stay higher
     height = p.site ? Math.max(0.06, low) : clamp(goodHeight(p.size * b.radius, b.radius, fov), low, 2.2);
   const then = state.days,
-    light = nextLight(b.id, p.lat, p.lon, then);
+    winter = nextLight(b.id, p.lat, p.lon, then) === null && b.parent === VOYAGER.parent,
+    light = nextLight(b.id, p.lat, p.lon, winter ? utcDays(VOYAGER.at) : then);
   let night = '';
   const show = () => {
     showStory(p, night, then);
@@ -62,6 +71,8 @@ export function visit(p) {
   // Dark now: move to the next morning, and say so.
   const sameDay = fmtDate(then) === fmtDate(light);
   night = `It was night here, so time moved ${sameDay ? 'to ' : `from ${fmtDate(then)} to ${fmtDate(light)}, `}the next morning.`;
+  if (winter)
+    night = `The south of ${b.name} is in a winter night that lasts for decades, so time moved from ${fmtDate(then)} to ${fmtDate(light)}, the week Voyager 2 flew past and took the only close pictures.`;
   said.push(`It was night there: time moved to ${sameDay ? 'the next morning' : fmtDate(light)}`);
   throughBlack(() => {
     goTo(light);
@@ -124,7 +135,7 @@ function showStory(p, night, then) {
       <button class="text-btn" id="place-back">Back to ${onWorld(b)}</button>
       <button class="text-btn" id="place-next">Next place</button>
     </div>`;
-  $('info').scrollTop = 0;
+  toTop();
   if (fromPanel) $('place-name').focus({ preventScroll: true });
   $('place-back').addEventListener('click', () => selectBody(b));
   $('place-next').addEventListener('click', async () => {

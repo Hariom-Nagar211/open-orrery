@@ -40,7 +40,7 @@ export function underSun(id, days) {
   if (moon && id !== 'moon') {
     // Longitude 0 faces the planet, north follows the planet's pole.
     toZero = unit(moonVector(id, d).map((x) => -x));
-    const [ra, dec] = poleAt(PLANET_DEFS.find((p) => p.id === moon.parent).pole, d);
+    const [ra, dec] = moon.pole || poleAt(PLANET_DEFS.find((p) => p.id === moon.parent).pole, d);
     toEast = unit(cross(poleVector(ra, dec), toZero));
     north = cross(toZero, toEast);
   } else {

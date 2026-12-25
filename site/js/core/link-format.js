@@ -131,7 +131,7 @@ export function decodeLink(text, known) {
     over = numbers('over', 3),
     to = numbers('to', 3);
   if (over && over[2] >= 0) v.over = [clamp(over[0], -90, 90), half(over[1]), Math.min(over[2], 1e6)];
-  else if (look && look[2] > 0) v.look = [half(look[0]), clamp(look[1], -90, 90), clamp(look[2], 1e-7, 1e7)];
+  else if (look && look[2] > 0) v.look = [half(look[0]), clamp(look[1], -90, 90), clamp(look[2], 1e-7, 1e11)];
   if (to && id === 'system') v.to = to.map((x) => clamp(x, -1e4, 1e4));
   return v;
 }

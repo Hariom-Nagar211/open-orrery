@@ -19,6 +19,8 @@ let mode = 'closed', // 'closed', 'peek' or 'full'
   full = 0,
   drag = null;
 export const sheetMode = () => mode;
+// A new card starts at its beginning. On small screens the content scrolls, on large ones the panel.
+export const toTop = () => (info.scrollTop = content.scrollTop = 0);
 
 // ---------- Heights ----------
 function measure() {
