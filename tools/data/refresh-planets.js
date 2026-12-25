@@ -1,6 +1,6 @@
 // JPL improves its orbits now and then. This brings the correction tables of planets and dwarf planets in
 // site/data/ephemeris.json up to date with what JPL Horizons gives today, and the positions the tests compare with.
-// The tables reach a little past 1900 and 2100, so that those years are not left at a ragged end.
+// The tables reach a little further, so that those years are not left at a ragged end.
 // Usage: node tools/data/refresh-planets.js <folder for downloads> uranus neptune …
 import { readFile, writeFile } from 'node:fs/promises';
 import { heliocentric, moonVector, tables } from '../../site/js/astro/orbits.js';
@@ -26,8 +26,8 @@ const TARGETS = {
   ceres: '1;',
   eris: '136199;',
 };
-const FROM = -36524, // the years 1900 to 2100
-  TO = 36526;
+const FROM = -36524, // the years 1900 to 2100, the last one to its end
+  TO = 36891;
 
 const [folder, ...ids] = process.argv.slice(2),
   site = new URL('../../site/data/ephemeris.json', import.meta.url),

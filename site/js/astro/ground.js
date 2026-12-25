@@ -85,7 +85,7 @@ export function planetMagnitude(id, utc) {
   if (id === 'mars') return far + poly(-1.601, 0.02267, -0.0001302);
   if (id === 'jupiter') return far + poly(-9.395, -3.7e-4, 6.16e-4);
   if (id === 'uranus') return far - 7.11;
-  if (id === 'neptune') return far - 7.0;
+  if (id === 'neptune') return far - 6.89 - 0.0054 * clamp(utc / 365.25 + 20, 0, 20.4); // it brightened from 1980 to 2000
   const a = 40.589 * DEG,
     b = 83.537 * DEG,
     P = eqToEcl([Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)]);

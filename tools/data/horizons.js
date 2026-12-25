@@ -13,9 +13,10 @@ export async function vectors(folder, target, center, from, to, steps) {
   const rows = [],
     parts = Math.ceil(steps / 40000);
   for (let p = 0; p < parts; p++) {
-    const a = from + ((to - from) * p) / parts,
-      b = from + ((to - from) * (p + 1)) / parts;
-    rows.push(...(await ask(folder, target, center, a, b, Math.round(steps / parts))).slice(p ? 1 : 0));
+    // Cut at whole steps, so that the times stay evenly spaced across the parts.
+    const cut = (i) => Math.round((steps * i) / parts),
+      at = (i) => from + ((to - from) * cut(i)) / steps;
+    rows.push(...(await ask(folder, target, center, at(p), at(p + 1), cut(p + 1) - cut(p))).slice(p ? 1 : 0));
   }
   return rows;
 }
