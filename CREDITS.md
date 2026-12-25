@@ -11,6 +11,7 @@ All maps were resized and re-saved for this project. Black-and-white maps were t
 | Mercury | MESSENGER global mosaic. NASA / JHUAPL / Carnegie Institution of Washington / USGS |
 | Venus | Magellan radar mosaic. NASA / JPL / USGS |
 | Earth | Blue Marble and VIIRS 2012 city lights, from NASA GIBS (see below) |
+| Earth's clouds | Made from VIIRS true-color pictures of 25 and 26 September 2025 by the Suomi NPP, NOAA-20 and NOAA-21 satellites, from NASA Worldview Snapshots and GIBS (see below). NASA / NOAA |
 | Moon | Lunar Reconnaissance Orbiter color, and relief from its LOLA laser altimeter. NASA / GSFC / ASU / MIT / USGS |
 | Mars | Viking MDIM 2.1 color mosaic and MOLA relief. NASA / JPL / GSFC / USGS |
 | Vesta, Ceres | Dawn framing camera mosaics and shape models. NASA / JPL-Caltech / UCLA / MPS / DLR / IDA / USGS |

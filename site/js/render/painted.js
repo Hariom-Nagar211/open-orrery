@@ -448,47 +448,16 @@ vec4 surface(vec3 p, float lat, float lon, vec2 uv) {
   return vec4(col, 0.5);
 }`;
 
-// ---------- Earth: land mask & regional fields are drawn on 2-D canvases, then shaded here ----------
-const MISC_SRC = /* glsl */ `
-uniform int uMode;            // 0 Earth clouds, 1 Venus cloud deck, 2 Venus upper haze
-uniform vec4 uCyc[8];         // cyclone axis (xyz) and radius (rad)
-uniform float uCycS[8];       // cyclone twist (sign = hemisphere)
+// ---------- Venus: the cloud deck, sheared into the sideways "Y" ----------
+// To the eye the clouds are almost without marks; the pattern is stronger in ultraviolet pictures.
+const VENUS_SRC = /* glsl */ `
 vec4 surface(vec3 p, float lat, float lon, vec2 uv) {
-  float latD = lat / DEG;
-  if (uMode == 0) {
-    vec3 q = p;
-    for (int i = 0; i < uOne * 8; i++) {
-      vec3 ax = uCyc[i].xyz;
-      float d = dot(q, ax);
-      if (d > cos(uCyc[i].w)) {
-        float t = 1.0 - angBetween(q, ax) / uCyc[i].w;
-        float ang = uCycS[i] * t * t;
-        q = q * cos(ang) + cross(ax, q) * sin(ang) + ax * d * (1.0 - cos(ang));   // Rodrigues swirl
-      }
-    }
-    float q1 = fbm(q * 1.6 + 5.0, 3), q2 = fbm(q * 1.6 + vec3(9.0, 2.0, 0.0), 3);
-    float cN = fbm(vec3(q.x * 3.0 + q1 * 1.6, q.y * 4.5 + q2 * 1.6, q.z * 3.0 + q1), 5);
-    float L = abs(latD);
-    // ITCZ band, clear subtropics, mid-latitude storm tracks
-    float prof = 0.13 * exp(-sq(L / 7.0)) - 0.17 * exp(-sq((L - 24.0) / 9.0)) + 0.12 * exp(-sq((L - 57.0) / 12.0)) - 0.04 * sstep(75.0, 90.0, L);
-    float v = sstep(0.0, 0.38, cN + prof + 0.06);
-    v *= 0.72 + 0.28 * (snoise(q * 40.0) * 0.5 + 0.5);
-    return vec4(vec3(pow(v, 1.15)), 1.0);
-  }
-  // Venus: cloud deck (1) and upper haze (2), sheared into the chevron "Y" pattern
-  {
-    float sh = uMode == 1 ? 1.5 : -1.2;                                           // chevron ("Y") shear
-    float lo2 = lon + sh * abs(sin(lat));
-    vec3 pp = vec3(cos(lat) * cos(lo2), p.y, cos(lat) * sin(lo2));
-    if (uMode == 1) {
-      float n = fbm(vec3(pp.x * 2.2 + 1.0, pp.y * 6.0, pp.z * 2.2), 5);
-      float n2 = fbm(vec3(pp.x * 7.0, pp.y * 18.0, pp.z * 7.0), 3);
-      float v = clamp(0.62 + 0.55 * n + 0.15 * n2 - 0.1 * pow(abs(sin(lat)), 3.0), 0.0, 1.0);
-      return vec4(mix(${glc('#9c7a45')}, ${glc('#f3e2b8')}, v), 0.5);
-    }
-    float n = fbm(vec3(pp.x * 3.0, pp.y * 10.0, pp.z * 3.0), 5);
-    return vec4(vec3(sstep(0.0, 0.5, n + 0.1) * 0.55), 1.0);
-  }
+  float lo2 = lon + 1.5 * abs(sin(lat));
+  vec3 pp = vec3(cos(lat) * cos(lo2), p.y, cos(lat) * sin(lo2));
+  float n = fbm(vec3(pp.x * 1.6 + 1.0, pp.y * 5.0, pp.z * 1.6), 5);
+  float n2 = fbm(vec3(pp.x * 4.0, pp.y * 16.0, pp.z * 4.0), 4);
+  float v = clamp(0.6 + 0.5 * n + 0.22 * n2 + 0.25 * sstep(0.75, 1.0, abs(p.y)), 0.0, 1.0);
+  return vec4(mix(${glc('#e2c78c')}, ${glc('#fbf0cf')}, v), 0.5);
 }`;
 
 // ---------- Bake machinery ----------
@@ -549,7 +518,7 @@ function initBaker() {
 export async function precompileBakers() {
   if (!bakeScene) initBaker();
   const sc = new THREE.Scene();
-  const mats = [bakeMaterial(ROCKY_SRC, rockyDefines), bakeMaterial(GIANT_SRC), bakeMaterial(MISC_SRC)];
+  const mats = [bakeMaterial(ROCKY_SRC, rockyDefines), bakeMaterial(GIANT_SRC), bakeMaterial(VENUS_SRC)];
   for (const m of mats) {
     const q = new THREE.Mesh(bakeQuad.geometry, m);
     q.frustumCulled = false;
@@ -766,39 +735,6 @@ const GIANTS = {
   },
 };
 
-export function bakeEarthClouds(size) {
-  const cyc = [
-    [54, -30, 13, 5],
-    [-50, 60, 15, -5],
-    [-48, -120, 12, -5],
-    [46, 170, 14, 5],
-    [17, -58, 5, 7],
-    [-15, 82, 5, -7],
-    [60, 100, 12, 4],
-    [-58, 160, 14, -4],
-  ];
-  return bake(
-    MISC_SRC,
-    size,
-    size / 2,
-    {
-      uMode: 0,
-      uSeed: 99,
-      uCyc: cyc.map(
-        ([la, lo, r]) =>
-          new THREE.Vector4(
-            Math.cos(la * DEG) * Math.cos(lo * DEG),
-            Math.sin(la * DEG),
-            Math.cos(la * DEG) * Math.sin(lo * DEG),
-            r * DEG,
-          ),
-      ),
-      uCycS: cyc.map((c) => c[3]),
-    },
-    false,
-  );
-}
-const MISC_EMPTY = { uCyc: pad(8, [], null, V4), uCycS: pad(8, [], null, () => 0) };
 export async function bakeRocky(id, size) {
   const map = await bake(ROCKY_SRC, size, size / 2, rockyUniforms(ROCKY[id]), true, rockyDefines);
   TEX[id] = { map, bump: map };
@@ -806,8 +742,7 @@ export async function bakeRocky(id, size) {
 export async function bakeGiant(id, size) {
   TEX[id] = { map: await bake(GIANT_SRC, size, size / 2, giantUniforms(GIANTS[id]), true) };
 }
-export const bakeMisc = (mode, w, srgb, seed) =>
-  bake(MISC_SRC, w, w / 2, { ...MISC_EMPTY, uMode: mode, uSeed: seed }, srgb);
+export const bakeVenus = (w) => bake(VENUS_SRC, w, w / 2, { uSeed: 222 }, true);
 
 // ---------- Ring profiles (radial transparency + color) ----------
 export function ringTexture(inner, outer, fn, N = 2048) {
@@ -836,6 +771,8 @@ export const RINGS = {
   saturn: {
     inner: 1.11,
     outer: 2.35,
+    gain: 1,
+    dust: 1,
     fn: (x, n, o) => {
       const f = (s, off = 0) => 0.5 + 0.5 * n(x * s, 1.7 + off, 0.3);
       let a = 0,
@@ -885,6 +822,8 @@ export const RINGS = {
   uranus: {
     inner: 1.6,
     outer: 2.04,
+    gain: 0.2,
+    dust: 3,
     fn: (x, n, o) => {
       const R = [
         [1.637, 0.0016, 0.45],
@@ -909,10 +848,12 @@ export const RINGS = {
   neptune: {
     inner: 1.65,
     outer: 2.6,
+    gain: 0.2,
+    dust: 12,
     fn: (x, n, o) => {
-      let a = 0.06 * Math.exp(-(((x - 1.692) / 0.04) ** 2)); // Galle
+      let a = 0.02 * Math.exp(-(((x - 1.692) / 0.04) ** 2)); // Galle
       a = Math.max(a, 0.35 * Math.exp(-(((x - 2.148) / 0.003) ** 2))); // Le Verrier
-      if (x > 2.15 && x < 2.31) a = Math.max(a, 0.035); // Lassell
+      if (x > 2.15 && x < 2.31) a = Math.max(a, 0.008); // Lassell
       a = Math.max(a, 0.2 * Math.exp(-(((x - 2.31) / 0.002) ** 2))); // Arago
       a = Math.max(a, 0.4 * Math.exp(-(((x - 2.541) / 0.003) ** 2))); // Adams
       o[0] = 0.62;
@@ -924,6 +865,8 @@ export const RINGS = {
   jupiter: {
     inner: 1.4,
     outer: 1.81,
+    gain: 0.25,
+    dust: 25,
     fn: (x, n, o) => {
       let a = 0.012 * smooth(1.4, 1.7, x); // halo
       if (x > 1.72) a = 0.06 + 0.02 * n(x * 300, 1, 1); // main ring

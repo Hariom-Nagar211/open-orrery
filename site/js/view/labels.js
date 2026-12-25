@@ -53,7 +53,6 @@ export function updateVisibility() {
         b === app.selected ? 0.95 : b.kind === 'moon' ? 0.4 : isSel ? 0.65 : 0.5;
     }
     if (b.axis) b.axis.visible = state.show.axes && !app.scope;
-    if (b.clouds) b.clouds.visible = state.show.clouds;
     if (b.veil) b.mat.uniforms.uMap.value = state.show.clouds ? b.veil.over : b.veil.under;
   }
   thinMoonLabels();

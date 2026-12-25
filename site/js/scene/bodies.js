@@ -13,6 +13,7 @@ import { inSky } from '../ground/state.js';
 import { lookAtBody } from '../ground/view.js';
 import { detailUniforms, hasDetail, reliefUniforms } from '../render/detail.js';
 import { poleFrame } from '../render/frames.js';
+import { LOOKS, topOf } from '../render/looks.js';
 import { TEX } from '../render/maps.js';
 import { RINGS } from '../render/painted.js';
 import { scene } from '../render/renderer.js';
@@ -30,6 +31,7 @@ import {
   SUN_FS,
   SUN_VS,
 } from '../render/shaders.js';
+import { SPOTS, grainTexture } from '../render/sun.js';
 import { focusOn } from '../view/camera.js';
 
 const SPHERE_HI = new THREE.SphereGeometry(1, 160, 96);
@@ -142,15 +144,16 @@ function planetMaterial(opts) {
   }
   if (opts.earth) defines.IS_EARTH = '';
   if (opts.ringShadow) defines.HAS_RINGSHADOW = '';
-  if (opts.clouds) defines.IS_CLOUDS = '';
   const uniforms = {
     uMap: { value: opts.map },
     uSunRel: { value: new THREE.Vector3() },
     uCamRel: { value: new THREE.Vector3() },
-    uAmbient: { value: opts.ambient ?? 0.012 },
+    uAmbient: { value: 0.004 },
     uUmbraTint: { value: new THREE.Vector3(...(opts.umbra || [0, 0, 0])) },
-    uAtmoColor: { value: new THREE.Vector3(...(opts.atmoColor || [0, 0, 0])) },
-    uAtmoRim: { value: opts.atmoRim ?? 0 },
+    uDrift: { value: 0 },
+    uGain: { value: opts.look.gain ?? 1 },
+    uLunar: { value: opts.look.lunar ?? 0 },
+    uShine: { value: new THREE.Vector4() },
     uOcc: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
     uOccN: { value: 0 },
     uSunAng: { value: 0.0047 },
@@ -162,6 +165,8 @@ function planetMaterial(opts) {
   if (opts.earth) {
     uniforms.uAux = { value: opts.water };
     uniforms.uNight = { value: opts.night };
+    uniforms.uClouds = { value: opts.clouds };
+    uniforms.uCloudy = { value: 1 };
   }
   if (opts.ringShadow) {
     uniforms.uRingN = { value: new THREE.Vector3() };
@@ -176,38 +181,50 @@ function planetMaterial(opts) {
     defines.HAS_RELIEF = '';
     Object.assign(uniforms, reliefUniforms());
   }
-  if (opts.clouds) uniforms.uOpacity = { value: opts.opacity ?? 1 };
+  if (opts.look.air) {
+    defines.HAS_AIR = '';
+    Object.assign(defines, airSteps(opts.look.air, 5));
+    Object.assign(uniforms, airUniforms(opts.look.air));
+  }
   return new THREE.ShaderMaterial({
     vertexShader: PLANET_VS,
     fragmentShader: PLANET_FS,
     defines,
     uniforms,
-    transparent: !!opts.clouds,
-    depthWrite: !opts.clouds,
   });
 }
 
-function makeHalo(atmo) {
-  const m = new THREE.ShaderMaterial({
-    vertexShader: HALO_VS,
-    fragmentShader: HALO_FS,
-    side: THREE.BackSide,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    uniforms: {
-      uCamRel: { value: new THREE.Vector3() },
-      uSunRel: { value: new THREE.Vector3() },
-      uColor: { value: new THREE.Vector3(...atmo.color) },
-      uR: { value: 1 },
-      uH: { value: atmo.H },
-      uIntensity: { value: atmo.intensity },
-      uPole: { value: new THREE.Vector3(0, 1, 0) },
-      uSquash: { value: 1 },
-    },
-  });
-  const mesh = new THREE.Mesh(SPHERE_MID, m);
-  mesh.scale.setScalar(1 + atmo.H * 6);
+// Haze as thick as Titan's needs more steps along the line of sight.
+const airSteps = (air, n) => (air.haze[0] > 1 ? { THICK: '', AIR_STEPS: 2 * n + 2 } : { AIR_STEPS: n });
+const airUniforms = ({ H, clear, haze, white, aim, layer }) => ({
+  uClear: { value: new THREE.Vector3(...clear) },
+  uHaze: { value: new THREE.Vector3(...haze) },
+  uHazeWhite: { value: new THREE.Vector3(...white) },
+  uHazeAim: { value: new THREE.Vector3(...aim) },
+  uAir: { value: new THREE.Vector3(H, topOf({ H, layer }), 1) },
+  uLayer: { value: new THREE.Vector2(...(layer || [0, 0])) },
+  uPole: { value: new THREE.Vector3(0, 1, 0) },
+  uSquash: { value: 1 },
+});
+// The air beyond the edge of the disk. It shares every value with the ground below except its depth, see updateUniforms().
+function makeHalo(mat, look) {
+  const shared = mat.uniforms;
+  const mesh = new THREE.Mesh(
+    SPHERE_MID,
+    new THREE.ShaderMaterial({
+      vertexShader: HALO_VS,
+      fragmentShader: HALO_FS,
+      defines: airSteps(look.air, 8),
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      uniforms: { ...shared, uR: { value: 1 }, uAir: { value: shared.uAir.value.clone() } },
+    }),
+  );
+  mesh.userData.air = look.air;
   mesh.renderOrder = 2;
   return mesh;
 }
@@ -243,7 +260,8 @@ function makeRings(def, tex) {
       uRingN: { value: new THREE.Vector3() },
       uPR: { value: 1 },
       uSunAng: { value: 0.001 },
-      uGain: { value: def.gain ?? 1 },
+      uGain: { value: def.gain },
+      uDust: { value: def.dust },
     },
   });
   const mesh = new THREE.Mesh(g, m);
@@ -277,7 +295,14 @@ export function buildSun() {
   b.mat = new THREE.ShaderMaterial({
     vertexShader: SUN_VS,
     fragmentShader: SUN_FS,
-    uniforms: { uTime: { value: 0 }, uCamRel: { value: new THREE.Vector3() } },
+    defines: { SPOTS },
+    uniforms: {
+      uTime: { value: 0 },
+      uGlow: { value: 1 },
+      uCamRel: { value: new THREE.Vector3() },
+      uGrain: { value: grainTexture() },
+      uSpots: { value: Array.from({ length: SPOTS }, () => new THREE.Vector4()) },
+    },
   });
   b.mesh = new THREE.Mesh(SPHERE_MID, b.mat);
   b.mesh.userData.body = b;
@@ -337,41 +362,22 @@ export function buildPlanet(def) {
     night: t.night,
     ringShadow: def.rings === 'saturn',
     ringTex: def.rings ? TEX.rings[def.rings] : null,
-    atmoColor: def.atmo?.color,
-    atmoRim: def.atmo?.rim ?? 0,
+    clouds: t.clouds,
+    look: LOOKS[def.id] || {},
   });
   b.mesh = new THREE.Mesh(geom, b.mat);
   b.mesh.scale.set(1, 1 - def.flattening, 1);
   b.mesh.userData.body = b;
   b.tilt.add(b.mesh);
 
-  if (def.id === 'earth' || def.id === 'venus') {
-    b.clouds = new THREE.Mesh(
-      geom,
-      planetMaterial({
-        map: def.id === 'earth' ? TEX.earthClouds : TEX.venusClouds,
-        clouds: true,
-        opacity: def.id === 'earth' ? 1 : 0.85,
-        atmoColor: def.atmo.color,
-        atmoRim: def.atmo.rim * 0.5,
-      }),
-    );
-    const s = def.id === 'earth' ? 1.008 : 1.004;
-    b.clouds.scale.set(s, s * (1 - def.flattening), s);
-    b.clouds.renderOrder = 1;
-    b.tilt.add(b.clouds);
-  }
   if (t.under) b.veil = { over: t.map, under: t.under };
-  if (def.atmo) {
-    b.halo = makeHalo(def.atmo);
+  if (LOOKS[def.id]?.air) {
+    b.halo = makeHalo(b.mat, LOOKS[def.id]);
     b.tilt.add(b.halo);
   }
   if (def.rings) {
     const rd = RINGS[def.rings];
-    b.rings = makeRings(
-      { inner: rd.inner, outer: rd.outer, gain: def.rings === 'saturn' ? 1.0 : 1.6 },
-      TEX.rings[def.rings],
-    );
+    b.rings = makeRings(rd, TEX.rings[def.rings]);
     b.ringDef = rd;
     b.tilt.add(b.rings);
   }
@@ -447,16 +453,15 @@ export function buildMoon(def) {
     detail: hasDetail(def.id),
     relief: SHARPER_MAPS[def.id]?.relief,
     umbra: def.id === 'moon' ? [0.3, 0.07, 0.02] : null,
-    atmoColor: def.atmo?.color,
-    atmoRim: def.atmo?.rim ?? 0,
+    look: LOOKS[def.id] || {},
   });
   b.mesh = new THREE.Mesh(def.id === 'moon' ? SPHERE_MID : SPHERE_LO, b.mat);
   b.mesh.rotation.y = -Math.PI / 2; // put longitude 0 (sub-parent point) on +Z, the lookAt axis
   b.mesh.userData.body = b;
   b.group.add(b.mesh);
   if (t.under) b.veil = { over: t.map, under: t.under };
-  if (def.atmo) {
-    b.halo = makeHalo(def.atmo);
+  if (LOOKS[def.id]?.air) {
+    b.halo = makeHalo(b.mat, LOOKS[def.id]);
     b.group.add(b.halo);
   }
   b.orbitPivot = new THREE.Group(); // carries the orbit line, in units of the mean distance

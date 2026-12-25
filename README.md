@@ -55,7 +55,7 @@ Outside 1900–2100 the planets fall back to simpler orbits and are less exact. 
 
 ### What is real and what is painted
 
-Most maps come from spacecraft. Jupiter, Saturn, Uranus and Neptune are Hubble maps from 2019 to 2026. No spacecraft has been to Eris, so its surface is painted, and so are the Sun and the clouds of Venus, Earth and Titan. Some maps were black and white and have been tinted, and areas no spacecraft has photographed are filled in, like the north of all five moons of Uranus. The info panel of every body says which is which.
+Most maps come from spacecraft. Jupiter, Saturn, Uranus and Neptune are Hubble maps from 2019 to 2026. No spacecraft has been to Eris, so its surface is painted, and so are the Sun, the clouds of Venus and the haze of Titan. Earth's clouds are real, photographed by weather satellites on one day in September 2025. Some maps were black and white and have been tinted, and areas no spacecraft has photographed are filled in, like the north of all five moons of Uranus. The info panel of every body says which is which.
 
 ### What it loads from elsewhere
 
