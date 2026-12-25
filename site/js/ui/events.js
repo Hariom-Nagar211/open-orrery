@@ -17,8 +17,8 @@ import {
   updateClock,
   updateLive,
 } from './panels.js';
-import { choiceMade } from './sheet.js';
-import { focusOn, overview, refLength, setScaleMode } from '../view/camera.js';
+import { choiceMade, toTop } from './sheet.js';
+import { focusOn, leaveGround, overview, refLength, setScaleMode } from '../view/camera.js';
 import { jumpToCraft, rideDirection } from '../view/ride.js';
 import { enterScope, leaveScope } from '../view/telescope.js';
 import { displayRadius, updateSystem } from '../view/update.js';
@@ -55,9 +55,14 @@ export function throughBlack(fn) {
     fadeTimer = setTimeout(() => f.classList.remove('on'), 120);
   }, 280);
 }
+// What an event or the sky puts back in the end.
+export function settings() {
+  leaveGround();
+  return app.saved || { scale: state.scaleTo, speed: state.speedIdx, playing: state.playing };
+}
 export function playEvent(e, then) {
   throughBlack(() => {
-    const keep = app.saved || { scale: state.scaleTo, speed: state.speedIdx, playing: state.playing };
+    const keep = settings();
     leaveScope();
     app.saved = null;
     app.activeEvent = e;
@@ -197,6 +202,7 @@ function showEventCard(e) {
     <div class="info-actions"><button class="text-btn" id="ev-replay">Replay</button><button class="text-btn" id="ev-leave">Leave event</button></div>
     ${e.scope ? '<div class="source" style="margin-top:12px"><span class="for-keys">Scroll</span><span class="for-touch">Pinch</span> to zoom. Sizes and distances are real here, so this is how big things look in the sky.</div>' : ''}`;
   $('info').classList.add('open');
+  toTop();
   $('ev-replay').addEventListener('click', () => playEvent(e));
   $('ev-leave').addEventListener('click', () => {
     $('info').classList.remove('open');
@@ -239,6 +245,7 @@ export function craftCard(c) {
     $('craft-events').appendChild(b);
   }
   $('info').classList.add('open');
+  toTop();
   $('info-release').addEventListener('click', releaseCamera);
   if (c.comet) $('craft-best').addEventListener('click', () => jumpToCraft(c));
   updateLive(true);
