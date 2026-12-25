@@ -10,7 +10,7 @@ import { stopsAt } from '../data/stops.js';
 import { utcDays } from '../scene/spacecraft.js';
 import { fmtDate, toast } from '../ui/events.js';
 import { setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
-import { expandSheet, sheetMode } from '../ui/sheet.js';
+import { expandSheet, sheetMode, toTop, tuckSheet } from '../ui/sheet.js';
 import { updateSystem } from '../view/update.js';
 import { stand, standing } from './state.js';
 import { enterStand } from './view.js';
@@ -43,7 +43,8 @@ function sunAt(stop, t, up) {
       const s = seenFrom(stop, 'sun', x);
       return s.alt > skylineAt(stand.ground.skyline, s.az);
     };
-  for (let from = t + (moon ? 0.2 : 0.02), round = 0; round < 3; round++) {
+  // Start a little earlier: past the level horizon, the Sun may still be behind a hill.
+  for (let from = t - (moon ? 2 : 0.15), round = 0; round < 4; round++) {
     const level = nextSun(stop, from, up);
     if (level === null) return null;
     // Behind a hill it rises later and sets earlier. Seen from high up it is the other way around.
@@ -89,6 +90,7 @@ export function goToMoment(key) {
   else [stand.az, stand.alt] = [(s.az + 75) % 360, 3];
   app.scope.fov = m.fov ?? (window.innerWidth > window.innerHeight ? 62 : 74);
   refreshStandCard(true);
+  tuckSheet(); // on phones the card would cover it
   return true;
 }
 
@@ -104,10 +106,11 @@ export function wireStand() {
 }
 export function standCard() {
   const s = standing(),
-    mars = s.world === 'mars';
+    mars = s.world === 'mars',
+    fromPanel = $('info').contains(document.activeElement);
   $('info').classList.add('open');
   $('info-content').innerHTML = `
-    <div class="info-head"><div><div class="info-name">${s.name}</div><div class="info-type">${s.site} · ${mars ? 'Mars' : 'the Moon'}</div></div></div>
+    <div class="info-head"><div><div class="info-name" id="stand-name" tabindex="-1">${s.name}</div><div class="info-type">${s.site} · ${mars ? 'Mars' : 'the Moon'}</div></div></div>
     <div class="info-desc">${s.text}</div>
     <div class="live-row"><span>Sun</span><span id="stand-sun"></span></div>
     <div class="section-title">Stand at</div>
@@ -138,6 +141,8 @@ export function standCard() {
   for (const b of $('info-content').querySelectorAll('[data-moment]'))
     b.addEventListener('click', () => goToMoment(b.dataset.moment));
   refreshStandCard(true);
+  toTop();
+  if (fromPanel) $('stand-name').focus({ preventScroll: true });
 }
 let last = 0;
 export function refreshStandCard(force) {

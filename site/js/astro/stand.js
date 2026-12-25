@@ -87,44 +87,93 @@ export function cover(stop, by, utc) {
     apart = 2 * Math.asin(Math.min(1, Math.hypot(...s.v.map((x, i) => x / s.r - b.v[i] / b.r)) / 2)),
     rs = Math.asin(R_SUN_KM / s.r),
     rb = Math.asin(WORLD_KM[by] / b.r);
-  return { share: b.r < s.r ? hidden(rs, rb, apart) : 0, apart: apart / DEG, reach: (rs + rb) / DEG, alt: s.alt };
+  return {
+    share: b.r < s.r ? hidden(rs, rb, apart) : 0,
+    apart: apart / DEG,
+    reach: (rs + rb) / DEG,
+    sun: rs / DEG,
+    alt: s.alt,
+  };
 }
 // The next time a body passes in front of the Sun while it is up: first touch, middle and last touch, and the share hidden.
+// Its shadow has to fall on this world first, which is quick to tell once a round. Only then is the stop itself looked at.
 export function nextCover(stop, by, utc, days) {
   const period = ROUND[by],
-    apart = (t) => cover(stop, by, t).apart,
-    closest = (t, reach) => {
-      let a = t - reach,
-        b = t + reach;
-      for (let i = 0; i < 40 && b - a > 1e-6; i++) {
-        const c = b - 0.618034 * (b - a),
-          d = a + 0.618034 * (b - a);
-        if (apart(c) < apart(d)) b = d;
-        else a = c;
+    // The body seen from the middle of this world, off the line to the Sun (km).
+    beside = (t) => {
+      const d = toTDB(t),
+        w = bodyKm(stop.world, d),
+        m = bodyKm(by, d).map((x, i) => x - w[i]),
+        r = Math.hypot(...w),
+        along = -dot(m, w) / r;
+      return { along, off: m.map((x, i) => x + (along * w[i]) / r) };
+    },
+    // When it is closest to that line near t, how far off then, and how fast it passes (km a day).
+    pass = (t) => {
+      let speed, off, along;
+      for (let k = 0; k < 3; k++) {
+        const a = beside(t),
+          b = beside(t + 1e-4),
+          v = b.off.map((x, i) => (x - a.off[i]) / 1e-4);
+        speed = Math.hypot(...v);
+        const late = dot(a.off, v) / speed ** 2;
+        off = Math.hypot(...a.off.map((x, i) => x - v[i] * late));
+        along = a.along;
+        if (k < 2) t -= Math.max(-period / 8, Math.min(period / 8, late));
       }
-      return (a + b) / 2;
+      return { t, off, speed, along };
     };
-  // Where in the first round it is closest; from then on, once per round.
+  // Where in the first round it is closest to the Sun.
   let t = utc,
     best = Infinity;
-  for (let k = 0; k <= 48; k++) {
-    const a = apart(utc + (k / 48) * period);
-    if (a < best) ((best = a), (t = utc + (k / 48) * period));
+  for (let k = -4; k < 48; k++) {
+    const x = utc + (k / 48) * period,
+      { along, off } = beside(x),
+      far = along > 0 ? Math.hypot(...off) : Infinity;
+    if (far < best) ((best = far), (t = x));
   }
-  for (let reach = period / 24; t < utc + days; t += period, reach = period / 60) {
-    const near = apart(t);
-    if (near > 40 && reach < period / 30) {
-      t = closest(t, period / 12); // drifted away: look wider
-    } else if (near > 14) continue;
-    t = closest(t, reach);
-    const m = cover(stop, by, t);
-    if (t < utc || !m.share || m.alt < 0) continue;
-    const touch = (x) => {
+  for (; t < utc + days + period / 10; t += period) {
+    const p = pass(t);
+    t = p.t;
+    const shadow = WORLD_KM[stop.world] + WORLD_KM[by] + (p.along * R_SUN_KM) / 1.4e8;
+    if (p.off > shadow) continue;
+    const reach = shadow / p.speed,
+      N = 8,
+      step = (2 * reach) / N;
+    let near = -1,
+      least = Infinity;
+    if (
+      seenFrom(stop, 'sun', t - reach).alt < 0 &&
+      seenFrom(stop, 'sun', t).alt < 0 &&
+      seenFrom(stop, 'sun', t + reach).alt < 0
+    )
+      continue; // it is night all along
+    for (let k = 0; k <= N; k++) {
+      const c = cover(stop, by, t - reach + k * step).apart;
+      if (c < least) ((least = c), (near = t - reach + k * step));
+    }
+    let a = near - step,
+      b = near + step;
+    while (b - a > 1e-6) {
+      const c = b - 0.618034 * (b - a),
+        d = a + 0.618034 * (b - a);
+      if (cover(stop, by, c).apart < cover(stop, by, d).apart) b = d;
+      else a = c;
+    }
+    const middle = (a + b) / 2,
+      m = cover(stop, by, middle),
+      touch = (x) => {
         const c = cover(stop, by, x);
         return c.reach - c.apart;
-      },
-      long = period / 12;
-    return { from: crossing(touch, t - long, t), best: t, to: crossing(touch, t, t + long), share: m.share };
+      };
+    // Nobody would notice less than this. Deimos is so small that it has to pass well inside the Sun.
+    if (middle < utc || middle > utc + days || m.alt < 0 || (m.share < 0.02 && m.apart > m.sun)) continue;
+    return {
+      from: crossing(touch, middle - 1.5 * reach, middle),
+      best: middle,
+      to: crossing(touch, middle, middle + 1.5 * reach),
+      share: m.share,
+    };
   }
   return null;
 }

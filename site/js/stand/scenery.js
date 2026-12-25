@@ -28,9 +28,10 @@ function net(heights, eye) {
   const by = SAVE_MEMORY ? 2 : 1,
     W = AROUND / by,
     H = Math.floor((OUT - 1) / by) + 1,
-    at = new Float32Array(3 * (W + 1) * H),
-    uv = new Float32Array(2 * (W + 1) * H),
-    index = new Uint32Array(6 * W * (H - 1));
+    N = (W + 1) * H, // and one more for each direction, right under the eye
+    at = new Float32Array(3 * (N + W)),
+    uv = new Float32Array(2 * (N + W)),
+    index = new Uint32Array(6 * W * (H - 1) + 3 * W);
   for (let j = 0, k = 0; j < H; j++)
     for (let i = 0; i <= W; i++, k++) {
       const r = j * by,
@@ -48,6 +49,14 @@ function net(heights, eye) {
       index.set([b, b + 1, a, a, b + 1, a + 1], k);
       k += 6;
     }
+  let foot = 0;
+  for (let a = 0; a < AROUND; a++) foot += heights[a] / AROUND;
+  for (let i = 0; i < W; i++) {
+    at.set([0, foot - eye, 0], 3 * (N + i));
+    uv.set([(i + 0.5) / W, 0], 2 * (N + i));
+    index.set([i, i + 1, N + i], k);
+    k += 3;
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(at, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));

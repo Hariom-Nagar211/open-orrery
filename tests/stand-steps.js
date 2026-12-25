@@ -11,6 +11,12 @@ export async function checkStops({ run, wait, expect, cut, forgive, offline }) {
     toastText: () => document.querySelector('#toast.show')?.textContent ?? '',
   }); 1`);
 
+  // The switches of the city sky belong to it alone.
+  expect(
+    await run(`[...document.querySelectorAll('.v-sky')].every((e) => getComputedStyle(e).display === 'none')`),
+    'switches of the city sky show in space',
+  );
+
   // From the card of a landing site.
   const enter = await run(`(async () => {
     const out = {};
@@ -20,14 +26,20 @@ export async function checkStops({ run, wait, expect, cut, forgive, offline }) {
       [...document.querySelectorAll('#spots button')].find((b) => b.innerText.includes(name))?.click();
       await till(() => document.getElementById('place-stand'));
       const button = document.getElementById('place-stand');
-      if (button) button.click();
+      if (button) {
+        button.focus();
+        button.click();
+      }
       await till(() => at());
       await pause(500);
       out[world] = at();
+      out.focus = document.activeElement?.className;
     }
     return out;
   })()`);
   expect(enter.mars === 'perseverance' && enter.moon === 'apollo17', `"Stand here" leads to ${JSON.stringify(enter)}`);
+
+  expect(enter.focus === 'info-name', `after "Stand here" the keyboard is at ${enter.focus}`);
 
   // All six, each with a picture that is neither black nor white, and ground in its lower half.
   const stops = ['apollo17', 'shorty', 'north-massif', 'perseverance', 'delta', 'lookout-hill'];
@@ -49,7 +61,15 @@ export async function checkStops({ run, wait, expect, cut, forgive, offline }) {
         for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2];
         return Math.round((s / d.length) * (4 / 3));
       };
-      out.push({ id, at: at(), ms, low: mean(26, 40), high: mean(0, 8), sun: Math.round(orrery.stand.sunAlt) });
+      const low = mean(26, 40), high = mean(0, 8), { fov } = orrery.scope;
+      // Down to your feet, there is ground everywhere.
+      Object.assign(orrery.stand, { alt: -35 });
+      orrery.scope.fov = 100;
+      orrery.tick();
+      c.drawImage(orrery.renderer.domElement, 0, 0, 40, 40);
+      const feet = Math.min(...[34, 35, 36, 37, 38, 39].map((y) => c.getImageData(20, y, 1, 1).data[0]));
+      orrery.scope.fov = fov;
+      out.push({ id, at: at(), ms, low, high, feet, sun: Math.round(orrery.stand.sunAlt) });
     }
     return out;
   })()`);
@@ -58,6 +78,7 @@ export async function checkStops({ run, wait, expect, cut, forgive, offline }) {
     expect(s.at === s.id, `${s.id} does not come up`);
     expect(s.sun > 5, `it is not day at ${s.id}`);
     expect(s.low > 25 && s.low < 235, `the ground at ${s.id} is too dark or too bright: ${s.low}`);
+    expect(s.feet > 25, `there is a hole in the ground at ${s.id}: ${s.feet}`);
     const moon = stops.indexOf(s.id) < 3;
     expect(moon ? s.high < 12 : s.high > 40 && s.high < 245, `the sky at ${s.id} is wrong: ${s.high}`);
   }
@@ -141,7 +162,7 @@ export async function checkStops({ run, wait, expect, cut, forgive, offline }) {
       await till(() => !at());
       await pause(700);
       if (at() || (name !== 'the tour' && !(await till(whole, 5000)))) (out.stuck ||= []).push(name);
-      if (name === 'the tour') { press('Escape'); await till(() => at() === 'perseverance'); out.back = at(); }
+      if (name === 'the tour') { press('Escape'); await till(() => at() === 'perseverance'); out.back = at(); out.card = document.getElementById('info').classList.contains('open'); }
     }
     document.getElementById('scope-exit').click();
     out.whole = await till(whole, 5000);
@@ -151,7 +172,10 @@ export async function checkStops({ run, wait, expect, cut, forgive, offline }) {
   expect(leave.fading === 'delta', `a choice made while it is black is lost: ${leave.fading}`);
   expect(leave.other, 'a planet chosen while a stop loads does not win');
   expect(!leave.stuck, `something stays changed after leaving a stop by ${leave.stuck}`);
-  expect(leave.back === 'perseverance' && leave.whole, `the tour does not lead back to the stop: ${leave.back}`);
+  expect(
+    leave.back === 'perseverance' && leave.card && leave.whole,
+    `the tour does not lead back to the stop: ${leave.back}`,
+  );
 
   if (offline) return;
   await cut(true);
