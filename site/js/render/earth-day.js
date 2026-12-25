@@ -127,7 +127,8 @@ function covers(image) {
 }
 
 async function load(day, signal) {
-  let found = kept.get(day);
+  let found = kept.get(day),
+    whole = true;
   if (!found) {
     fetched++;
     const list = satellitesOn(day),
@@ -151,17 +152,24 @@ async function load(day, signal) {
       if (use.length === 2 && i > 0) break;
     }
     if (!use.length) throw new Error('no picture of this day');
+    // A day without these is still worth showing, but not worth keeping.
+    const maybe = (p) =>
+      p.catch(() => {
+        whole = false;
+        return null;
+      });
     const [{ s }] = use,
-      before = s.gaps ? await get(s, 2048, day - 1).catch(() => null) : null;
+      before = s.gaps ? await maybe(get(s, 2048, day - 1)) : null;
     const box = [EDGE - 180, -90, 180, 90],
-      strip = await picture(pictureURL(s.layer, day + 1, WIDE / 16, WIDE / 2, box), signal).catch(() => null);
+      strip = await maybe(picture(pictureURL(s.layer, day + 1, WIDE / 16, WIDE / 2, box), signal));
+    signal.throwIfAborted();
     found = {
       files: [use[0].blob, use[1]?.blob, before, strip],
       dark: eclipse && use[1] ? use.map((u) => shadow[u.s.hour]) : null,
     };
   }
   kept.delete(day);
-  kept.set(day, found); // the newest last
+  if (whole) kept.set(day, found); // the newest last
   for (const old of kept.keys()) if (kept.size > KEEP) kept.delete(old);
   return { ...found, images: await Promise.all(found.files.map((f) => f && open(f))) };
 }

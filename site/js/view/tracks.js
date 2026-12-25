@@ -28,6 +28,7 @@ function measure(parts) {
   const wide = Math.max(n - s, (e - w) * Math.cos(s * DEG)) * DEG;
   return { parts, wide, middle: new THREE.Vector3(...onSphere((s + n) / 2, (w + e) / 2)) };
 }
+let retryAt = 0; // after a failure, wait a minute
 let file = null,
   tracks = null; // name → its lines (`parts`), once loaded
 export const trackOf = (name) => tracks?.[name];
@@ -161,7 +162,7 @@ export function updateTracks() {
     near = Math.min(near, smooth(0.04, 0.25, angle));
     if (angle > 0.5) continue;
     if (!tracks) {
-      loadTracks().catch(() => {});
+      if (performance.now() > retryAt) loadTracks().catch(() => (retryAt = performance.now() + 60000));
       return;
     }
     const { group, ribbons } = groups[s.name] || build(s.name, b, s),

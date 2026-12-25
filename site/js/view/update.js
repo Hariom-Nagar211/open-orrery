@@ -153,10 +153,19 @@ export function updateSystem(utc) {
 // Per-body shader uniforms (positions relative to each body's center).
 // Only four can cast a shadow at once, so leave out those that are not between b and the Sun.
 const _sunward = new THREE.Vector3();
+// Seen through a telescope or from the ground, everything is where it was when its light left, shadows too.
+function fromSun(x, out) {
+  if (!app.scope) return out.copy(x.trueAU);
+  return out
+    .copy(x.real || x.pos)
+    .sub(app.sun.real || app.sun.pos)
+    .divideScalar(AU_TRUE);
+}
 function mayShade(o, b) {
-  const r = b.trueAU.length(),
-    off = _v.copy(o.trueAU).sub(b.trueAU),
-    along = -off.dot(_sunward.copy(b.trueAU).divideScalar(r));
+  const at = fromSun(b, _sunward),
+    r = at.length(),
+    off = fromSun(o, _v).sub(at),
+    along = -off.dot(at.divideScalar(r));
   if (along <= 0) return false;
   const miss = off.addScaledVector(_sunward, along).length() * AU_KM;
   return miss < 1.1 * (b.radius + o.radius + (along * R_SUN_KM) / r);

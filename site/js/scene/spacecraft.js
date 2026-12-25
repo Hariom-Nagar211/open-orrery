@@ -803,6 +803,11 @@ export function buildCrafts() {
 // going somewhere else in the meantime (forgetWait), cancels it.
 let wait = 0;
 export const forgetWait = () => void wait++;
+// For whatever else a visitor may have to wait for: returns a function that tells if they still want it.
+export function startWait() {
+  const turn = ++wait;
+  return () => turn === wait;
+}
 export function whenLoaded(ids, then, failed) {
   const files = new Set(
       ids

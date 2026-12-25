@@ -58,6 +58,7 @@ export function focusCraft(c) {
   whenLoaded([c.id], () => rideCraft(c), notLoaded);
 }
 function rideCraft(c) {
+  leaveGround();
   if (state.speedIdx > c.slow) setSpeed(c.slow);
   if (legAt(c.id, toTDB(state.days))) {
     ride(c);
@@ -77,7 +78,7 @@ export function jumpToCraft(c, why) {
     ride(c);
     updateSystem(state.days);
     cutTo(c, rideDirection(c), viewDistance(c));
-    if (state.speedIdx > 3) setSpeed(3);
+    if (state.speedIdx > (c.slow ?? 3)) setSpeed(c.slow ?? 3);
     if (why) toast(why);
   });
 }

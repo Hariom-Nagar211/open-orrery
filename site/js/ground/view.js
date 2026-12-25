@@ -10,7 +10,7 @@ import { toward } from './local-time.js';
 import { buildGround, ground } from './scenery.js';
 import { SKY_EVENT, inSky, mySky, ownPlace } from './state.js';
 import { bloom, camera, controls, renderer } from '../render/renderer.js';
-import { crafts } from '../scene/spacecraft.js';
+import { crafts, forgetWait } from '../scene/spacecraft.js';
 import { sky } from '../scene/stars.js';
 import { setScaleNow, settings, throughBlack, toast } from '../ui/events.js';
 import { layoutInfo, setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
@@ -33,6 +33,7 @@ export async function readySky() {
   if (!ground) await (building ||= buildGround());
 }
 export async function enterSky({ days = null, look = null } = {}) {
+  forgetWait();
   try {
     await readySky();
   } catch (err) {
@@ -42,6 +43,7 @@ export async function enterSky({ days = null, look = null } = {}) {
     return;
   }
   throughBlack(() => {
+    forgetWait();
     const keep = settings();
     leaveScope();
     app.saved = null;

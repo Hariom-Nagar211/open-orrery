@@ -56,20 +56,25 @@ export function stationPath(e) {
   }
   return { legs: [{ c: 'earth', orbit: true, t0: t[0], t1: t[n - 1], n, t, v }], near: [] };
 }
-let asking = null; // one question per visit, whatever the answer
+let asking = null; // one answer per visit, whatever it is
 export async function loadStation() {
   const kept = store.read(),
     now = (Date.now() - J2000_MS) / DAY_MS;
   let csv = kept?.csv;
   if (!(Date.now() - kept?.at < KEEP)) {
     if (!state.show.detail) throw new Error('Switch on “Sharper maps” to let the page ask where the station is');
-    asking ||= fetch(SOURCE, { referrerPolicy: 'no-referrer', credentials: 'omit' }).then((res) => {
-      if (!res.ok) {
-        store.write({ at: Date.now(), csv: kept?.csv }); // told to stop, so do not ask again for hours
-        throw new Error(res.status);
-      }
-      return res.text();
-    });
+    asking ||= fetch(SOURCE, { referrerPolicy: 'no-referrer', credentials: 'omit' })
+      .catch((err) => {
+        asking = null; // nobody was reached, so trying again is fine
+        throw err;
+      })
+      .then((res) => {
+        if (!res.ok) {
+          store.write({ at: Date.now(), csv: kept?.csv }); // told to stop, so do not ask again for hours
+          throw new Error(res.status);
+        }
+        return res.text();
+      });
     try {
       const fresh = await asking;
       readElements(fresh);

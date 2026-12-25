@@ -6,7 +6,7 @@ import { drivenBy, onPlane, reached } from '../astro/tracks.js';
 import { DEG, clamp } from '../core/constants.js';
 import { $, MON } from '../core/format.js';
 import { app, state } from '../core/state.js';
-import { utcDays } from '../scene/spacecraft.js';
+import { utcDays, startWait } from '../scene/spacecraft.js';
 import { LANDING_SOURCES } from '../data/landings.js';
 import { TRACKS, UNDRAWN } from '../data/tracks.js';
 import { closest } from '../render/detail.js';
@@ -42,13 +42,12 @@ export function liftClouds(b) {
   setClouds(false);
   lifted = b;
 }
-let asked = null;
 export async function visit(p) {
-  asked = p;
+  const wanted = startWait();
   // Without its path, or before a slow connection brings it, the place is still worth a visit.
   if (p.site && p.name in TRACKS)
     await Promise.race([loadTracks().catch(() => {}), new Promise((done) => setTimeout(done, 1500))]);
-  if (asked !== p) return; // another place was chosen meanwhile
+  if (!wanted()) return; // went somewhere else meanwhile
   const b = p.body,
     path = p.site && trackOf(p.name),
     goal = path ? { body: b, at: path.middle } : p;
