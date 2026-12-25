@@ -18,6 +18,7 @@ import {
 } from '../core/constants.js';
 import { app, bodies, byId, state } from '../core/state.js';
 import { PLANET_DEFS } from '../data/bodies.js';
+import { COMET_DEFS } from '../data/comets.js';
 import { camera, renderer, scene } from '../render/renderer.js';
 import { DOT_FS, DOT_VS, TRAIL_FS, TRAIL_VS } from '../render/shaders.js';
 import { compRadius, makeLabel } from './bodies.js';
@@ -25,7 +26,7 @@ import { buildTail, updateTail } from './comet.js';
 import { pixelRadius } from '../view/labels.js';
 
 const CRAFT_R = 0.002; // drawn size (about 20 km in True scale); the real ones are only meters across
-export const crafts = []; // spacecraft, plus the asteroid Apophis
+export const crafts = []; // spacecraft, comets and a few rocks: everything with a path of its own
 const CRAFT_DEFS = [
   {
     id: 'voyager1',
@@ -148,6 +149,47 @@ const CRAFT_DEFS = [
     ],
   },
   {
+    id: 'perseverance',
+    name: 'Perseverance',
+    color: '#ffa98a',
+    model: 'aeroshell',
+    type: 'NASA Mars rover · launched 2020',
+    jump: '2021-02-18T06:00',
+    desc: 'The rover that is looking for signs of ancient life in Jezero crater, once a lake with a river delta. It is shown here on its way to Mars, folded up inside its heat shield.',
+    stats: [
+      ['Launched', '30 Jul 2020'],
+      ['Landed', '18 Feb 2021, in Jezero crater'],
+      ['Mass of the rover', '1,025 kg'],
+      ['Power', 'Plutonium generator'],
+    ],
+    facts: [
+      'It carried Ingenuity, the first aircraft to fly on another planet.',
+      'It drills out cores of rock and stores them in tubes, so that they could be brought to Earth one day.',
+      'It carries the first microphones that have worked on Mars.',
+    ],
+  },
+  {
+    id: 'artemis2',
+    name: 'Artemis II',
+    color: '#f2f2ea',
+    model: 'orion',
+    type: 'NASA crewed flight · April 2026',
+    jump: '2026-04-06T20:00',
+    desc: 'The first people to travel to the Moon since 1972. Four astronauts flew around its far side in the Orion spacecraft Integrity and came straight home, without landing.',
+    stats: [
+      ['Launched', '1 Apr 2026'],
+      ['Closest to the Moon', '6 Apr 2026, about 6,500 km up'],
+      ['Farthest from Earth', '413,000 km from its center'],
+      ['Splashdown', '11 Apr 2026 (UTC)'],
+      ['Crew', 'Reid Wiseman, Victor Glover, Christina Koch, Jeremy Hansen'],
+    ],
+    facts: [
+      'The crew went farther from Earth than anyone before, beyond the record that Apollo 13 set in 1970.',
+      'The path is a “free return”: the Moon’s gravity turns the ship around and sends it home without a big engine burn.',
+      'Orion flies with its tail toward the Sun, to keep its solar panels lit and its temperature even.',
+    ],
+  },
+  {
     id: 'apophis',
     name: 'Apophis',
     color: '#d8c7b0',
@@ -169,27 +211,24 @@ const CRAFT_DEFS = [
     ],
   },
   {
-    id: 'halley',
-    name: 'Halley\u2019s Comet',
-    color: '#a9dcff',
-    model: 'comet',
-    comet: true,
+    id: 'shoemaker',
+    name: 'Shoemaker–Levy 9, piece G',
+    color: '#d8c7b0',
+    model: 'rock',
     hidden: true,
-    type: 'Comet · returns about every 76 years',
-    jump: '1986-01-10T00:00',
-    desc: 'The most famous comet: a dark lump of ice and dust that swings in from beyond Neptune. Only near the Sun does it warm up enough to grow a glowing head and two tails.',
+    type: 'Piece of a comet · 1994',
+    jump: '1994-07-18T02:00',
+    desc: 'The largest of more than 20 pieces of a comet that Jupiter had captured and torn apart. They hit the planet one after another in July 1994. Only this piece is shown.',
     stats: [
-      ['Nucleus', 'About 15 by 8 km'],
-      ['Period', 'About 76 years'],
-      ['Closest to the Sun', '0.59 AU, inside Venus\u2019s orbit'],
-      ['Farthest', '35 AU, beyond Neptune'],
-      ['Last seen up close', '1986, by five spacecraft'],
-      ['Next return', 'July 2061'],
+      ['Discovered', 'March 1993, already in pieces'],
+      ['Torn apart', 'July 1992, on a close pass'],
+      ['Impact', '18 Jul 1994, about 06:50 UTC'],
+      ['Speed at impact', '60 km/s'],
     ],
     facts: [
-      'It goes around the Sun the opposite way to the planets.',
-      'People have recorded it since at least 240 BC, and it appears on the Bayeux Tapestry.',
-      'The Orionid and Eta Aquariid meteor showers are its dust burning up in our air.',
+      'It was found by Carolyn and Gene Shoemaker and David Levy.',
+      'It is the first crash between two worlds that people saw happen.',
+      'The dark scars it left on the clouds were visible in small telescopes for months.',
     ],
   },
 ];
@@ -326,12 +365,39 @@ function craftModel(kind) {
     for (const x of [-0.25, 0.25]) rod([x, -0.05, -0.55], [0, 0.62, -0.62], 0.01, gray);
     rod([0, -0.05, -0.98], [0, 0.62, -0.62], 0.01, gray);
     add(cyl(0.06, 0.06, 0.03, 16), gray, 0, 0.62, -0.62);
+  } else if (kind === 'orion') {
+    // the crew's cone in front, the service module with four solar panels behind, its engine toward +Z
+    flat(add(cyl(0.34, 0.1, 0.36, 40), gray, 0, 0, -0.42));
+    flat(add(cyl(0.1, 0.09, 0.06, 24), dark, 0, 0, -0.63));
+    flat(add(cyl(0.35, 0.35, 0.05, 40), dark, 0, 0, -0.215));
+    flat(add(cyl(0.29, 0.32, 0.42, 32), white, 0, 0, 0.02));
+    flat(add(cyl(0.13, 0.07, 0.2, 24, 1), dark, 0, 0, 0.33));
+    const cells = mat(0x27407c, 0.35, 0.3, THREE.DoubleSide);
+    for (let i = 0; i < 4; i++) {
+      const arm = new THREE.Group();
+      arm.rotation.z = TAU / 8 + (i * TAU) / 4;
+      g.add(arm);
+      for (let k = 0; k < 3; k++) {
+        const p = new THREE.Mesh(box(0.3, 0.27, 0.012), cells);
+        p.position.set(0.52 + k * 0.32, 0, 0.12);
+        arm.add(p);
+      }
+    }
+  } else if (kind === 'aeroshell') {
+    // the ring that steered it to Mars, then the shell with the rover inside, heat shield toward -Z
+    flat(add(cyl(0.5, 0.5, 0.1, 40), mat(0x27407c, 0.4, 0.3), 0, 0, 0.5));
+    flat(add(cyl(0.2, 0.2, 0.08, 32), white, 0, 0, 0.58));
+    flat(add(cyl(0.3, 0.82, 0.62, 48), white, 0, 0, 0.13));
+    flat(add(cyl(0.85, 0.85, 0.05, 48), dark, 0, 0, -0.2));
+    flat(add(cyl(0.84, 0.16, 0.27, 48), mat(0x8d5b3c, 0.8), 0, 0, -0.36));
   } else {
     const r = new THREE.SphereGeometry(0.8, 96, 64),
       p = r.attributes.position,
       v = new THREE.Vector3();
-    const comet = kind === 'comet',
-      rnd = mulberry32(comet ? 1986 : 99942),
+    const duck = kind === 'duck',
+      shard = kind === 'shard',
+      comet = kind === 'comet' || duck,
+      rnd = mulberry32(duck ? 67 : shard ? 2017 : comet ? 1986 : 99942),
       waves = Array.from({ length: 40 }, (_, i) => {
         const f = 1.6 * Math.pow(1.075, i),
           z = 2 * rnd() - 1,
@@ -343,12 +409,30 @@ function craftModel(kind) {
       v.fromBufferAttribute(p, i).normalize();
       let n = 1;
       for (const [kx, ky, kz, ph, am] of waves) n += am * Math.sin(kx * v.x + ky * v.y + kz * v.z + ph);
+      if (duck) {
+        // two round lobes grown together at the neck
+        const lobe = (x, l) => x * v.x + Math.sqrt(Math.max(0, l * l - x * x * (1 - v.x * v.x)));
+        const l = Math.max(lobe(-0.42, 0.62), lobe(0.42, 0.47)) * n;
+        p.setXYZ(i, v.x * l, v.y * l, v.z * l * 0.85);
+        continue;
+      }
+      if (shard) {
+        p.setXYZ(i, v.x * n, v.y * n * 0.3, v.z * n * 0.13);
+        continue;
+      }
       const w = 1 - (comet ? 0.3 : 0.2) * Math.exp(-((v.x - 0.15) ** 2) * (comet ? 9 : 14)),
         t = comet ? 0.53 : 0.85;
       p.setXYZ(i, v.x * n * (comet ? 1 : 1.25), v.y * n * w * t, v.z * n * w * t);
     }
     r.computeVertexNormals();
-    add(r, new THREE.MeshStandardMaterial({ color: comet ? 0x5a514a : 0x9a8b7a, roughness: 1, metalness: 0 }));
+    add(
+      r,
+      new THREE.MeshStandardMaterial({
+        color: shard ? 0x8a5a48 : comet ? 0x5a514a : 0x9a8b7a,
+        roughness: 1,
+        metalness: 0,
+      }),
+    );
   }
   return g;
 }
@@ -501,8 +585,8 @@ function buildCruise(c, now) {
   if (c.comet) {
     // one trip around the Sun, centered on the current date
     const leg = CRAFT[c.id].legs[0],
-      a = Math.max(leg.t0, now - 13900),
-      b = Math.min(leg.t1, now + 13900);
+      a = Math.max(leg.t0, now - c.trip),
+      b = Math.min(leg.t1, now + c.trip);
     for (const d of legTimes(leg, 10, a, b))
       if (d >= a) {
         const km = legPosition(leg, d);
@@ -573,7 +657,8 @@ function buildLocal(c, leg, d) {
 let craftLight = null,
   dots = null;
 export function buildCrafts() {
-  for (const def of CRAFT_DEFS) {
+  const comets = COMET_DEFS.map((def) => ({ model: 'comet', comet: true, hidden: true, trip: 13900, ...def }));
+  for (const def of [...CRAFT_DEFS, ...comets]) {
     const [a, b] = craftSpan(def.id);
     const c = {
       ...def,
@@ -590,7 +675,9 @@ export function buildCrafts() {
       rel: [0, 0, 0],
       km: [0, 0, 0],
     };
-    if (c.comet) c.rC = c.rT = c.R = 0.00075; // the nucleus is drawn at its real size
+    if (c.size)
+      c.rC = c.rT = c.R = c.size * KM_TRUE; // the nucleus is drawn at its real size
+    else if (c.comet) c.rC = c.rT = c.R = CRAFT_R / 3;
     c.group = craftModel(def.model);
     c.group.scale.setScalar(c.R);
     if (c.comet) buildTail(c);
@@ -666,6 +753,7 @@ export function updateCrafts(d) {
         c.pos,
       );
     }
+    if (c.comet) c.shown = c.always || c === app.selected || c === app.focus || vlen(km) < 3 * AU_KM; // far away, others only clutter
     c.group.position.copy(c.pos);
   }
 }
@@ -674,7 +762,7 @@ export function updateTrails(d) {
     const on = c.alive && c === app.selected && state.show.orbits && !app.scope;
     const leg = c.host && CRAFT[c.id].legs.find((l) => d <= l.t1),
       i = leg ? CRAFT[c.id].legs.indexOf(leg) : -9;
-    if (on && (!c.cruise || (c.comet && Math.abs(d - c.cruiseAt) > 1500))) buildCruise(c, d);
+    if (on && (!c.cruise || (c.comet && Math.abs(d - c.cruiseAt) > c.trip / 9))) buildCruise(c, d);
     if (c.cruise) {
       c.cruise.visible = on && !c.cruise.userData.empty;
       const u = c.cruise.material.uniforms;
@@ -712,13 +800,13 @@ export function updateCraftLook(cam) {
   const earth = byId.earth;
   for (const c of crafts) {
     if (c.comet) updateTail(c, cam);
-    c.group.visible = c.alive && (state.show.craft || c.comet || c === app.focus) && !app.scope && pixelRadius(c) > 0.4;
+    c.group.visible =
+      c.alive && (c.comet ? c.shown : state.show.craft || c === app.focus) && !app.scope && pixelRadius(c) > 0.4;
     if (!c.group.visible) continue;
-    if (c.comet)
-      c.group.rotation.set(0.4, ((state.days / 2.2) * TAU) % TAU, 0.9); // turns about once in 2.2 days
+    if (c.comet) c.group.rotation.set(0.4, (((state.days * 24) / (c.spin || 24)) * TAU) % TAU, 0.9);
     else if (c.model === 'rock')
       c.group.rotation.set(0.5, (((state.days * 24) / 30.6) * TAU) % TAU, 0); // turns about once in 30.6 h
-    else c.group.lookAt(c.model === 'webb' ? app.sun.pos : earth.pos);
+    else c.group.lookAt(c.model === 'webb' || c.model === 'orion' ? app.sun.pos : earth.pos);
   }
   if (app.focus && app.focus.kind === 'craft') {
     craftLight.target.position.copy(app.focus.pos);

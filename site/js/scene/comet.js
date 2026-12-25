@@ -6,7 +6,7 @@ import { camera, renderer, scene } from '../render/renderer.js';
 import { COMA_FS, COMA_VS, TAIL_FS, TAIL_VS } from '../render/shaders.js';
 import { vlen } from './spacecraft.js';
 
-// ---------- Halley's tails ----------
+// ---------- Tails ----------
 // Dust: grains leave the nucleus and sunlight pushes them outward, so each feels a slightly weaker Sun and falls behind.
 // Their positions come from integrating that motion for a grid of ages and grain sizes. Gas: blown straight back by the solar wind.
 const GM_SUN = 132712440018; // km³/s²
@@ -16,8 +16,12 @@ const DUST_N = 2600,
   SIZES = 7,
   MAX_AGE = 48; // days
 const activityAt = (r) => 1 - smooth(1.2, 5, r); // ice only turns to gas in warm sunlight (r in AU)
-const gasLength = (r) => 0.25 * Math.pow(r, -1.6) * activityAt(r); // AU, typical of bright comets
+const gasLength = (c, r) => Math.min(0.6, 0.25 * Math.pow(r, -1.6)) * activityAt(r) * c.lively; // AU, typical of bright comets
 export function buildTail(c) {
+  if (!c.lively) {
+    c.tail = null;
+    return;
+  }
   const N = DUST_N + GAS_N,
     rnd = mulberry32(1682),
     g = new THREE.BufferGeometry(),
@@ -83,6 +87,11 @@ function shapeTail(c, d) {
     grid = [],
     g = T.points.geometry,
     h = 0.01;
+  // Close to the Sun the pull changes quickly, so take smaller steps there.
+  let low = Infinity;
+  for (let age = 0; age <= MAX_AGE; age += 4)
+    low = Math.min(low, vlen(legPosition(leg, Math.max(leg.t0, d - age))) / AU_KM);
+  const stride = 2 * Math.min(1, Math.pow(low / 0.55, 1.5));
   // state of the comet when each grain left it
   for (let j = 0; j < AGES; j++) {
     const age = MAX_AGE * Math.pow(j / (AGES - 1), 1.5),
@@ -94,7 +103,7 @@ function shapeTail(c, d) {
       row = [];
     for (let k = 0; k < SIZES; k++) {
       const mu = GM_SUN * (1 - 0.02 - (0.75 * k) / (SIZES - 1)),
-        n = Math.max(1, Math.ceil((d - t0) / 2)),
+        n = Math.max(1, Math.ceil((d - t0) / stride)),
         dt = ((d - t0) * 86400) / n;
       let [x, y, z] = p0,
         [u, v, w] = v0;
@@ -120,7 +129,7 @@ function shapeTail(c, d) {
     grid.push({ row, age, act: activityAt(vlen(p0) / AU_KM) / Math.max(0.35, (vlen(p0) / AU_KM) ** 2) });
   }
   const r = vlen(now) / AU_KM,
-    L = gasLength(r),
+    L = gasLength(c, r),
     p1 = legPosition(leg, Math.min(leg.t1, d + h)),
     p2 = legPosition(leg, Math.max(leg.t0, d - h));
   const back = [0, 1, 2].map((i) => (now[i] / (r * AU_KM)) * 400 - (p1[i] - p2[i]) / (2 * h * 86400)),
@@ -133,7 +142,7 @@ function shapeTail(c, d) {
   const P = g.attributes.position.array,
     C = g.attributes.aLook.array,
     S = g.attributes.aSize.array,
-    act = activityAt(r);
+    act = activityAt(r) * c.lively;
   T.seeds.forEach((q, i) => {
     let x, y, z, bright, size;
     if (q.dust) {
@@ -154,7 +163,12 @@ function shapeTail(c, d) {
       z = at(2) + q.spread[2] * puff;
       const far = Math.hypot(x, y, z);
       size = 0.006 + 0.28 * far;
-      bright = 0.045 * (G.act * (1 - t) + H.act * t) * Math.pow(1 - q.age, 1.6) * (0.12 + 0.88 * smooth(0, 0.09, far)); // grains pile up near the head
+      bright =
+        0.045 *
+        c.lively *
+        (G.act * (1 - t) + H.act * t) *
+        Math.pow(1 - q.age, 1.6) *
+        (0.12 + 0.88 * smooth(0, 0.09, far)); // grains pile up near the head
     } else {
       const s = q.age,
         a = (q.ray / 9) * TAU * 2,
@@ -179,14 +193,15 @@ function shapeTail(c, d) {
   T.length = L;
 }
 export function updateTail(c, cam) {
+  if (!c.tail) return;
   const T = c.tail,
     d = toTDB(state.days);
-  if (!c.alive || app.scope) {
+  if (!c.alive || !c.shown || app.scope) {
     T.points.visible = T.coma.visible = false;
     return;
   }
   const r = vlen(c.km) / AU_KM,
-    act = activityAt(r);
+    act = activityAt(r) * Math.sqrt(c.lively);
   if (act <= 0) {
     T.points.visible = T.coma.visible = false;
     T.length = 0;
@@ -214,16 +229,16 @@ export function updateTail(c, cam) {
 const tailUnits = (c) => {
   // drawn length of the tail
   const r = vlen(c.km) / AU_KM,
-    L = Math.max(gasLength(r), 0.03 * activityAt(r));
+    L = Math.max(gasLength(c, r), 0.03 * activityAt(r));
   return geo(COMP_K * (Math.sqrt(r + L) - Math.sqrt(r)), L * AU_TRUE, state.scaleT);
 };
-export const viewDistance = (c) => Math.max(c.R * c.viewFactor, c.comet ? tailUnits(c) * 2.4 : 0);
+const showsTail = (c) => c.tail && activityAt(vlen(c.km) / AU_KM) > 0.15;
+export const viewDistance = (c) => Math.max(c.R * c.viewFactor, showsTail(c) ? tailUnits(c) * 2.4 : 0);
 // Look across the orbit so the tail is seen from the side; far from the Sun, look at the nucleus with the Sun behind it.
 export function tailView(c) {
   const out = c.pos.clone().sub(app.sun.pos).normalize(),
     up = new THREE.Vector3(0, 1, 0),
     side = up.clone().cross(out).normalize();
-  if (activityAt(vlen(c.km) / AU_KM) <= 0)
-    return out.multiplyScalar(-0.75).addScaledVector(side, 0.6).addScaledVector(up, 0.25).normalize();
+  if (!showsTail(c)) return out.multiplyScalar(-0.75).addScaledVector(side, 0.6).addScaledVector(up, 0.25).normalize();
   return side.multiplyScalar(0.62).addScaledVector(up, 0.75).addScaledVector(out, 0.15).normalize();
 }

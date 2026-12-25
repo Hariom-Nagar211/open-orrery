@@ -4,10 +4,10 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 
 ![The solar system seen from above, with the planets on their orbits and the asteroid belt](docs/images/overview.jpg)
 
-- **Fly to any world.** The Sun, all eight planets, Pluto, Ceres, Eris and Vesta, 21 moons, 22,800 real asteroids and Kuiper belt objects, and Halley's Comet.
+- **Fly to any world.** The Sun, all eight planets, Pluto, Ceres, Eris and Vesta, 21 moons, 22,800 real asteroids and Kuiper belt objects, six comets from Halley to NEOWISE, and the first three visitors known to come from other stars.
 - **Come down to the ground.** Zoom in on 23 worlds and sharper maps stream in from NASA and USGS, down to about 80 m per pixel on the Moon.
 - **Stand under your own sky.** Pick your city to see tonight's stars, planets and Moon, with real daylight, rise and set times, and upcoming eclipses.
-- **Ride along.** Follow Voyager, Cassini, New Horizons, Juno and Webb on the paths they really flew.
+- **Ride along.** Follow Voyager, Cassini, New Horizons, Juno, Webb, Perseverance and Artemis II on the paths they really flew.
 - **Watch 27 events.** From the 1910 return of Halley's Comet to the 2027 total solar eclipse.
 - **See the true scale.** One switch changes from a compressed view to real sizes and distances.
 
@@ -29,7 +29,7 @@ Then open <http://localhost:8765>. There is nothing to install and no build step
 
 ### One file, no internet
 
-`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 23 MB). Double-click it to open it, even offline. Only the sharper maps need a connection.
+`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 26 MB). Double-click it to open it, even offline. Only the sharper maps need a connection.
 
 ## How accurate is it?
 
@@ -42,12 +42,12 @@ Then open <http://localhost:8765>. There is nothing to install and no build step
 | Jupiter to Pluto | 1,410 km |
 | Our Moon | 0.4 km |
 | Other moons, as seen from their planet | 0.23° |
-| Spacecraft and Halley's Comet | 0.2% of their distance |
+| Spacecraft and comets | 0.2% of their distance |
 | Sun, Moon and planets in your sky | 0.007° |
 | Sunrise, sunset, moonrise and moonset | 32 seconds |
 | Start and end of solar eclipses | 6 seconds |
 
-Outside 1900–2100 the planets fall back to simpler orbits and are less exact.
+Outside 1900–2100 the planets fall back to simpler orbits and are less exact. The paths of comets Encke and 67P cover 1980 to 2050, because JPL's orbits for them drift apart outside those years. The other comets cover 1900 to 2100.
 
 ### What is real and what is painted
 

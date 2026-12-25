@@ -20,7 +20,7 @@ The site is plain JavaScript modules with no build step.
 | `data/` | Facts about each body, and the list of events |
 | `astro/` | Where everything is: orbits, spacecraft, and the sky from a place on Earth. No graphics, so tests can run it |
 | `render/` | The renderer, map loading, painted surfaces and shaders. `detail.js` streams in the sharper maps |
-| `scene/` | Builds the bodies, belts, stars, spacecraft and comet |
+| `scene/` | Builds the bodies, belts, stars, spacecraft and comets |
 | `view/` | Camera, labels, picking, and what changes every frame |
 | `ground/` | The sky from your city |
 | `ui/` | Panels, events and controls |

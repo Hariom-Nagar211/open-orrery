@@ -36,7 +36,7 @@ Up close, the page loads map tiles directly from [NASA Solar System Treks](https
 
 | File | Source |
 | --- | --- |
-| `ephemeris.json`, `spacecraft.json`, `small-bodies.json` | Fitted to [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) and the JPL Small-Body Database. Courtesy NASA/JPL-Caltech |
+| `ephemeris.json`, `spacecraft.json`, `more-paths.json`, `small-bodies.json` | Fitted to [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) and the JPL Small-Body Database. Courtesy NASA/JPL-Caltech |
 | `shapes.json` | Vesta and Ceres, from the Dawn shape models (as above) |
 | `stars.b64` | [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD license below, compiled from XHIP: Anderson and Francis 2012, VizieR V/137D |
 | `figures.json` | Constellation figures and star names from [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD license below |

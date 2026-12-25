@@ -63,7 +63,7 @@ export function updateVisibility() {
       c.alive &&
       !app.scope &&
       (c === app.selected ||
-        c.comet ||
+        (c.comet && c.shown) ||
         (state.show.craft &&
           !c.hidden &&
           (!c.host || camera.position.distanceTo(c.host.pos) < Math.max(c.host.moonExtent * 9, c.host.R * 40))));

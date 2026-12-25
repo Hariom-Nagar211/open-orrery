@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { CRAFT, legPosition } from '../site/js/astro/orbits.js';
 
-const { parts } = JSON.parse(await readFile(new URL('./reference/spacecraft.json', import.meta.url), 'utf8'));
+const parts = [];
+for (const file of ['spacecraft', 'more-paths'])
+  parts.push(...JSON.parse(await readFile(new URL(`./reference/${file}.json`, import.meta.url), 'utf8')).parts);
 
 for (const { craft, center, leg, rows } of parts) {
   test(`${craft} around ${center} (${leg}) stays within 0.2% of its distance`, () => {

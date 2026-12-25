@@ -37,7 +37,11 @@ export function buildNavigator() {
     add(p);
     p.moons.forEach(add);
   }
-  add(byId.halley);
+  const title = document.createElement('div');
+  title.className = 'nav-title';
+  title.textContent = 'Comets and visitors';
+  nav.appendChild(title);
+  crafts.filter((c) => c.comet).forEach(add);
 }
 
 function orbitSource(b) {

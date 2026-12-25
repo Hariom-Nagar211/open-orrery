@@ -4,7 +4,7 @@ import { app, state } from '../core/state.js';
 import { controls } from '../render/renderer.js';
 import { tailView, viewDistance } from '../scene/comet.js';
 import { updateCrafts, utcDays } from '../scene/spacecraft.js';
-import { cutTo, endEvent, fmtDate, throughBlack, toast } from '../ui/events.js';
+import { cutTo, endEvent, fmtDate, pathYears, throughBlack, toast } from '../ui/events.js';
 import { selectBody, setDateInput, setSpeed } from '../ui/panels.js';
 import { startFlight } from './camera.js';
 import { updateSystem } from './update.js';
@@ -39,29 +39,35 @@ export function rideTurn(c, off) {
   app.rideDir = dir;
   _rideFor = a;
 }
+function ride(c) {
+  app.focus = c;
+  selectBody(c);
+  controls.enablePan = false;
+  app.rideDir = null;
+}
 export function focusCraft(c) {
   endEvent();
-  const go = () => {
-    app.focus = c;
-    selectBody(c);
-    controls.enablePan = false;
-    app.rideDir = null;
-  };
   if (legAt(c.id, toTDB(state.days))) {
     updateCrafts(toTDB(state.days));
-    go();
+    ride(c);
     startFlight(c, rideDirection(c), viewDistance(c));
     return;
   }
+  jumpToCraft(
+    c,
+    `${c.comet ? pathYears(c) : c.name + ' was not flying on that date'}, so time moved to ${fmtDate(utcDays(c.jump))}`,
+  );
+}
+// Go to a good moment to watch it.
+export function jumpToCraft(c, why) {
+  endEvent();
   throughBlack(() => {
     state.days = utcDays(c.jump);
     setDateInput();
     updateSystem(state.days);
-    go();
+    ride(c);
     cutTo(c, rideDirection(c), viewDistance(c));
     if (state.speedIdx > 3) setSpeed(3);
-    toast(
-      `${c.comet ? 'JPL\u2019s path for ' + c.name + ' covers 1900 to 2100' : c.name + ' was not flying on that date'}, so time moved to ${fmtDate(state.days)}`,
-    );
+    if (why) toast(why);
   });
 }
