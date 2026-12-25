@@ -260,6 +260,42 @@ export const LANDMARKS = {
     'Mithrim Montes': 'Three parallel ridges with the highest known peak on Titan, about 3,300 m.',
     'Vid Flumina': 'A river of methane more than 400 km long that ends in Ligeia Mare.',
   },
+  mimas: {
+    Herschel:
+      'A crater 139 km wide on a moon less than 400 km across. Its walls are about 5 km high and the peak in the middle about 6 km. The impact must have come close to breaking Mimas apart.',
+    Arthur: 'The second-largest named crater on Mimas, not half as wide as Herschel.',
+    'Ossa Chasma': 'One of the long troughs that cross the cratered ground of Mimas.',
+  },
+  tethys: {
+    Odysseus:
+      'A crater 445 km wide, two fifths of the width of Tethys. Its floor has sunk back into shape since the impact and now follows the curve of the moon.',
+    'Ithaca Chasma':
+      'A canyon that runs almost three quarters of the way around Tethys, about 100 km wide and 3 to 5 km deep.',
+    'Scheria Montes': 'The mountains in the middle of Odysseus.',
+    Penelope: 'A crater about 208 km wide on the side of Tethys that always faces backward along its orbit.',
+    Melanthius: 'A crater about 250 km wide with a group of mountains in the middle.',
+  },
+  dione: {
+    'Padua Chasmata':
+      'From afar Voyager saw bright wisps here. Cassini found that they are cliffs of bright ice, where the ground has cracked.',
+    'Eurotas Chasmata': 'Part of the network of bright ice cliffs that crosses the darker side of Dione.',
+    'Palatine Chasmata': 'Long bright cliffs that reach from the middle of the darker side far to the south.',
+    'Janiculum Dorsa':
+      'A mountain ridge about 800 km long and 1 to 2 km high. The crust seems to bend under its weight, a hint that the ice below was once warm.',
+    Evander: 'An impact basin about 350 km across in the far south.',
+    Dido: 'A crater about 122 km wide with a peak in the middle.',
+  },
+  iapetus: {
+    'Toledo Montes':
+      'The best-known part of the ridge along the equator of Iapetus. The ridge rises up to 20 km high, and nobody knows for sure how it formed.',
+    'Cassini Regio':
+      'The dark side of Iapetus, as black as coal, while the other side is as bright as snow. The dark dust probably comes from Phoebe, a moon farther out. Giovanni Cassini noticed in the 1600s that Iapetus fades on one side of its orbit.',
+    'Roncevaux Terra': 'The bright icy highlands of the north, on the side that faces backward along the orbit.',
+    'Carcassone Montes': 'Peaks on the equator with bright icy sides, in line with the great ridge.',
+    Turgis: 'A basin about 580 km wide in the dark region.',
+    Engelier: 'A basin about 504 km wide. It wiped out part of its older neighbor Gerin.',
+    Abisme: 'The largest named basin on Iapetus, about 770 km across.',
+  },
   rhea: {
     Tirawa: 'An impact basin about 360 km across with a line of peaks in the middle.',
     Inktomi: 'A young crater with a splash of bright ice around it. It looks like a splat of paint.',
@@ -279,6 +315,42 @@ export const LANDMARKS = {
       'One of the largest craters, its floor pushed up into a dome because the ice below was once warm and soft.',
     Aladdin: 'A crater right next to Ali Baba, also with a dome inside.',
     'Sarandib Planitia': 'A fairly smooth plain crossed by low ridges.',
+  },
+  miranda: {
+    'Verona Rupes':
+      'Perhaps the tallest cliff in the solar system: estimates from Voyager 2’s pictures reach 20 km. Gravity is so weak that a stone dropped from there would fall for about 12 minutes.',
+    'Inverness Corona':
+      'A patch of grooves and ridges with a bright, sharply bent stripe, one of three such patches on Miranda.',
+    'Arden Corona': 'One of Miranda’s three coronas: bands of ridges and grooves that run around it like a racetrack.',
+    'Elsinore Corona': 'The third of Miranda’s coronas, edged by a wide belt of parallel ridges.',
+    Alonso: 'The largest named crater on Miranda, about 25 km wide.',
+  },
+  ariel: {
+    'Kachina Chasmata':
+      'The longest named canyon on Ariel, more than 600 km. The ground has split and dropped between two faults.',
+    'Kewpie Chasma': 'One of the long canyons that cross Ariel, about 470 km.',
+    'Brownie Chasma':
+      'A canyon with a smooth floor. Something filled it after it opened, perhaps slush from inside the moon.',
+    Yangoor: 'The largest named crater on Ariel, about 78 km wide.',
+  },
+  umbriel: {
+    Wunda:
+      'A crater with a bright ring on its floor, the brightest thing on this dark moon. It may be frozen carbon dioxide that collected there.',
+    Wokolo: 'The largest named crater on Umbriel, about 208 km wide.',
+    Vuver: 'A crater with a bright peak in the middle.',
+  },
+  titania: {
+    'Messina Chasmata':
+      'A system of canyons almost 1,500 km long. It probably opened when water inside froze and Titania swelled.',
+    Gertrude: 'The largest named crater on the moons of Uranus, about 326 km wide.',
+    'Rousillon Rupes': 'A cliff about 400 km long.',
+    Ursula: 'A crater about 135 km wide.',
+  },
+  oberon: {
+    Hamlet: 'The largest named crater on Oberon, about 206 km wide, with very dark material on its floor.',
+    'Mommur Chasma': 'The one named canyon on Oberon, about 540 km long.',
+    Macbeth: 'A crater about 203 km wide.',
+    Othello: 'A crater about 114 km wide with dark material on its floor.',
   },
   triton: {
     Hili: 'Voyager 2 saw a geyser here in 1989: nitrogen gas and dark dust rising 8 km before the wind carried it away.',
