@@ -10,6 +10,7 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 - **Ride along.** Follow Voyager, Cassini, New Horizons, Juno and Webb on the paths they really flew.
 - **Watch 27 events.** From the 1910 return of Halley's Comet to the 2027 total solar eclipse.
 - **See the true scale.** One switch changes from a compressed view to real sizes and distances.
+- **Use it on a phone.** Tap, drag and pinch. The picture adjusts to what your device can draw smoothly.
 
 | Mars from close by | Saturn | The evening sky from Delhi |
 | --- | --- | --- |
@@ -17,7 +18,7 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 
 ## Run it
 
-The page needs a browser with WebGL 2. To run it from the source, you need [Node.js](https://nodejs.org) 22 or newer.
+The page needs a browser with WebGL 2 (on an iPhone or iPad, iOS 16.4 or newer). To run it from the source, you need [Node.js](https://nodejs.org) 22 or newer.
 
 ```
 git clone https://github.com/Hariom-Nagar211/open-orrery.git

@@ -1,6 +1,7 @@
 import { heliocentric, moonVector, toTDB } from '../astro/orbits.js';
 import { AU_KM, C_KM_S, DAY_MS, J2000_MS, clamp } from '../core/constants.js';
 import { $, DOW, MON, fmtKm, fmtLight } from '../core/format.js';
+import { compact } from '../core/layout.js';
 import { SPEEDS, app, bodies, byId, state } from '../core/state.js';
 import { PLANET_DEFS, SURFACES } from '../data/bodies.js';
 import { SHARPER_MAPS } from '../data/sharper-maps.js';
@@ -11,6 +12,7 @@ import { openSky } from '../ground/view.js';
 import { bloom, camera, composer, controls, labelRenderer, renderer } from '../render/renderer.js';
 import { crafts } from '../scene/spacecraft.js';
 import { craftCard, endEvent, showTab, updateCraftLive } from './events.js';
+import { choiceMade, closeDrawers, layoutSheet, openDrawer, wireSheet } from './sheet.js';
 import { focusOn, overview, setScaleMode } from '../view/camera.js';
 import { zoomScope } from '../view/telescope.js';
 
@@ -26,7 +28,7 @@ export function buildNavigator() {
     btn.innerHTML = `<span class="dot" style="background:${b.color};box-shadow:0 0 8px ${b.color}88"></span>${b.name}${b.key ? `<span class="key">${b.key}</span>` : ''}`;
     btn.addEventListener('click', () => {
       focusOn(b);
-      if (window.innerWidth <= 760) $('bodies').classList.remove('show');
+      choiceMade();
     });
     b.navBtn = btn;
     nav.appendChild(btn);
@@ -69,8 +71,8 @@ export function selectBody(b) {
       <div><div class="info-name">${b.name}</div><div class="info-type">${b.type}</div></div>
     </div>
     <div class="info-desc">${i.desc}</div>
-    <div class="section-title">Live · simulation time</div>
-    <div class="live">${liveRows}</div>
+    <div class="section-title lead-title">Live · simulation time</div>
+    <div class="live lead">${liveRows}</div>
     <div class="section-title">Key facts</div>
     <div class="stats">
       ${stat('Mass', i.mass, true)}
@@ -165,7 +167,7 @@ export function updateClock(force) {
   $('date').textContent = `${DOW[dt.getUTCDay()]}, ${dt.getUTCDate()} ${MON[dt.getUTCMonth()]} ${yStr}`;
   const pad = (n) => String(n).padStart(2, '0');
   $('time').textContent =
-    `${pad(dt.getUTCHours())}:${pad(dt.getUTCMinutes())}:${pad(dt.getUTCSeconds())} ${inSky() ? 'local time' : `UTC${window.innerWidth > 760 ? ` · JD ${(state.days + 2451545).toFixed(3)}` : ''}`}`;
+    `${pad(dt.getUTCHours())}:${pad(dt.getUTCMinutes())}:${pad(dt.getUTCSeconds())} ${inSky() ? 'local time' : `UTC${!compact() ? ` · JD ${(state.days + 2451545).toFixed(3)}` : ''}`}`;
 }
 
 export function setPlaying(p) {
@@ -177,6 +179,7 @@ export function setPlaying(p) {
 export function setReverse(r) {
   state.dir = r ? -1 : 1;
   $('btn-reverse').classList.toggle('on', r);
+  document.body.classList.toggle('backwards', r);
 }
 export function setSpeed(i) {
   state.speedIdx = clamp(i, 0, SPEEDS.length - 1);
@@ -218,7 +221,6 @@ export function wireUI() {
     $('view-caret').textContent = $('view').classList.contains('collapsed') ? '▸' : '▾';
     layoutInfo();
   });
-  $('btn-bodies').addEventListener('click', () => $('bodies').classList.toggle('show'));
   const tg = (id, key) =>
     $(id).addEventListener('change', (e) => {
       state.show[key] = e.target.checked;
@@ -235,6 +237,7 @@ export function wireUI() {
   for (const t of ['bodies', 'craft', 'events']) $('tab-' + t).addEventListener('click', () => showTab(t));
   $('scope-exit').addEventListener('click', overview);
   wireSky();
+  wireSheet();
   renderer.domElement.addEventListener(
     'wheel',
     (e) => {
@@ -257,7 +260,7 @@ export function wireUI() {
     } else if (k === 'r' || k === 'R') setReverse(state.dir > 0);
     else if (k === '[' || k === ',') setSpeed(state.speedIdx - 1);
     else if (k === ']' || k === '.') setSpeed(state.speedIdx + 1);
-    else if (k === 'Escape') overview();
+    else if (k === 'Escape') closeDrawers() || overview();
     else if (k === 'l' || k === 'L') {
       state.show.labels = !state.show.labels;
       sync('tg-labels', 'labels');
@@ -268,7 +271,7 @@ export function wireUI() {
     else if (k === 's' || k === 'S') openSky();
     else if (k === 'e' || k === 'E') {
       showTab('events');
-      if (window.innerWidth <= 760) $('bodies').classList.add('show');
+      if (compact()) openDrawer('bodies');
     } else if (k === 'h' || k === 'H') setUIHidden(!document.body.classList.contains('ui-hidden'));
     else if (/^[0-9]$/.test(k)) {
       const b = bodies.find((x) => x.key === k);
@@ -292,7 +295,8 @@ function setUIHidden(hidden) {
 export function layoutInfo() {
   const info = $('info');
   const list = $('bodies');
-  if (window.innerWidth <= 760) {
+  layoutSheet();
+  if (compact()) {
     info.style.maxHeight = list.style.maxHeight = '';
     return;
   }

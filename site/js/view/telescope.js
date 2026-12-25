@@ -2,16 +2,19 @@ import * as THREE from 'three';
 import { bodyKm } from '../astro/orbits.js';
 import { C_KM_S, DEG, KM_TRUE, clamp, eclToThree } from '../core/constants.js';
 import { $ } from '../core/format.js';
+import { centerOffset, compact } from '../core/layout.js';
 import { app, bodies, byId } from '../core/state.js';
 import { inSky, mySky } from '../ground/state.js';
 import { quitSky } from '../ground/view.js';
-import { camera, controls, renderer } from '../render/renderer.js';
+import { camera, controls } from '../render/renderer.js';
 import { vlen, vsub } from '../scene/spacecraft.js';
+import { fitScreen, free } from '../ui/sheet.js';
 import { _v, _v2 } from './update.js';
 
 // ---------- Telescope view ----------
 export function enterScope(s) {
-  app.scope = { hide: ['earth'], ...s, fov: s.fov };
+  const fov = Math.min(60, s.fov * fitScreen(0.95)); // on a narrow screen, look a little wider
+  app.scope = { hide: ['earth'], ...s, fov, wide: fov, aside: { x: 0, y: 0 } };
   app.focus = null;
   app.selected = null;
   controls.enabled = false;
@@ -64,6 +67,8 @@ export function updateScope() {
   for (const id of to) aim.add(new THREE.Vector3().copy(byId[id].pos).sub(eye).normalize());
   aim.normalize().multiplyScalar(byId[to[0]].pos.distanceTo(eye)).add(eye);
   camera.lookAt(aim);
+  camera.rotateY(app.scope.aside.x * DEG);
+  camera.rotateX(app.scope.aside.y * DEG);
   controls.target.copy(aim);
   if (Math.abs(camera.fov - app.scope.fov) > 1e-9) {
     camera.fov = app.scope.fov;
@@ -74,45 +79,34 @@ export function updateScope() {
       ? `${app.scope.fov.toFixed(1)}\u00b0 tall`
       : `${(app.scope.fov * 60).toFixed(app.scope.fov < 0.1 ? 1 : 0)}\u2032 tall`;
 }
-// On phones the info card covers the lower half, so shift the picture up while it is open.
-let _shift = 0;
+// On phones and tablets panels cover part of the screen, so shift the picture into the middle of the free part.
+const _shift = [0, 0];
 export function shiftForCard() {
-  const want =
-    window.innerWidth <= 760 && $('info').classList.contains('open') && !document.body.classList.contains('ui-hidden')
-      ? 0.2
-      : 0;
-  if (Math.abs(want - _shift) < 1e-3) {
-    if (_shift === want) return;
-    _shift = want;
-  } else _shift += (want - _shift) * 0.18;
   const w = window.innerWidth,
-    h = window.innerHeight;
-  if (_shift) camera.setViewOffset(w, h, 0, _shift * h, w, h);
+    h = window.innerHeight,
+    want = compact() ? centerOffset(free, w, h) : [0, 0];
+  if (!camera.view?.enabled && !want[0] && !want[1]) return;
+  for (const i of [0, 1]) {
+    const rest = want[i] - _shift[i];
+    _shift[i] = Math.abs(rest) < 0.5 ? want[i] : _shift[i] + rest * 0.18;
+  }
+  if (_shift[0] || _shift[1]) camera.setViewOffset(w, h, _shift[0], _shift[1], w, h);
   else camera.clearViewOffset();
 }
-// Pinch to zoom the telescope on touch screens.
-const fingers = new Map();
-const spread = () => {
-  const [a, b] = [...fingers.values()];
-  return Math.hypot(a.x - b.x, a.y - b.y);
-};
-renderer.domElement.addEventListener('pointerdown', (e) => fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }));
-for (const t of ['pointerup', 'pointercancel', 'pointerleave'])
-  renderer.domElement.addEventListener(t, (e) => fingers.delete(e.pointerId));
-renderer.domElement.addEventListener('pointermove', (e) => {
-  if (!fingers.has(e.pointerId)) return;
-  const before = app.scope && fingers.size === 2 ? spread() : 0,
-    was = fingers.get(e.pointerId);
-  fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (before > 10) zoomScope(before / Math.max(spread(), 10));
-  else if (inSky() && fingers.size === 1) {
-    // drag to look around
-    const k = app.scope.fov / window.innerHeight;
+// Turns the view after a drag, given in pixels.
+export function turnScope(x, y) {
+  const s = app.scope,
+    k = s.fov / window.innerHeight;
+  if (s.sky) {
     mySky.track = null;
-    mySky.az -= ((e.clientX - was.x) * k) / Math.max(0.2, Math.cos(mySky.alt * DEG));
-    mySky.alt += (e.clientY - was.y) * k;
+    mySky.az -= (x * k) / Math.max(0.2, Math.cos(mySky.alt * DEG));
+    mySky.alt += y * k;
+  } else {
+    // A telescope keeps following its target; a drag looks a little beside it, to the edge of the first view at most.
+    s.aside.x = clamp(s.aside.x + x * k, -s.wide / 2, s.wide / 2);
+    s.aside.y = clamp(s.aside.y + y * k, -s.wide / 2, s.wide / 2);
   }
-});
+}
 export function zoomScope(k) {
   if (app.scope) app.scope.fov = clamp(app.scope.fov * k, 0.004, app.scope.sky ? 100 : 60);
 }

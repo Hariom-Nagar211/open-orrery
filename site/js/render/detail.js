@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { DEG, TAU, clamp } from '../core/constants.js';
 import { app, state } from '../core/state.js';
 import { SHARPER_MAPS } from '../data/sharper-maps.js';
-import { MAX_ANISO, loadMap } from './maps.js';
+import { MAX_ANISO, SAVE_MEMORY, loadMap } from './maps.js';
 import { camera, renderer } from './renderer.js';
 
 const FIRST = 3; // the first zoom level finer than the maps the page comes with
@@ -19,7 +19,7 @@ const AT_ONCE = 8; // downloads at the same time
 const PER_FRAME = 3; // tiles handed to the graphics card in one frame
 const SETTLE_MS = 120; // a tile must stay wanted this long before it is requested
 const RETRY_MS = 20000;
-const COLUMNS = renderer.domElement.clientWidth * renderer.getPixelRatio() < 1000 ? 6 : 8;
+const COLUMNS = SAVE_MEMORY || renderer.domElement.clientWidth * renderer.getPixelRatio() < 1000 ? 6 : 8;
 const gridOf = (px) => (px === 256 ? COLUMNS : 5);
 
 // Neutral stand-ins: a shader needs something to read before any tile has arrived.
@@ -148,7 +148,7 @@ function aim(w, z, map, u, v, now) {
 // for the smudges that JPEG compression leaves along their edges, so the world's own map shows there.
 let bench = null;
 function cutGaps(image, px) {
-  bench ||= new OffscreenCanvas(px, px).getContext('2d', { willReadFrequently: true });
+  bench ||= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   bench.canvas.width = bench.canvas.height = px;
   bench.drawImage(image, 0, 0);
   image.close();

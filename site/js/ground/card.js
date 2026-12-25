@@ -1,6 +1,7 @@
 import { MAG_NAKED, VIS_SUN, lunarEclipse, moonPhase, nextAge, nightAt, skyAt, solarEclipse } from '../astro/ground.js';
 import { DAY_MS, J2000_MS } from '../core/constants.js';
 import { $ } from '../core/format.js';
+import { compact, touch } from '../core/layout.js';
 import { app, byId, state } from '../core/state.js';
 import { clockAt, dateAt, fromWall, wallClock, whereIn } from './local-time.js';
 import { findPlaces, loadPlaces, placeAt } from './places.js';
@@ -8,6 +9,7 @@ import { inSky, mySky, rememberSky } from './state.js';
 import { enterSky, faceSomething, lookAtBody, openSky } from './view.js';
 import { endEvent, toast } from '../ui/events.js';
 import { setDateInput, setSpeed, updateClock } from '../ui/panels.js';
+import { expandSheet, sheetMode, tuckSheet } from '../ui/sheet.js';
 import { updateSystem } from '../view/update.js';
 
 // ---------- The card ----------
@@ -78,7 +80,7 @@ function wireFinder() {
       { timeout: 12000, maximumAge: 600000 },
     );
   });
-  if (window.innerWidth > 760) q.focus();
+  if (!touch()) q.focus(); // a finger would bring up the keyboard over the scene
 }
 // The night the card describes: tonight, or the one still going on before sunrise.
 function currentNoon() {
@@ -194,7 +196,7 @@ export function goSee(id) {
     }
   }
   lookAtBody(id);
-  if (window.innerWidth <= 760) $('info').classList.remove('open');
+  tuckSheet();
 }
 // The next four eclipses from here, worked out a little at a time so the picture never stutters.
 let eclRun = 0;
@@ -252,7 +254,7 @@ function showEclipses() {
       jumpSky(e.max);
       lookAtBody(e.kind);
       app.scope.fov = 2.4;
-      if (window.innerWidth <= 760) $('info').classList.remove('open');
+      tuckSheet();
     }),
   );
 }
@@ -268,8 +270,12 @@ const LIGHTS = [
 export function wireSky() {
   $('btn-sky').addEventListener('click', openSky);
   $('sky-tonight').addEventListener('click', () => {
-    if ($('info').classList.contains('open')) $('info').classList.remove('open');
-    else skyCard();
+    const open = $('info').classList.contains('open');
+    if (open && (!compact() || sheetMode() === 'full')) $('info').classList.remove('open');
+    else {
+      if (!open) skyCard();
+      setTimeout(expandSheet, 0); // once the sheet knows its new content
+    }
   });
   const tick = (id, key) => {
     $(id).checked = mySky[key];

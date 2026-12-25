@@ -25,11 +25,25 @@ body {
     'Helvetica Neue',
     sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior: none;
+  touch-action: none; /* fingers move the scene, never the page; panels allow scrolling again */
 }
 #scene {
   position: fixed;
   inset: 0;
+}
+[hidden] {
+  display: none !important;
+}
+input {
+  -webkit-user-select: text;
+  user-select: text;
 }
 #scene canvas {
   display: block;
@@ -47,6 +61,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+  touch-action: pan-y;
 }
 
 /* ---------- Top-left: brand + clock ---------- */
@@ -725,7 +740,8 @@ body.scoped #scope {
   margin-top: 4px;
 }
 
-@media (min-width: 761px) {
+/* The same limits are in js/core/layout.js. */
+@media (min-width: 1181px) {
   body.in-sky #scope {
     left: 268px;
     transform: none;
@@ -827,7 +843,8 @@ body.in-sky #status {
   color: rgba(255, 217, 160, 0.75);
 }
 
-.mobile-only {
+.compact-only,
+#btn-bodies {
   display: none;
 }
 
@@ -880,108 +897,464 @@ body.ui-hidden #ui-show {
   color: var(--text);
 }
 
-/* ---------- Responsive ---------- */
-@media (max-width: 1180px) {
-  #timebar {
-    left: 14px;
-    right: 14px;
-    transform: none;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
-  #view {
-    bottom: 92px;
-  }
-  #help {
-    bottom: 92px;
-  }
-  #info {
-    max-height: calc(100vh - 380px);
-    min-height: 200px;
+/* ---------- Graphics memory lost ---------- */
+#lost {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.94);
+  text-align: center;
+  font-size: 15px;
+}
+#lost p {
+  max-width: 340px;
+  margin: 0 auto 20px;
+  color: #cdd5e3;
+}
+
+/* ---------- Fingers ---------- */
+@media not all and (pointer: coarse) {
+  .for-touch {
+    display: none !important;
   }
 }
-@media (max-width: 760px) {
-  .mobile-only {
+@media (pointer: coarse) {
+  .for-keys,
+  .body-btn .key {
+    display: none !important;
+  }
+  .label {
+    pointer-events: none; /* view/labels.js checks taps on them, so a drag may start on one */
+  }
+  .icon-btn,
+  .icon-btn.small {
+    width: 44px;
+    height: 44px;
+  }
+  /* After a tap, hover styles would stay on until the next one. */
+  .icon-btn:not(.on):hover,
+  .text-btn:not(.on):hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+  .body-btn:not(.active):hover {
+    background: none;
+  }
+  .icon-btn svg {
+    width: 21px;
+    height: 21px;
+  }
+  .icon-btn.small svg {
+    width: 16px;
+    height: 16px;
+  }
+  .text-btn,
+  #btn-sky,
+  #scope .text-btn,
+  .find input,
+  input[type='date'] {
+    height: 44px;
+  }
+  /* Safari zooms the page into any field with smaller text. */
+  .find input,
+  input[type='date'] {
+    font-size: 16px;
+  }
+  .body-btn,
+  .body-btn.moon,
+  .tabs button,
+  .seg button,
+  .toggle {
+    min-height: 44px;
+  }
+  .source a {
+    display: inline-block;
+    padding: 12px 0;
+  }
+  input[type='range'] {
+    height: 44px; /* room for a finger; the line itself stays thin */
+    margin: -13px 0;
+    background: linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.2)) center / 100% 4px no-repeat;
+    touch-action: none;
+  }
+  input[type='range']::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@media (pointer: coarse) and (min-width: 1181px) {
+  #bodies {
+    top: 188px; /* the button above it is taller here */
+  }
+}
+
+/* ---------- Phones, tablets and small windows ----------
+   js/ui/sheet.js measures the bars and sets --below-topbar, --beside-topbar, --above-timebar, --free-top and
+   --free-bottom, so a bar may grow without anything else having to know. */
+@media (max-width: 1180px) {
+  :root {
+    --left: max(8px, env(safe-area-inset-left));
+    --right: max(8px, env(safe-area-inset-right));
+    --top: max(8px, env(safe-area-inset-top));
+    --bottom: max(8px, calc(env(safe-area-inset-bottom) - 10px)); /* the home bar needs only part of its inset */
+    --middle: calc(50% - 310px); /* on a tablet held upright the lower panels are 620 px wide */
+  }
+  .compact-only,
+  #btn-bodies {
     display: grid;
   }
+  /* Blurring a moving picture behind every panel costs phones a lot of time. */
+  .panel {
+    background: rgba(12, 16, 28, 0.93);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
   #topbar {
-    right: 14px;
+    top: var(--top);
+    left: var(--left);
     min-width: 0;
-    padding: 10px 12px;
+    padding: 8px 8px 8px 14px;
     display: flex;
-    justify-content: space-between;
     align-items: center;
     gap: 8px;
   }
+  #topbar > div {
+    margin-right: 10px;
+  }
   #date {
     font-size: 15px;
-    margin-top: 0;
+    margin-top: 4px;
+    white-space: nowrap;
   }
   #status,
-  #help {
+  body.in-sky #btn-bodies {
     display: none;
   }
-  #bodies {
-    top: 106px;
-    display: none;
-    width: 200px;
-    max-height: 50vh;
-    z-index: 3;
-  }
-  #bodies.show {
-    display: block;
-  }
-  #info {
-    top: auto;
-    bottom: 150px;
-    left: 10px;
-    right: 10px;
-    width: auto;
-    max-height: 46vh;
-    transform: translateY(24px);
-  }
-  #info.open {
-    transform: none;
-  }
-  #view {
-    top: 106px;
-    bottom: auto;
-    right: 14px;
-    width: 210px;
-  }
-  .speed {
-    min-width: 140px;
-  }
-  #scope {
-    top: 106px;
-    max-width: calc(100vw - 24px);
+  .toggle {
     gap: 8px;
-    padding: 6px 6px 6px 12px;
-    font-size: 12px;
+  }
+  #btn-sky {
+    width: auto;
+    margin: 0;
+    padding: 0 12px;
+  }
+
+  #scope {
+    top: var(--top);
+    left: var(--beside-topbar);
+    max-width: calc(100vw - var(--beside-topbar) - var(--right));
+    transform: none;
+    gap: 8px;
+    padding: 7px 7px 7px 14px;
   }
   #scope-text {
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  #bodies {
+    top: var(--below-topbar);
+    left: var(--left);
+    width: 232px;
+    max-height: calc(100% - var(--below-topbar) - var(--above-timebar));
+    display: none;
+    z-index: 3;
+    overscroll-behavior: contain;
+  }
+  #bodies.show {
+    display: block;
+  }
+
+  #timebar {
+    left: max(var(--left), var(--middle));
+    right: max(var(--right), var(--middle));
+    bottom: var(--bottom);
+    transform: none;
+    gap: 6px;
+    padding: 7px;
+  }
+  #timebar .divider {
+    display: none;
+  }
+  .speed {
+    flex: 1;
+    min-width: 0;
+    padding: 0 8px;
+  }
+  .speed-label {
+    white-space: nowrap;
+  }
+  body.backwards #speed-val::before {
+    content: '\2212'; /* the button that says so may be tucked away */
+  }
+
+  #info {
+    top: auto;
+    left: max(var(--left), var(--middle));
+    right: max(var(--right), var(--middle));
+    bottom: var(--above-timebar);
+    width: auto;
+    height: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #0d111d;
+    transform: translateY(24px);
+    z-index: 2;
+    transition:
+      opacity 0.25s ease,
+      transform 0.25s ease,
+      height 0.28s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  #info.dragging {
+    transition: none;
+  }
+  #info.typing {
+    bottom: calc(var(--keyboard) + 8px);
+    z-index: 5;
+  }
+  #info-grab {
+    flex: none;
+    height: 22px;
+    margin-bottom: -4px;
+    border: 0;
+    background: none;
+    place-items: center;
+    cursor: grab;
+    touch-action: none;
+  }
+  #info-grab::before {
+    content: '';
+    width: 38px;
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.3);
+  }
+  #info-grab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -3px;
+  }
+  #info .close {
+    top: 8px;
+    right: 8px;
+    z-index: 2;
+  }
+  #info-content {
+    flex: 1;
+    min-height: 0;
+    padding: 0 16px 18px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  #info-content > * {
+    flex: none;
+  }
+  .info-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    min-height: 44px;
+    margin: 0 -16px;
+    padding: 2px 60px 6px 16px;
+    background: #0d111d;
+    touch-action: none;
+    cursor: grab;
+  }
+  .info-desc {
+    margin: 6px 0 10px;
+  }
+  /* The live numbers come first, so that a peek can show them. */
+  .info-head {
+    order: -2;
+  }
+  .live.lead {
+    order: -1;
+    margin: 4px 0 6px;
+    padding: 4px 10px;
+    transition:
+      background 0.2s,
+      border-color 0.2s;
+  }
+  .lead-title {
+    display: none;
+  }
+  #info.peek,
+  #info.peek #info-content {
+    touch-action: none;
+    overflow: hidden;
+  }
+  #info.peek .live.lead {
+    background: none;
+    border-color: transparent;
+    padding-inline: 0;
+  }
+  #info.peek:not(.dragging) #info-content {
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 12px), transparent calc(100% - 9px));
+    mask-image: linear-gradient(#000 calc(100% - 12px), transparent calc(100% - 9px));
+  }
+  .info-actions {
+    flex-wrap: wrap;
+  }
+
+  #view {
+    display: none;
+    left: max(var(--left), var(--middle));
+    right: max(var(--right), var(--middle));
+    bottom: var(--above-timebar);
+    width: auto;
+    max-height: calc(100% - var(--above-timebar) - var(--top));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    z-index: 4;
+  }
+  #view.show {
+    display: block;
+  }
+  #view,
+  #bodies {
+    background: #0c101c;
+  }
+  #view h3 {
+    display: none;
+  }
+  #view.collapsed .view-body,
+  .view-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 20px;
+  }
+  .seg,
+  .lights,
+  #time-more,
+  #help {
+    grid-column: span 2;
+  }
+  #time-more {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  #time-more input {
+    flex: 1;
+    min-width: 0;
+  }
+  #help {
+    position: static;
+    max-width: none;
+    padding: 10px 2px 2px;
+    margin-top: 6px;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    font-size: 12.5px;
+  }
+
+  #toast {
+    bottom: calc(var(--free-bottom) + 10px);
+    width: max-content;
+  }
+  #ui-hint {
+    bottom: calc(var(--bottom) + 58px);
+    width: max-content;
+    max-width: 92vw;
+  }
+  #ui-show {
+    right: var(--right);
+    bottom: var(--bottom);
+    opacity: 0.6;
+  }
+}
+
+/* Wider than tall: the sheet has the right side to itself. */
+@media (max-width: 1180px) and (min-width: 600px) and (min-aspect-ratio: 1/1) {
+  :root {
+    --side: clamp(316px, 34vw, 340px);
+  }
+  #timebar {
+    left: var(--left);
+    right: calc(var(--right) + var(--side) + 8px);
+  }
+  #info,
+  #view {
+    left: auto;
+    right: var(--right);
+    bottom: var(--bottom);
+    width: var(--side);
+  }
+  #view {
+    max-height: calc(100% - var(--bottom) - var(--top));
+  }
+}
+
+/* Phones, upright or on their side. */
+@media (max-width: 760px), (max-width: 1180px) and (max-height: 500px) {
+  body {
+    font-size: 14px;
+  }
+  .brand {
+    display: none;
+  }
+  #date {
+    margin-top: 0;
+  }
+  #topbar > div {
+    margin-right: auto;
+  }
   body.in-sky #scope-fov {
     display: none;
   }
-  #btn-sky {
-    width: auto;
-    margin: 0;
-    padding: 0 10px;
-    flex: none;
+  .live-row {
+    font-size: 13px;
   }
-  #time {
-    font-size: 11px;
+}
+@media (min-width: 600px) and (max-width: 1180px) and (max-height: 500px) {
+  .live-row {
+    font-size: 12px;
+    gap: 6px;
   }
-  body.scoped #view {
-    top: 160px;
+  .live.lead {
+    padding-inline: 6px;
   }
-  #toast {
-    bottom: 150px;
+  #topbar > div {
+    margin-right: 10px;
   }
-  input[type='date'] {
+}
+@media (max-width: 760px) {
+  #topbar {
+    right: var(--right);
+  }
+  #scope {
+    top: var(--below-topbar);
+    left: var(--left);
+    right: var(--right);
+    max-width: none;
+  }
+  #scope-text {
+    flex: 1;
+    font-size: 13px;
+  }
+  #bodies {
+    left: auto;
+    right: var(--right);
+    width: min(290px, 80vw);
+  }
+}
+@media (max-width: 384px) {
+  .long {
     display: none;
   }
 }

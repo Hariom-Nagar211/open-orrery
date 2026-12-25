@@ -4,11 +4,13 @@
 import * as THREE from 'three';
 import { AU_TRUE, easeInOut, geo } from '../core/constants.js';
 import { app, state } from '../core/state.js';
+import { fingers } from './gestures.js';
 import { updateSkyView } from '../ground/view.js';
 import { closest } from '../render/detail.js';
 import { camera, controls } from '../render/renderer.js';
 import { endEvent, toast } from '../ui/events.js';
 import { selectBody, setSpeed } from '../ui/panels.js';
+import { fitScreen } from '../ui/sheet.js';
 import { focusCraft, rideTurn } from './ride.js';
 import { updateScope } from './telescope.js';
 import { _q, _v, _v2, displayRadius, planetDistScale } from './update.js';
@@ -40,7 +42,7 @@ export function focusOn(b, { fly = true } = {}) {
       .add(new THREE.Vector3(0, 0.3, 0))
       .normalize();
   }
-  startFlight(b, dir, R * b.viewFactor);
+  startFlight(b, dir, R * b.viewFactor * fitScreen(b.ringDef ? 0.95 : 0.75));
 }
 export function startFlight(body, dirEnd, distEnd) {
   const off = camera.position.clone().sub(controls.target);
@@ -57,12 +59,12 @@ export function startFlight(body, dirEnd, distEnd) {
   };
   controls.enabled = false;
 }
+const far = () => geo(220, AU_TRUE * 3.4, state.scaleT) * fitScreen(0.6);
 export function overview() {
   endEvent();
   app.focus = null;
   controls.enablePan = true;
-  const far = geo(220, AU_TRUE * 3.4, state.scaleT);
-  startFlight(null, new THREE.Vector3(-0.15, 0.48, 0.86), far);
+  startFlight(null, new THREE.Vector3(-0.15, 0.48, 0.86), far());
 }
 // Close to a turning world the camera turns with the ground, so you can look around a place in peace.
 // Fast time would then flicker through days and nights, so it slows down until you leave again.
@@ -111,7 +113,7 @@ export function updateCamera(now) {
       e = easeInOut(t);
     const tgtEnd = a.body ? a.body.pos : _v2.set(0, 0, 0);
     const tgt = _v.copy(a.fromTarget).lerp(tgtEnd, e);
-    const distEnd = a.body ? displayRadius(a.body) * a.distFactor : geo(220, AU_TRUE * 3.4, state.scaleT);
+    const distEnd = a.body ? displayRadius(a.body) * a.distFactor : far();
     _q.setFromUnitVectors(a.fromDir, a.dirEnd);
     const qi = new THREE.Quaternion().slerp(_q, e);
     const dir = a.fromDir.clone().applyQuaternion(qi);
@@ -143,7 +145,8 @@ export function updateCamera(now) {
     const R = displayRadius(app.focus),
       height = Math.max(0.005, camera.position.distanceTo(controls.target) / R - 1);
     controls.minDistance = R * (1 + closest(app.focus));
-    controls.rotateSpeed = Math.min(0.6, 0.3 * height);
+    // Under a finger the ground should stay where it was touched, which takes a little less than half the speed.
+    controls.rotateSpeed = Math.min(0.6, (fingers.used ? 0.14 : 0.3) * height);
     controls.zoomSpeed = (1.1 * height) / (1 + height);
   } else {
     controls.minDistance = 1e-4;

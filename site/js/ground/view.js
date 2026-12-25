@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MAG_NAKED, hidden, planetMagnitude, refraction, siteFrame, skyAt } from '../astro/ground.js';
 import { DAY_MS, DEG, J2000_MS, KM_TRUE, clamp, eclToThree, smooth } from '../core/constants.js';
 import { $ } from '../core/format.js';
+import { phone } from '../core/layout.js';
 import { app, bodies, byId, state } from '../core/state.js';
 import { EVENTS } from '../data/events.js';
 import { skyCard, skyWelcome } from './card.js';
@@ -79,7 +80,7 @@ export async function enterSky({ days = null, look = null } = {}) {
     else if (days !== null) faceSomething();
     skyCard();
     layoutInfo();
-    if (window.innerWidth <= 760) $('info').classList.remove('open'); // the view first on phones; "Tonight" opens the card
+    if (phone()) $('info').classList.remove('open'); // the view first on phones; "Tonight" opens the card
   });
 }
 export function quitSky() {
@@ -87,6 +88,7 @@ export function quitSky() {
   document.body.classList.remove('in-sky');
   $('btn-sky').classList.remove('on');
   ground.root.visible = false;
+  for (const t of ground.tags) t.o.visible = false; // names are drawn apart from the ground and need telling
   sky.userData.stars.visible = true;
   sky.userData.mw.material.color.setScalar(0.5);
   app.sun.pos.set(0, 0, 0);
@@ -360,9 +362,9 @@ export function skyLabel(b) {
       : 0.45;
   return true;
 }
-export function pickSky(x, y) {
+export function pickSky(x, y, reach = 22) {
   let best = null,
-    d = 22;
+    d = reach;
   for (const b of bodies) {
     if (!b.label.visible) continue;
     _v.copy(b.pos).project(camera);

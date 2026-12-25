@@ -17,6 +17,7 @@ import {
   updateClock,
   updateLive,
 } from './panels.js';
+import { choiceMade } from './sheet.js';
 import { focusOn, overview, refLength, setScaleMode } from '../view/camera.js';
 import { rideDirection } from '../view/ride.js';
 import { enterScope, leaveScope } from '../view/telescope.js';
@@ -142,7 +143,7 @@ export function buildEventLists() {
     b.innerHTML = `<span class="dot" style="background:${c.color};box-shadow:0 0 8px ${c.color}88"></span><span class="two">${c.name}<small>${c.type.split(' · ')[1]}</small></span>`;
     b.addEventListener('click', () => {
       focusOn(c);
-      if (window.innerWidth <= 760) $('bodies').classList.remove('show');
+      choiceMade();
     });
     c.navBtn = b;
     $('list-craft').appendChild(b);
@@ -161,7 +162,7 @@ export function buildEventLists() {
       b.innerHTML = `<span class="two">${e.title}<small>${e.when}</small></span>`;
       b.addEventListener('click', () => {
         playEvent(e);
-        if (window.innerWidth <= 760) $('bodies').classList.remove('show');
+        choiceMade();
       });
       e.btn = b;
       $('list-events').appendChild(b);
@@ -178,7 +179,7 @@ function showEventCard(e) {
     <div class="info-desc">${e.text}</div>
     ${live ? `<div class="section-title">${c.name} · live</div><div class="live">${live}</div>` : ''}
     <div class="info-actions"><button class="text-btn" id="ev-replay">Replay</button><button class="text-btn" id="ev-leave">Leave event</button></div>
-    ${e.scope ? '<div class="source" style="margin-top:12px">Scroll or pinch to zoom. Sizes and distances are real here, so this is how big things look in the sky.</div>' : ''}`;
+    ${e.scope ? '<div class="source" style="margin-top:12px"><span class="for-keys">Scroll</span><span class="for-touch">Pinch</span> to zoom. Sizes and distances are real here, so this is how big things look in the sky.</div>' : ''}`;
   $('info').classList.add('open');
   $('ev-replay').addEventListener('click', () => playEvent(e));
   $('ev-leave').addEventListener('click', () => {
@@ -205,7 +206,7 @@ export function craftCard(c) {
   $('info-content').innerHTML = `
     <div class="info-head"><div class="info-swatch" style="background:${swatchCSS(c)}"></div><div><div class="info-name">${c.name}</div><div class="info-type">${c.type}</div></div></div>
     <div class="info-desc">${c.desc}</div>
-    <div class="section-title">Live · simulation time</div><div class="live">${craftRows(c)}</div>
+    <div class="section-title lead-title">Live · simulation time</div><div class="live lead">${craftRows(c)}</div>
     <div class="section-title">Key facts</div><div class="stats">${c.stats.map(stat).join('')}</div>
     <div class="section-title">Moments to watch</div>
     <div class="info-actions wrap" id="craft-events"></div>
