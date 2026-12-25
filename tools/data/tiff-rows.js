@@ -9,6 +9,7 @@ export async function bytes(url, from, length) {
   for (let tries = 1; ; tries++) {
     try {
       const res = await fetch(url, { headers: { Range: `bytes=${from}-${from + length - 1}` } });
+      if (res.status === 429) await wait(1000 * (Number(res.headers.get('retry-after')) || 15 * tries)); // asked to slow down
       if (res.status !== 206) throw new Error(`${url}: ${res.status}`);
       const got = Buffer.from(await res.arrayBuffer());
       if (got.length !== length) throw new Error(`${url}: ${got.length} bytes instead of ${length}`);
@@ -28,7 +29,13 @@ export async function openTiff(address, folder) {
   const top = await bytes(url, 0, 16),
     big = top.readUInt16LE(2) === 43,
     num = (b, at, size) =>
-      size === 1 ? b[at] : size === 2 ? b.readUInt16LE(at) : size === 4 ? b.readUInt32LE(at) : Number(b.readBigUInt64LE(at));
+      size === 1
+        ? b[at]
+        : size === 2
+          ? b.readUInt16LE(at)
+          : size === 4
+            ? b.readUInt32LE(at)
+            : Number(b.readBigUInt64LE(at));
   const dir = big ? num(top, 8, 8) : num(top, 4, 4),
     list = await bytes(url, dir, 4096),
     entry = big ? 20 : 12,
@@ -47,7 +54,9 @@ export async function openTiff(address, folder) {
     const t = tag[id];
     if (!t) return null;
     const b = t.away === null ? list.subarray(t.at) : await bytes(url, t.away, t.size * t.count);
-    return Array.from({ length: t.count }, (_, k) => (t.type === 12 ? b.readDoubleLE(8 * k) : num(b, t.size * k, t.size)));
+    return Array.from({ length: t.count }, (_, k) =>
+      t.type === 12 ? b.readDoubleLE(8 * k) : num(b, t.size * k, t.size),
+    );
   };
   const one = async (id, usual) => (await values(id))?.[0] ?? usual;
   const width = await one(256),
@@ -56,7 +65,8 @@ export async function openTiff(address, folder) {
     perStrip = await one(278, height),
     strips = await values(273),
     size = (width * bits) / 8;
-  if ((await one(259, 1)) !== 1 || tag[324] || (await one(277, 1)) !== 1) throw new Error(`${address}: not a plain TIFF`);
+  if ((await one(259, 1)) !== 1 || tag[324] || (await one(277, 1)) !== 1)
+    throw new Error(`${address}: not a plain TIFF`);
   const where = (y) => strips[Math.floor(y / perStrip)] + (y % perStrip) * size;
   // Rows from, from + step, ... below `to`, one after the other.
   async function rows(from, to, step = 1) {
@@ -65,9 +75,15 @@ export async function openTiff(address, folder) {
     const count = Math.ceil((to - from) / step),
       out = Buffer.allocUnsafe(count * size),
       jobs = [];
-    for (let i = 0; i < count; ) {
+    for (let i = 0; i < count;) {
       let n = 1; // neighbors in the file are fetched together, up to 4 MB
-      while (step === 1 && i + n < count && (n + 1) * size <= 4194304 && where(from + i + n) === where(from + i) + n * size) n++;
+      while (
+        step === 1 &&
+        i + n < count &&
+        (n + 1) * size <= 4194304 &&
+        where(from + i + n) === where(from + i) + n * size
+      )
+        n++;
       jobs.push([i, n]);
       i += n;
     }
@@ -79,10 +95,19 @@ export async function openTiff(address, folder) {
         if (jobs.length % 500 === 0) console.log(`${basename(address)}: ${all - jobs.length} of ${all}`);
       }
     };
-    await Promise.all(Array.from({ length: step === 1 ? 6 : 24 }, work));
+    await Promise.all(Array.from({ length: 3 }, work));
     await writeFile(`${kept}.part`, out);
     await rename(`${kept}.part`, kept);
     return out;
   }
-  return { width, height, bits, size, rows, scale: await values(33550), corner: await values(33922) };
+  return {
+    width,
+    height,
+    bits,
+    size,
+    rows,
+    scale: await values(33550),
+    corner: await values(33922),
+    geo: await values(34736),
+  };
 }

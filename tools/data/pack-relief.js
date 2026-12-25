@@ -14,11 +14,11 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { blur } from './ground-blur.js';
+import { bytes } from './tiff-rows.js';
 
 const [folder, ...only] = process.argv.slice(2);
 const USGS = 'https://planetarymaps.usgs.gov/mosaic/';
 const STEEPEST = 1; // slope stored as full red or green: 45°
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // `west`: longitude of the left edge of the source. `width`: of the grid on which slopes are measured. `out`: of the map.
 const WORLDS = {
@@ -132,18 +132,6 @@ async function etopo({ width }) {
   return Float32Array.from({ length: (width * width) / 2 }, (_, i) => values[i * info.channels]);
 }
 
-async function bytes(url, from, length) {
-  for (let tries = 1; ; tries++) {
-    try {
-      const res = await fetch(url, { headers: { Range: `bytes=${from}-${from + length - 1}` } });
-      if (res.status !== 206) throw new Error(`${url}: ${res.status}`);
-      return Buffer.from(await res.arrayBuffer());
-    } catch (err) {
-      if (tries > 6) throw err;
-      await wait(1000 * tries);
-    }
-  }
-}
 // The USGS files are plain: little-endian, in strips of whole rows, not compressed. Of the many rows, one per row of the grid
 // is enough; along a row, all values are averaged.
 async function readTif(id, { tif, width, unit = 1 }) {

@@ -84,8 +84,7 @@ export function cover(stop, by, utc) {
   const F = standFrame(stop, utc),
     s = seenFrom(stop, 'sun', utc, F),
     b = seenFrom(stop, by, utc, F),
-    apart =
-      2 * Math.asin(Math.min(1, Math.hypot(...s.v.map((x, i) => x / s.r - b.v[i] / b.r)) / 2)),
+    apart = 2 * Math.asin(Math.min(1, Math.hypot(...s.v.map((x, i) => x / s.r - b.v[i] / b.r)) / 2)),
     rs = Math.asin(R_SUN_KM / s.r),
     rb = Math.asin(WORLD_KM[by] / b.r);
   return { share: b.r < s.r ? hidden(rs, rb, apart) : 0, apart: apart / DEG, reach: (rs + rb) / DEG, alt: s.alt };
