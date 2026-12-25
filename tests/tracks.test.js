@@ -93,7 +93,7 @@ test('the Apollo 17 log leads to the stops measured from orbit', () => {
   }
 });
 
-test('Curiosity and Opportunity were where the news said', () => {
+test('the rovers were where the news said', () => {
   const at = (name, date) => {
     const [t] = rover(name).parts,
       day = (Date.parse(date) - Date.parse(TRACKS[name].landed + 'Z')) / 864e5;
@@ -106,4 +106,8 @@ test('Curiosity and Opportunity were where the news said', () => {
   const { km: log } = data.tracks.Curiosity[0];
   assert.ok(Math.abs(drivenBy(log, at('Curiosity', '2015-04-16').day) - 10) < 0.3);
   assert.equal(drivenBy(log, -1), 0);
+  // Perseverance passed Opportunity's 45.16 km on 11 October 2026 (NASA).
+  const later = data.tracks.Perseverance[0].km;
+  assert.ok(drivenBy(later, at('Perseverance', '2026-10-10').day) < 45.16);
+  assert.ok(drivenBy(later, at('Perseverance', '2026-10-13').day) > 45.16);
 });

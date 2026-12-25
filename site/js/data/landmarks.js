@@ -32,7 +32,7 @@ export const LANDMARKS = {
       'The highest mountains on Venus, about 11 km above the average ground. Their upper slopes shine in radar, perhaps from a frost of metal compounds. They are among the few features on Venus not named after a woman.',
     'Maat Mons':
       'The highest volcano on Venus, about 8 km tall. Magellan radar pictures taken eight months apart in 1991 show a vent on its side that changed shape, a sign of a volcano at work.',
-    'Aphrodite Terra': 'The largest highland on Venus, about as big as Africa, stretched along the equator.',
+    'Aphrodite Terra': 'The largest highland on Venus, stretched along the equator.',
     'Ishtar Terra': 'A highland in the north, about as big as Australia, that carries the highest mountains of Venus.',
     Mead: 'The largest impact crater on Venus, 270 km across. The thick air burns up small meteoroids, so small craters are missing.',
     'Alpha Regio': 'A patch of wrinkled highland. In 1964 it was the first feature on Venus found by radar from Earth.',
@@ -125,7 +125,7 @@ export const LANDMARKS = {
       'A system of canyons about 4,000 km long and up to 7 km deep. On Earth it would reach across the United States.',
     Gale: 'Curiosity has explored this crater since 2012. It found that a lake once lay here, with the ingredients that life needs.',
     Jezero:
-      'A crater that held a lake more than 3.5 billion years ago. A river delta still shows at its western edge, where Perseverance landed.',
+      'A crater that held a lake more than 3.5 billion years ago. A river delta still shows at its western edge. Perseverance landed close by and drove up it.',
     'Hellas Planitia':
       'A giant impact basin about 2,300 km across. Its floor is the lowest ground on Mars, about 7 km below the average level.',
     'Ascraeus Mons': 'The second-highest volcano on Mars, about 18 km high.',

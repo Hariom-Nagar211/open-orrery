@@ -353,7 +353,7 @@ export const LANDINGS = {
       77.45089,
       '2021-02-18',
       NASA,
-      'Explores an ancient river delta and collects samples for a later trip to Earth. Its helicopter Ingenuity made the first powered flight on another planet and flew 72 times.',
+      'Explores an ancient river delta and collects samples for a later trip to Earth. Its helicopter Ingenuity made the first powered flight on another planet and flew 72 times. In October 2026 the rover broke Opportunity’s driving record.',
     ),
     site(
       'curiosity',
@@ -380,7 +380,7 @@ export const LANDINGS = {
       354.4734,
       '2004-01-25',
       NASA,
-      'Planned to last 90 days, it drove for 14 years and 45 km, farther than any other vehicle on another world. It found clear signs of ancient water.',
+      'Planned to last 90 days, it drove for 14 years and 45 km, a record on another world until Perseverance passed it in October 2026. It found clear signs of ancient water.',
     ),
     site(
       'spirit',
@@ -389,7 +389,7 @@ export const LANDINGS = {
       175.4729,
       '2004-01-04',
       NASA,
-      'The twin of Opportunity explored Gusev crater for six years and found minerals left by ancient hot springs.',
+      'The twin of Opportunity explored Gusev crater for six years and found minerals left by ancient hot springs or steam vents.',
     ),
     site(
       'folkner',
