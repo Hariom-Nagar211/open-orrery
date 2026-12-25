@@ -12,6 +12,7 @@ import { openSky } from '../ground/view.js';
 import { bloom, camera, composer, controls, labelRenderer, renderer } from '../render/renderer.js';
 import { crafts } from '../scene/spacecraft.js';
 import { craftCard, endEvent, showTab, updateCraftLive } from './events.js';
+import { listPlaces } from './places.js';
 import { choiceMade, closeDrawers, layoutSheet, openDrawer, wireSheet } from './sheet.js';
 import { focusOn, overview, setScaleMode } from '../view/camera.js';
 import { zoomScope } from '../view/telescope.js';
@@ -71,6 +72,7 @@ export function selectBody(b) {
       <div><div class="info-name">${b.name}</div><div class="info-type">${b.type}</div></div>
     </div>
     <div class="info-desc">${i.desc}</div>
+    <div id="info-places"></div>
     <div class="section-title lead-title">Live · simulation time</div>
     <div class="live lead">${liveRows}</div>
     <div class="section-title">Key facts</div>
@@ -100,6 +102,7 @@ export function selectBody(b) {
   $('info-release').addEventListener('click', releaseCamera);
   if (b.parentBody) $('info-parent').addEventListener('click', () => focusOn(b.parentBody));
   updateLive(true);
+  listPlaces(b);
 }
 export function releaseCamera() {
   endEvent();
@@ -227,6 +230,7 @@ export function wireUI() {
     });
   tg('tg-orbits', 'orbits');
   tg('tg-labels', 'labels');
+  tg('tg-places', 'places');
   tg('tg-axes', 'axes');
   tg('tg-belt', 'belt');
   tg('tg-kuiper', 'kuiper');
@@ -264,6 +268,9 @@ export function wireUI() {
     else if (k === 'l' || k === 'L') {
       state.show.labels = !state.show.labels;
       sync('tg-labels', 'labels');
+    } else if (k === 'n' || k === 'N') {
+      state.show.places = !state.show.places;
+      sync('tg-places', 'places');
     } else if (k === 'o' || k === 'O') {
       state.show.orbits = !state.show.orbits;
       sync('tg-orbits', 'orbits');

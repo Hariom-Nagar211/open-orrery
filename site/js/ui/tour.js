@@ -88,6 +88,7 @@ export function endTour({ restore = true, then } = {}) {
 function switches(show = {}) {
   for (const key of ['orbits', 'labels', 'axes', 'belt', 'kuiper', 'sky', 'clouds', 'craft'])
     state.show[key] = show[key] ?? key !== 'axes';
+  state.show.places = false; // the caption already names what matters
 }
 function show(at) {
   const s = STOPS[at],

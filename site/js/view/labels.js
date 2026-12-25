@@ -11,7 +11,9 @@ import { lookAtBody, pickSky, skyLabel } from '../ground/view.js';
 import { camera, renderer } from '../render/renderer.js';
 import { crafts, updateCraftLook } from '../scene/spacecraft.js';
 import { sky } from '../scene/stars.js';
+import { afterVisit, visit } from '../ui/places.js';
 import { focusOn } from './camera.js';
+import { placeUnder, updatePlaces } from './places.js';
 import { _v, _v2 } from './update.js';
 
 const raycaster = new THREE.Raycaster();
@@ -83,6 +85,8 @@ export function updateVisibility() {
     app.belts.kuiper.visible = state.show.kuiper && !app.scope;
   }
   if (sky) sky.userData.mw.visible = state.show.sky;
+  afterVisit();
+  updatePlaces();
 }
 
 // `reach`: how far beside a small body a touch may land, in pixels. 0 for the mouse, which has its own limits.
@@ -129,11 +133,16 @@ const labelAt = (x, y) =>
 export function tapAt(x, y, finger) {
   const label = (finger || touch()) && labelAt(x, y);
   if (label) return label.click();
+  const place = placeUnder(x, y);
+  if (place) return visit(place);
   const b = pick(x, y, finger ? 30 : 0);
-  if (b) inSky() ? lookAtBody(b.id) : focusOn(b);
+  // Close to a world, a click on bare ground shows its card but does not carry you away from there.
+  const near = b && b === app.focus && camera.position.distanceTo(b.pos) < b.R * 2.2;
+  if (b) inSky() ? lookAtBody(b.id) : focusOn(b, { fly: !near });
 }
 let hoverTick = 0;
 renderer.domElement.addEventListener('pointermove', (e) => {
   if (e.pointerType === 'touch' || ++hoverTick % 3) return;
-  renderer.domElement.style.cursor = pick(e.clientX, e.clientY) ? 'pointer' : 'grab';
+  renderer.domElement.style.cursor =
+    placeUnder(e.clientX, e.clientY) || pick(e.clientX, e.clientY) ? 'pointer' : 'grab';
 });

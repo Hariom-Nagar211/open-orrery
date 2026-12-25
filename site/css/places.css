@@ -1,0 +1,144 @@
+/* ---------- Names on the ground ---------- */
+#places {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.place {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  line-height: 1.25;
+  will-change: transform, opacity;
+  text-shadow:
+    0 0 2px rgba(0, 0, 0, 0.9),
+    0 0 5px rgba(0, 0, 0, 0.8),
+    0 1px 9px rgba(0, 0, 0, 0.7);
+}
+.place.sea,
+.place.region {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+}
+.place.sea {
+  letter-spacing: 0.13em;
+  color: #cfe3ff;
+}
+.place.region {
+  letter-spacing: 0.18em;
+  color: #fff1da;
+}
+.place.relief {
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: #f6e7cd;
+}
+.place.crater {
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #edf1f7;
+}
+.place.site {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #ffd28a;
+}
+/* A small diamond with a dark rim; an open one where the spacecraft crashed. */
+.place.site::before,
+.spot.site::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 1.5px;
+  transform: rotate(45deg);
+  background: #ffb547;
+  border: 1.5px solid #ffb547;
+  outline: 1.5px solid rgba(0, 0, 0, 0.75);
+  box-sizing: border-box;
+}
+.place.impact::before,
+.spot.impact::before {
+  background: rgba(0, 0, 0, 0.6);
+}
+.place.hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.place.chosen {
+  color: #fff;
+}
+
+/* ---------- Places in the info panel ---------- */
+.spots {
+  margin: 0 -8px;
+}
+.spots .body-btn {
+  padding: 5px 8px;
+}
+.spot {
+  width: 10px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.spot.crater::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #b9c4d6;
+  box-sizing: border-box;
+}
+.spot.sea::before,
+.spot.region::before,
+.spot.relief::before {
+  content: '';
+  width: 9px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8fb3e6;
+}
+.spot.region::before {
+  background: #d9c39a;
+}
+.spot.relief::before {
+  width: 0;
+  height: 0;
+  border-radius: 0;
+  background: none;
+  border: 5px solid transparent;
+  border-top-width: 0;
+  border-bottom: 8px solid #d9c39a;
+}
+.spots-more {
+  width: 100%;
+  margin-top: 6px;
+}
+.place-note {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 190, 110, 0.1);
+  border: 1px solid rgba(255, 190, 110, 0.2);
+  color: #f3dcb6;
+  font-size: 12px;
+}
+.place-note button {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+#place-name:focus {
+  outline: none; /* only moves the keyboard's place to the new card */
+}

@@ -26,6 +26,7 @@ const SWITCHES = {
   daylight: 'daylight',
   lines: 'lines',
   names: 'names',
+  places: 'places',
 };
 const LONGEST = 1000;
 

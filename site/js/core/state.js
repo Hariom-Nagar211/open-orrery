@@ -28,6 +28,7 @@ export const state = {
   show: {
     orbits: true,
     labels: true,
+    places: true,
     axes: false,
     belt: true,
     kuiper: true,

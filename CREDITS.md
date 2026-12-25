@@ -39,6 +39,9 @@ Up close, the page loads map tiles directly from [NASA Solar System Treks](https
 | `stars.b64` | [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD license below, compiled from XHIP: Anderson and Francis 2012, VizieR V/137D |
 | `figures.json` | Constellation figures and star names from [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD license below |
 | `places.json` | [GeoNames](https://www.geonames.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reduced to towns above 15,000 people and repacked |
+| `surface-names.json` | Names, positions and sizes from the [Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov) of the International Astronomical Union (IAU) and the USGS Astrogeology Science Center, public domain. Earth's landmarks from [Natural Earth](https://www.naturalearthdata.com), public domain. Reduced and repacked |
+
+The landing sites in `site/js/data/landings.js` name the paper or table behind every position, most of them from the [NASA Space Science Data Coordinated Archive](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html), NASA/JPL-Caltech and journal articles.
 
 Test data in `tests/reference/` comes from JPL Horizons and the [US Naval Observatory](https://aa.usno.navy.mil/).
 
