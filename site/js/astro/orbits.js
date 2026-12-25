@@ -6,12 +6,14 @@ import {
   TAU,
   base64Bytes,
   clamp,
+  eqToEcl,
   smooth,
 } from '../core/constants.js';
 import { loadJSON } from '../core/files.js';
 import { MOON_DEFS, PLANET_DEFS } from '../data/bodies.js';
 
 const EPHEM = await loadJSON('ephemeris.json');
+export const { tables } = EPHEM;
 for (const k in EPHEM.tables) {
   const t = EPHEM.tables[k];
   t.v = new Int16Array(base64Bytes(t.data).buffer);
@@ -191,31 +193,36 @@ for (const id in EPHEM.moons) {
   f.Y = [-zz * f.X[1], zz * f.X[0], zx * f.X[1] - zy * f.X[0]];
   f.P = TAU / f.L[1];
 }
-export function moonVector(id, d) {
-  if (id === 'moon') return moonGeocentric(d);
+// Where a moon stands on its orbit at time d, and the frame its orbit is measured in.
+function moonOrbit(id, d) {
   const f = EPHEM.moons[id],
-    t = d - f.t0;
-  const O = f.node[0] + f.node[1] * t,
+    t = d - f.t0,
     w = f.peri[0] + f.peri[1] * t;
   let L = f.L[0] + f.L[1] * t + f.L[2] * t * t;
   for (const [A, n, ph] of f.terms) L += A * Math.sin(n * t + ph);
-  const E = solveKepler(L - w, f.e);
-  const xv = f.a * (Math.cos(E) - f.e),
-    yv = f.a * Math.sqrt(1 - f.e * f.e) * Math.sin(E);
-  const r = Math.hypot(xv, yv),
-    u = Math.atan2(yv, xv) + w - O;
-  const c = r * Math.cos(u),
-    s = r * Math.sin(u),
-    ci = Math.cos(f.i),
+  return { f, L, w, O: f.node[0] + f.node[1] * t };
+}
+// From orbital plane (toward the node, 90° ahead, upward) to ecliptic J2000.
+function orbitFrame({ f, O }, a, b, h) {
+  const ci = Math.cos(f.i),
+    si = Math.sin(f.i),
     cO = Math.cos(O),
-    sO = Math.sin(O);
-  const x = c * cO - s * ci * sO,
-    y = c * sO + s * ci * cO,
-    z = s * Math.sin(f.i),
-    X = f.X,
-    Y = f.Y,
-    Z = f.pole;
-  return [x * X[0] + y * Y[0] + z * Z[0], x * X[1] + y * Y[1] + z * Z[1], x * X[2] + y * Y[2] + z * Z[2]];
+    sO = Math.sin(O),
+    x = a * cO - (b * ci - h * si) * sO,
+    y = a * sO + (b * ci - h * si) * cO,
+    z = b * si + h * ci;
+  return [0, 1, 2].map((k) => x * f.X[k] + y * f.Y[k] + z * f.pole[k]);
+}
+export function moonVector(id, d) {
+  if (id === 'moon') return moonGeocentric(d);
+  const o = moonOrbit(id, d),
+    { a, e } = o.f,
+    E = solveKepler(o.L - o.w, e);
+  const xv = a * (Math.cos(E) - e),
+    yv = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  const r = Math.hypot(xv, yv),
+    u = Math.atan2(yv, xv) + o.w - o.O;
+  return orbitFrame(o, r * Math.cos(u), r * Math.sin(u), 0);
 }
 export const moonPeriod = (id) => (id === 'moon' ? 27.321661 : EPHEM.moons[id].P);
 
@@ -257,6 +264,53 @@ export function poleAt(p, d) {
     p.ra + (p.raT || 0) * T + (p.nut ? p.nut[2] * Math.sin(N) : 0),
     p.dec + (p.decT || 0) * T + (p.nut ? p.nut[3] * Math.cos(N) : 0),
   ];
+}
+
+// IAU rotation angle of the Sun or a planet at time d, in radians.
+export function spinAngle(pole, d) {
+  const N = pole.nut ? (pole.nut[0] + (pole.nut[1] * d) / 36525) * DEG : 0,
+    W = pole.W0 + pole.Wd * d + (pole.nut ? pole.nut[4] * Math.sin(N) : 0);
+  return (((W % 360) + 360) % 360) * DEG;
+}
+// The longitude on each moon, in degrees east, that its planet hangs over on average. Close to 0, but not quite:
+// map makers tie the grid to a crater. From the IAU rotation models (Archinal et al. 2018), in the years when
+// the photographs behind the maps were taken.
+const FACES = {
+  phobos: 0,
+  deimos: 0,
+  io: -0.5,
+  europa: -1.5,
+  ganymede: -2.4,
+  callisto: 0.9,
+  mimas: 3.2,
+  enceladus: -4.1,
+  tethys: -0.4,
+  dione: -0.8,
+  rhea: -2.8,
+  titan: 2.1,
+  iapetus: -3.4,
+  miranda: 0.6,
+  ariel: 0.6,
+  umbriel: 0.6,
+  titania: 0.6,
+  oberon: 0.6,
+  triton: 2.7,
+  charon: 1.5,
+};
+// How a moon other than ours stands: its north pole, and the direction of longitude 0 on its equator (ecliptic J2000).
+// They turn evenly, once per orbit, upright on their orbits. On an uneven orbit the planet then swings a little
+// from side to side in the moon's sky, 3° each way on Titan.
+export function moonAxes(id, d) {
+  const o = moonOrbit(id, d),
+    { pole } = PLANET_DEFS.find((p) => p.id === MOON_DEFS.find((m) => m.id === id).parent),
+    [ra, dec] = poleAt(pole, d).map((x) => x * DEG),
+    P = eqToEcl([Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)]);
+  let N = orbitFrame(o, 0, 0, 1);
+  // North is the end that points the way of the planet's own north, also for Triton, which goes around backwards.
+  const s = N[0] * P[0] + N[1] * P[1] + N[2] * P[2] < 0 ? -1 : 1,
+    u = o.L - o.O + Math.PI - s * FACES[id] * DEG;
+  N = N.map((x) => s * x);
+  return { N, X: orbitFrame(o, Math.cos(u), Math.sin(u), 0) };
 }
 
 // ---------- Spacecraft ----------
