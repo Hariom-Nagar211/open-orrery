@@ -3,7 +3,7 @@
    ===================================================================== */
 import { decodeLink, encodeLink } from '../core/link-format.js';
 import { $ } from '../core/format.js';
-import { townAt } from '../ground/guess.js';
+import { rounded, townAt } from '../ground/guess.js';
 import { placeAt } from '../ground/places.js';
 import { inSky, mySky } from '../ground/state.js';
 import { toast } from './events.js';
@@ -29,7 +29,7 @@ function askAboutPlace(view) {
     text: `Without your place, the link shows this moment from the reader\u2019s own city. With it, anyone who has the link can see that you picked ${place.name}.`,
     actions: [
       ['Leave my place out', () => done(view), true],
-      [`Include ${place.name}`, async () => done({ ...view, place: await townAt(place) })],
+      [`Include ${place.name}`, async () => done({ ...view, place: await townAt(place).catch(() => rounded(place)) })],
       ['Cancel', hideCard],
     ],
     className: 'ask',

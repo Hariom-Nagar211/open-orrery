@@ -219,6 +219,72 @@ try {
   if (!link.shared.includes('over=') || link.opened !== link.shared || link.after !== link.shared)
     problems.push(`a link opens another view: ${JSON.stringify(link)}`);
 
+  // Time slowed down at a place, and clouds switched off there, come back whatever happens in between.
+  const after = await run(`(async () => {
+    const { state } = orrery, out = {}, speed = document.getElementById('speed'),
+      escape = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
+      visit = async () => {
+        orrery.focusOn(orrery.bodies.titan, { fly: false });
+        for (let i = 0; i < 40 && !document.querySelector('#info-places button'); i++) await pause(100);
+        document.querySelector('#info-places button').click();
+        await pause(3500);
+      },
+      now = () => state.speedIdx + (state.show.clouds ? ' clouds' : ' clear');
+    orrery.setScaleMode(false);
+    state.show.clouds = true;
+    speed.value = 5;
+    speed.dispatchEvent(new Event('input'));
+    await visit();
+    out.there = now();
+    const link = orrery.viewLink().split('#')[1];
+    orrery.playEvent(orrery.events.find((e) => e.id === 'eclipse-2026'));
+    await pause(900);
+    escape();
+    await pause(600);
+    out.telescope = now();
+    location.hash = link;
+    await pause(900);
+    out.link = now();
+    orrery.startTour();
+    await pause(1200);
+    orrery.goTo(2);
+    await pause(1500);
+    escape();
+    await pause(1200);
+    out.tour = now();
+    escape();
+    await pause(2300);
+    out.gone = now();
+    // A comet with its tail stays in the picture after the scale has changed.
+    state.days = orrery.utcDays('2020-07-10');
+    orrery.updateSystem(state.days);
+    orrery.setScaleMode(true);
+    await pause(2500);
+    const comet = orrery.crafts.find((c) => c.id === 'neowise'),
+      far = () => orrery.camera.position.distanceTo(comet.pos) / 1000;
+    orrery.focusOn(comet);
+    await pause(3000);
+    out.comet = Math.round(far());
+    location.hash = orrery.viewLink().split('#')[1];
+    await pause(900);
+    out.cometLink = Math.round(far());
+    escape();
+    orrery.setScaleMode(false);
+    await pause(2500);
+    return out;
+  })()`);
+  console.log('afterwards:', JSON.stringify(after));
+  if (
+    after.there !== '1 clear' ||
+    after.telescope !== '5 clouds' ||
+    after.link !== '1 clear' ||
+    after.tour !== '1 clear'
+  )
+    problems.push('speed or clouds are not put back after a visit');
+  if (after.gone !== '5 clouds') problems.push('speed or clouds stay changed after leaving the ground');
+  if (after.comet < 5 || after.comet > 60 || after.comet !== after.cometLink)
+    problems.push('a comet is shown from the wrong distance');
+
   // The same page on a phone, used with emulated fingers.
   const phoneStart = Date.now();
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

@@ -10,9 +10,10 @@ import { controls } from '../render/renderer.js';
 import { crafts } from '../scene/spacecraft.js';
 import { cutTo, endEvent, setScaleNow, throughBlack, toast } from './events.js';
 import { selectBody, setPlaying, setReverse, setSpeed } from './panels.js';
+import { cloudsLifted } from './places.js';
 import { STOPS, prepareSky } from './tour-stops.js';
 import { cardIs, focusCard, hideCard, showCard } from './visit-card.js';
-import { overview, setScaleMode, startFlight } from '../view/camera.js';
+import { leaveGround, overview, setScaleMode, startFlight } from '../view/camera.js';
 import { updateSystem } from '../view/update.js';
 import { moveClock, openView, showSystem, takeView } from '../view/snapshot.js';
 
@@ -44,12 +45,13 @@ export function startTour() {
       view: takeView(),
       place: mySky.place,
       lights: mySky.lights,
-      show: { ...state.show },
+      show: { ...state.show, clouds: state.show.clouds || cloudsLifted() },
       saved: app.saved && { ...app.saved },
       selected: $('info').classList.contains('open') ? app.selected : null,
       opener: opener?.closest('#visit') ? null : opener,
     },
   };
+  leaveGround();
   document.body.classList.add('touring');
   for (const el of document.querySelectorAll('.panel')) el.inert = true;
   buildCard();
@@ -69,7 +71,13 @@ export function endTour({ restore = true, then } = {}) {
   hideCard();
   document.body.classList.remove('touring');
   for (const el of document.querySelectorAll('.panel')) el.inert = false;
-  if (!restore) return;
+  if (!restore) {
+    setSpeed(view.speed);
+    setPlaying(view.playing);
+    setReverse(view.dir < 0);
+    app.saved = saved || { scale: view.scale, speed: view.speed, playing: view.playing };
+    return;
+  }
   opener?.focus?.({ preventScroll: true });
   const wasSky = view.where === 'sky';
   openView(view, {

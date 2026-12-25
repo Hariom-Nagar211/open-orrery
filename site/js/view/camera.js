@@ -46,6 +46,7 @@ export function focusOn(b, { fly = true } = {}) {
   startFlight(b, dir, R * b.viewFactor * fitScreen(b.ringDef ? 0.95 : 0.75));
 }
 export function startFlight(body, dirEnd, distEnd) {
+  app.lastWide = 0;
   const off = camera.position.clone().sub(controls.target);
   app.camAnim = {
     t0: performance.now(),
@@ -73,7 +74,7 @@ const _spin = new THREE.Quaternion(),
   _turn = new THREE.Quaternion(),
   UNHURRIED = 2; // 10 minutes per second
 let told = false;
-let ground = null; // { body, spin, how high it still holds the camera, speed before slowing down, slowed to }
+let ground = null; // { body, spin, how high it still holds the camera, speed before slowing down, slowed to, during an event }
 export const onGround = () => !!ground;
 function followGround(b, off) {
   const height = off.length() / displayRadius(b) - 1;
@@ -83,7 +84,10 @@ function followGround(b, off) {
   b.mesh.getWorldQuaternion(_spin);
   if (ground?.body !== b) {
     leaveGround();
-    ground = { body: b, spin: _spin.clone(), reach: 0.7, speed: null };
+    ground = { body: b, spin: _spin.clone(), reach: 0.7, speed: null, event: !!app.activeEvent };
+    slowDown(UNHURRIED);
+  } else if (ground.event && !app.activeEvent) {
+    ground.event = false; // the event is over, but you are still here
     slowDown(UNHURRIED);
   }
   off.applyQuaternion(_turn.copy(ground.spin).invert().premultiply(_spin));
@@ -97,16 +101,17 @@ function slowDown(to) {
   if (state.playing && !told) toast('Time slowed down while you look around');
   told ||= state.playing;
 }
-function leaveGround() {
-  if (ground?.speed != null) {
-    if (app.activeEvent) {
-      if (app.saved?.speed === ground.slow) app.saved.speed = ground.speed; // comes back after the event
-    } else if (state.speedIdx === ground.slow) setSpeed(ground.speed);
-  }
+// The speed the visitor chose, which is not the one shown while time is slowed down.
+const slowed = () => ground?.speed != null && state.speedIdx === ground.slow;
+export const chosenSpeed = () => (slowed() ? ground.speed : state.speedIdx);
+export const slowedTo = () => (slowed() ? ground.slow : null);
+// Whoever saves or sets the speed on the way to another view calls this first.
+export function leaveGround() {
+  if (slowed()) setSpeed(ground.speed);
   ground = null;
 }
 // Visiting a place: turn with the ground at any height up to there, with time slow enough to keep the light.
-export function holdGround(b, height) {
+export function holdGround(b, height, slow = 1) {
   if (ground?.body !== b) {
     leaveGround();
     ground = { body: b, spin: new THREE.Quaternion(), speed: null };
@@ -114,7 +119,8 @@ export function holdGround(b, height) {
   b.mesh.updateWorldMatrix(true, false);
   b.mesh.getWorldQuaternion(ground.spin);
   ground.reach = Math.max(0.7, height * 1.4);
-  slowDown(1); // 1 minute per second
+  ground.event = !!app.activeEvent;
+  slowDown(slow); // usually 1 minute per second
 }
 // Flies to a height above a place, whose direction `above` gives at any moment: the world keeps turning.
 export function flyOver(b, above, height) {
@@ -130,7 +136,7 @@ export function flyOver(b, above, height) {
 
 export function updateCamera(now) {
   if (app.scope) {
-    ground = null;
+    leaveGround();
     if (app.scope.sky) updateSkyView();
     else updateScope();
     return;
