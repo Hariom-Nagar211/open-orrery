@@ -15,10 +15,9 @@ import { updateDetail } from './render/detail.js';
 import { TEX, loadFullMaps, loadMap } from './render/maps.js';
 import {
   RINGS,
-  bakeEarthClouds,
   bakeGiant,
-  bakeMisc,
   bakeRocky,
+  bakeVenus,
   finishBaking,
   precompileBakers,
   ringTexture,
@@ -72,7 +71,7 @@ function tick() {
    ===================================================================== */
 // prettier-ignore
 const MAPS = [
-  'mercury', 'venus', 'earth', 'earth-night', 'earth-water', 'moon', 'mars', 'phobos', 'deimos', 'vesta', 'ceres',
+  'mercury', 'venus', 'earth', 'earth-night', 'earth-water', 'earth-clouds', 'moon', 'mars', 'phobos', 'deimos', 'vesta', 'ceres',
   'jupiter', 'io', 'europa', 'ganymede', 'callisto', 'saturn', 'titan', 'rhea', 'enceladus', 'uranus', 'neptune',
   'triton', 'pluto', 'charon',
 ];
@@ -82,13 +81,9 @@ async function init() {
     status = $('ld-status');
   const yieldFrame = () => new Promise((r) => setTimeout(r, 16));
   const maxTex = renderer.capabilities.maxTextureSize;
-  const BIG = Math.min(2048, maxTex),
-    SMALL = Math.min(1024, maxTex),
-    CLOUDS = maxTex >= 8192 ? 4096 : BIG;
+  const SMALL = Math.min(1024, maxTex);
   // Everything that has to be downloaded starts at once, first as small maps; loadFullMaps() swaps in the rest later.
-  const maps = Object.fromEntries(
-    MAPS.map((id) => [id, loadMap(id, { srgb: !['earth-night', 'earth-water'].includes(id) })]),
-  );
+  const maps = Object.fromEntries(MAPS.map((id) => [id, loadMap(id, { srgb: !id.startsWith('earth-') })]));
   const heights = ['moon', 'mars'].map((id) => loadMap(`${id}-height`, { srgb: false, whole: true }));
   const milkyWay = loadMap('milkyway', { repeat: -1 }); // seen from inside, galactic longitude grows to the left
   const belts = buildBelts();
@@ -102,7 +97,11 @@ async function init() {
         for (const id of MAPS) TEX[id] = { map: await maps[id] };
         TEX.moon.bump = await heights[0];
         TEX.mars.bump = await heights[1];
-        Object.assign(TEX.earth, { night: await maps['earth-night'], water: await maps['earth-water'] });
+        Object.assign(TEX.earth, {
+          night: await maps['earth-night'],
+          water: await maps['earth-water'],
+          clouds: await maps['earth-clouds'],
+        });
         TEX.milkyWay = await milkyWay;
         await shapes;
       },
@@ -110,9 +109,7 @@ async function init() {
     [
       'Painting clouds',
       async () => {
-        TEX.earthClouds = await bakeEarthClouds(CLOUDS);
-        TEX.venus = { map: await bakeMisc(1, SMALL, true, 222), under: TEX.venus.map };
-        TEX.venusClouds = await bakeMisc(2, SMALL, false, 223);
+        TEX.venus = { map: await bakeVenus(SMALL), under: TEX.venus.map };
         const under = TEX.titan.map;
         await bakeGiant('titan', SMALL);
         TEX.titan.under = under;

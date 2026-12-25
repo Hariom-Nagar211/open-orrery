@@ -31,6 +31,50 @@ float occlusion(vec3 P, vec3 L) {
   return vis;
 }`;
 
+// Sunlight scattered once on its way through the air, plus a rough share for light scattered more often. Lengths are in
+// radii of the world; see looks.js for the numbers. Air thins out as exp(-height / scale height), so its thickness
+// along a straight line toward the Sun has a closed form (Schüler's approximation of the Chapman function).
+const GLSL_AIR = /* glsl */ `
+uniform vec3 uClear;      // optical thickness looking straight up: clear air,
+uniform vec3 uHaze;       // and haze,
+uniform vec3 uHazeWhite;  // its share of light given back,
+uniform vec3 uHazeAim;    // and how strongly it throws light forward
+uniform vec3 uAir;        // scale height, top, and how much the air is thinned where it is drawn deeper than it is
+uniform vec3 uPole;
+uniform float uSquash;    // polar / equatorial radius
+// Stretch along the pole so that a flattened planet becomes a sphere.
+vec3 unsquash(vec3 v) { return v + uPole * dot(v, uPole) * (1.0 / uSquash - 1.0); }
+float towardSun(float height, float mu) {   // relative to straight up from the ground
+  float X = 1.0 / uAir.x, h = height * X, c = sqrt(1.5707963 * (X + h));
+  if (mu >= 0.0) return c / ((c - 1.0) * mu + 1.0) * exp(-h);
+  float s = sqrt(1.0 - mu * mu), low = s * (X + h);   // the ray first dips to its lowest point
+  return 2.0 * sqrt(1.5707963 * low) * exp(min(X - low, 60.0)) - c / ((c - 1.0) * -mu + 1.0) * exp(-h);
+}
+// Light arriving at a from direction d over the given length. even > 0.5: densest halfway, else densest at the far end.
+vec3 airlight(vec3 a, vec3 d, float len, float even, vec3 L, out vec3 through) {
+  float cs = dot(d, L), depth = 0.0, last = 0.0;
+  vec3 g = uHazeAim, all = uClear + uHaze, sum = vec3(0.0);
+  vec3 once = uClear * 0.1875 * (1.0 + cs * cs) + uHaze * uHazeWhite * 0.25 * (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * cs, vec3(1.5));
+  vec3 often = (uClear + uHaze * uHazeWhite * uHazeWhite) * 0.16;
+  for (int i = 0; i < AIR_STEPS; i++) {
+    float f = (float(i) + 1.0) / float(AIR_STEPS), u = 2.0 * f - 1.0;
+#ifdef THICK
+    float t = len * f, dt = t - last;       // nothing deep down is visible, so spread the steps evenly
+#else
+    float t = len * (even > 0.5 ? 0.5 + 0.5 * u * (0.35 + 0.65 * u * u) : f * (2.0 - f)), dt = t - last;
+#endif
+    vec3 p = a + d * (last + 0.5 * dt);
+    last = t;
+    float r = length(p), h = max(r - 1.0, 0.0), n = uAir.z * exp(-h / uAir.x) * dt / uAir.x;
+    depth += 0.5 * n;
+    vec3 lost = all * (depth + uAir.z * max(towardSun(h, dot(p, L) / r), 0.0));
+    sum += n * (once * exp(-lost) + often * exp(-0.4 * lost));
+    depth += 0.5 * n;
+  }
+  through = exp(-all * depth);
+  return sum;
+}`;
+
 export const PLANET_VS = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
@@ -57,8 +101,10 @@ uniform vec3 uSunRel;
 uniform vec3 uCamRel;
 uniform float uAmbient;
 uniform vec3 uUmbraTint;
-uniform vec3 uAtmoColor;
-uniform float uAtmoRim;
+uniform float uDrift;     // turns the map against the ground, for clouds
+uniform float uGain;
+uniform float uLunar;
+uniform vec4 uShine;      // light from the planet this moon goes around: strength, direction
 #ifdef HAS_DETAIL
 // Three windows of map tiles around the point below the camera, coarse to fine (see detail.js).
 uniform sampler2D uTiles0, uTiles1, uTiles2;
@@ -66,6 +112,16 @@ uniform sampler2D uReady0, uReady1, uReady2;   // one texel per tile: 1 = loaded
 uniform vec4 uWindow[3];                       // columns, rows, center (in tiles)
 uniform vec3 uBlur;
 uniform float uGrid;
+// A map enlarged far beyond its own pixels shows them, and the 8-pixel blocks of its compression. Four lookups
+// placed between the pixels blend 16 of them into a smooth picture.
+vec3 smoothly(sampler2D map, vec2 uv, float lod) {
+  vec2 size = vec2(textureSize(map, int(lod + 0.5))), at = uv * size - 0.5, f = fract(at), i = at - f;
+  vec2 g = 1.0 - f, w0 = g * g * g / 6.0, w3 = f * f * f / 6.0, w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, w2 = 1.0 - w0 - w1 - w3;
+  vec2 a = w0 + w1, b = w2 + w3, p = (i - 0.5 + w1 / a) / size, q = (i + 1.5 + w3 / b) / size;
+  float l = floor(lod + 0.5);
+  return a.y * (a.x * textureLod(map, vec2(p.x, p.y), l).rgb + b.x * textureLod(map, vec2(q.x, p.y), l).rgb) +
+         b.y * (a.x * textureLod(map, vec2(p.x, q.y), l).rgb + b.x * textureLod(map, vec2(q.x, q.y), l).rgb);
+}
 vec3 sharpen(vec3 color, vec3 base, sampler2D tiles, sampler2D ready, vec4 w, float blur, vec2 gx, vec2 gy) {
   if (w.x == 0.0) return color;
   vec2 d = vec2((fract(vUv.x - w.z / w.x + 0.5) - 0.5) * w.x, (1.0 - vUv.y) * w.y - w.w);
@@ -92,19 +148,24 @@ uniform float uBumpScale;
 #ifdef IS_EARTH
 uniform sampler2D uAux;     // water mask
 uniform sampler2D uNight;   // city lights
+uniform sampler2D uClouds;
+uniform float uCloudy;      // 0 = clouds switched off
+const float CLOUD_TOP = 0.0016;   // 10 km
+// The cloud map repeated smaller, folded back and forth between 36° north and south.
+vec2 smaller(vec2 uv, float times) { return vec2(uv.x * times, 0.3 + 0.4 * abs(fract(uv.y * times * 1.25) * 2.0 - 1.0)); }
 #endif
 #ifdef HAS_RINGSHADOW
 uniform vec3 uRingN;
 uniform vec2 uRingR;
 uniform sampler2D uRingTex;
 #endif
-#ifdef IS_CLOUDS
-uniform float uOpacity;
-#endif
 varying vec3 vRel;
 varying vec3 vN;
 varying vec3 vT;
 ${GLSL_OCCLUSION}
+#ifdef HAS_AIR
+${GLSL_AIR}
+#endif
 #ifdef HAS_RINGSHADOW
 float ringShadow(vec3 P, vec3 L) {
   float dn = dot(L, uRingN);
@@ -146,45 +207,95 @@ void main() {
 #ifdef HAS_RINGSHADOW
   shadow *= ringShadow(vRel, L);
 #endif
-#ifdef IS_CLOUDS
-  vec3 albedo = vec3(0.96);
-#else
-  vec3 albedo = texture2D(uMap, vUv).rgb;
-  #ifdef HAS_DETAIL
+  vec3 albedo = texture2D(uMap, vec2(vUv.x + uDrift, vUv.y)).rgb;
+#ifdef HAS_DETAIL
   if (uGrid > 0.0) {
-    vec3 base = albedo;
-    vec2 gx = dFdx(vUv), gy = dFdy(vUv);
-    albedo = sharpen(albedo, base, uTiles0, uReady0, uWindow[0], uBlur.x, gx, gy);
-    albedo = sharpen(albedo, base, uTiles1, uReady1, uWindow[1], uBlur.y, gx, gy);
-    albedo = sharpen(albedo, base, uTiles2, uReady2, uWindow[2], uBlur.z, gx, gy);
+    vec2 gx = dFdx(vUv), gy = dFdy(vUv), size = vec2(textureSize(uMap, 0));
+    // Close up, sharper tiles go on a softened map, or its own pixels and compression blocks would show through.
+    float ease = clamp(-log2(max(length(gx * size), length(gy * size))), 0.0, 1.0);
+    vec3 base = ease > 0.0 ? mix(albedo, smoothly(uMap, vUv, 1.0), ease) : albedo, blur = uBlur + ease;
+    albedo = sharpen(albedo, base, uTiles0, uReady0, uWindow[0], blur.x, gx, gy);
+    albedo = sharpen(albedo, base, uTiles1, uReady1, uWindow[1], blur.y, gx, gy);
+    albedo = sharpen(albedo, base, uTiles2, uReady2, uWindow[2], blur.z, gx, gy);
   }
-  #endif
 #endif
+  albedo *= uGain;
+  float mu0 = max(dot(N, L), 0.0), mu = max(dot(N0, V), 0.0);
+  // Rough, dark ground hides its own shadows when the Sun is behind you: the disk looks flat (McEwen's lunar-Lambert
+  // law), and brightest right opposite the Sun.
+  float phase = degrees(acos(clamp(dot(L, V), -1.0, 1.0)));
+  float flatness = uLunar * clamp(1.0 - 0.019 * phase + 2.42e-4 * phase * phase - 1.46e-6 * phase * phase * phase, 0.0, 1.0);
+  float diff = mix(mu0, 2.0 * mu0 / max(mu0 + mu, 1e-3), flatness) * (1.0 + 0.25 * uLunar * exp(-phase / 5.0));
+  diff *= smoothstep(-0.03, 0.06, geo);
+  vec3 light = vec3(diff * shadow);
+#ifdef HAS_AIR
+  // Light reaching the ground is reddened by the air; what the air takes out comes back as skylight, also after sunset.
+  vec3 q = normalize(unsquash(vRel)), Ls = normalize(unsquash(L)), Vs = normalize(unsquash(V));
+  vec3 dim = uClear + 0.3 * uHaze;
+  light *= exp(-dim * max(towardSun(0.0, geo), 0.0));
+  vec3 sky = 0.45 * (1.0 - exp(-2.0 * (uClear + 0.3 * uHaze * uHazeWhite))) * pow(smoothstep(-0.13, 0.35, geo), 1.5) * occ;
+  light += sky;
+#endif
+  vec3 col;
 #ifdef IS_EARTH
   float water = texture2D(uAux, vUv).r;
-  albedo += water * vec3(0.006, 0.020, 0.045);   // light scattered back by the sea itself
+  // The sea looks dark blue from space whatever its depth; the sea floor of the map shows up close or without clouds.
+  float high = uCloudy * smoothstep(0.05, 0.9, length(uCamRel) / length(vRel) - 1.0);
+  albedo = mix(albedo, vec3(0.006, 0.022, 0.05), water * (0.25 + 0.6 * high));
+  col = albedo * (light + uAmbient);
+  // Sunlight mirrored by waves (slopes after Cox and Munk, light wind): a broad soft patch, not a spot.
+  vec3 H = normalize(L + V);
+  float ch = max(dot(N0, H), 0.0), c2 = ch * ch, fr = 0.02 + 0.98 * pow(1.0 - max(dot(V, H), 0.0), 5.0);
+  float waves = exp((1.0 - 1.0 / max(c2, 1e-3)) / 0.03) / (0.03 * c2 * c2);
+  float glint = water * min(fr * waves / (4.0 * max(mu, 0.12) * max(geo, 0.12)), 1.2) * max(geo, 0.0);
+  float cover = 0.0, lod = log2(length(fwidth(vUv) * vec2(textureSize(uClouds, 0))));
+  if (uCloudy > 0.0) {
+    // Clouds float above the ground: look them up where the line of sight, or the sunbeam, crosses their height.
+    vec3 E = normalize(vT + vec3(1e-9)), Nn = cross(N0, E);
+    float squeeze = max(length(cross(uPole, N0)), 0.05);
+    vec3 toEye = V / max(mu, 0.12) * CLOUD_TOP, toSun = L / max(geo, 0.12) * CLOUD_TOP;
+    vec2 scale = vec2(0.15915494 / squeeze, 0.31830989);
+    vec2 at = vUv + vec2(dot(toEye, E), dot(toEye, Nn)) * scale;
+    cover = lod < -0.3 ? smoothly(uClouds, at, 0.0).r : texture2D(uClouds, at).r;
+    // Beyond the sharpness of the map, small structure is invented, only where the real clouds are ragged.
+    float fray = clamp(-0.4 * lod, 0.0, 1.0);
+    if (fray > 0.0) {
+      float bits = textureLod(uClouds, smaller(at, 13.0), lod + 3.7).r + 0.7 * textureLod(uClouds, smaller(at, 47.0), lod + 5.6).r - 0.5;
+      cover = clamp(cover + fray * 2.6 * cover * (1.0 - cover) * bits, 0.0, 1.0);
+    }
+    float upwind = textureLod(uClouds, at + vec2(dot(toSun, E), dot(toSun, Nn)) * scale, lod).r;
+    float shade = textureLod(uClouds, vUv + vec2(dot(toSun, E), dot(toSun, Nn)) * scale, max(lod, 1.0)).r;
+    col *= 1.0 - 0.6 * shade * uCloudy;
+    glint *= 1.0 - shade * uCloudy;
+    cover *= uCloudy;
+    // Cloud tops stand in clearer air than the ground, and tall clouds shade their neighbors when the Sun is low.
+    float relief = 1.0 - 0.55 * clamp(upwind - cover, 0.0, 1.0);
+    vec3 top = vec3((max(geo, 0.0) + 0.04) * smoothstep(-0.05, 0.04, geo) * shadow * relief) * exp(-dim * max(towardSun(0.0012, geo), 0.0)) + sky;
+    col = mix(col + vec3(1.0, 0.95, 0.85) * glint * light, 1.05 * (top + uAmbient), smoothstep(0.0, 1.0, cover) * 0.97);
+  } else col += vec3(1.0, 0.95, 0.85) * glint * light;
+  // City lights come on through dusk, and shine only faintly through cloud.
+  float night = (1.0 - smoothstep(-0.16, 0.02, geo)) + (1.0 - occ) * smoothstep(-0.1, 0.1, geo);
+  if (night > 0.0) col += vec3(1.0, 0.66, 0.33) * pow(lod < 1.0 ? smoothly(uNight, vUv, 0.0).r : texture2D(uNight, vUv).r, 1.4) * min(night, 1.0) * (1.0 - 0.85 * cover);
+#else
+  col = albedo * (light + uAmbient);
 #endif
-  float diff = max(dot(N, L), 0.0) * smoothstep(-0.03, 0.06, geo);
-  vec3 col = albedo * (diff * shadow + uAmbient);
   // Light refracted through Earth's atmosphere reddens the Moon during a lunar eclipse.
   col += albedo * uUmbraTint * (1.0 - occ) * max(geo, 0.0);
-#ifdef IS_EARTH
-  float lights = texture2D(uNight, vUv).r;
-  vec3 H = normalize(L + V);
-  float spec = pow(max(dot(N0, H), 0.0), 220.0) * water;
-  spec *= mix(0.12, 1.0, smoothstep(0.1, 2.0, length(uCamRel) / length(vRel) - 1.0));   // spread out when seen from low down
-  col += vec3(1.0, 0.93, 0.8) * spec * 0.7 * shadow * smoothstep(0.0, 0.1, geo);
-  float night = (1.0 - smoothstep(-0.12, 0.1, geo)) + (1.0 - occ) * smoothstep(-0.1, 0.1, geo);
-  col += vec3(1.0, 0.72, 0.38) * pow(lights, 1.3) * clamp(night, 0.0, 1.0) * 1.25;
+  // A planet lights the night side of its moons, most when they see it full.
+  col += albedo * uShine.x * max(dot(N, uShine.yzw), 0.0) * (0.5 - 0.5 * dot(L, uShine.yzw));
+#ifdef HAS_RINGSHADOW
+  // Rings light up the night of the half of the planet that sees their sunlit face.
+  float side = dot(L, uRingN);
+  col += albedo * 0.035 * smoothstep(0.0, 0.5, dot(N0, uRingN) * sign(side)) * min(abs(side) * 4.0, 1.0);
 #endif
-  float rim = pow(1.0 - max(dot(N0, V), 0.0), 3.0);
-  col += uAtmoColor * rim * uAtmoRim * smoothstep(-0.25, 0.45, geo) * occ;
-#ifdef IS_CLOUDS
-  float a = texture2D(uMap, vUv).r * uOpacity;
-  gl_FragColor = vec4(col, a);
-#else
+#ifdef HAS_AIR
+  // The air between the ground and the camera.
+  float b = dot(q, Vs), top = 1.0 + uAir.y, len = -b + sqrt(max(b * b + top * top - 1.0, 0.0)), eye = length(unsquash(uCamRel - vRel)) / length(unsquash(vRel));
+  len = min(len, eye);
+  vec3 through, air = airlight(q + Vs * len, -Vs, len, 0.0, Ls, through);
+  col = col * through + air * mix(occ, 1.0, 0.02);
+#endif
   gl_FragColor = vec4(col, 1.0);
-#endif
 }`;
 
 export const RING_VS = /* glsl */ `
@@ -209,6 +320,7 @@ uniform vec3 uRingN;
 uniform float uPR;            // planet radius (world units)
 uniform float uSunAng;
 uniform float uGain;
+uniform float uDust;          // share of fine dust, which shines when the Sun is behind it
 varying vec3 vRel;
 varying float vR;
 void main() {
@@ -234,15 +346,14 @@ void main() {
   // Lit face reflects; the unlit face only glows where sunlight leaks through gaps.
   float bright = sameSide ? (0.45 + 0.55 * inc) : (1.0 - tau) * 0.75 * inc;
   float phase = max(dot(-V, L), 0.0);
-  float fwd = pow(phase, 10.0) * tau * (1.0 - tau) * 2.5;
+  float fwd = pow(phase, 10.0) * tau * (1.0 - tau) * 2.5 * uDust;
   vec3 col = t.rgb * (bright + fwd) * sh * uGain + t.rgb * 0.012;
   // Seen obliquely, light crosses more ring material: optical depth grows as 1/|cos|.
   float alpha = 1.0 - pow(1.0 - min(tau, 0.995), 1.0 / max(abs(sv), 0.03));
   gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
 }`;
 
-// Atmospheric halo: a back-face shell whose brightness depends on how close the
-// view ray passes to the limb (exponential density), lit side and forward scattering.
+// The air beyond the edge of the disk: a shell seen from inside, traced along the line of sight.
 export const HALO_VS = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
@@ -256,29 +367,31 @@ export const HALO_FS = /* glsl */ `
 #include <logdepthbuf_pars_fragment>
 uniform vec3 uCamRel;
 uniform vec3 uSunRel;
-uniform vec3 uColor;
 uniform float uR;
-uniform float uH;
-uniform float uIntensity;
-uniform vec3 uPole;
-uniform float uSquash;     // polar / equatorial radius
+uniform vec2 uLayer;      // height and brightness of a thin separate layer of haze
 varying vec3 vRel;
-// Stretch along the pole so a flattened planet becomes a sphere of radius uR.
-vec3 unsquash(vec3 v) { return v + uPole * dot(v, uPole) * (1.0 / uSquash - 1.0); }
+${GLSL_OCCLUSION}
+${GLSL_AIR}
 void main() {
   #include <logdepthbuf_fragment>
-  vec3 cam = unsquash(uCamRel);
-  vec3 D = normalize(unsquash(vRel) - cam);
-  float tc = max(dot(-cam, D), 0.0);
-  vec3 C = cam + D * tc;
-  float dmin = length(C);
-  float h = (dmin - uR) / uH;
-  float dens = exp(-max(h, 0.0)) * smoothstep(-0.5, 0.0, h);
-  vec3 Ls = normalize(uSunRel);
-  float cosS = dot(normalize(C), Ls);
-  float day = smoothstep(-0.3, 0.4, cosS);
-  float fwd = pow(max(dot(D, Ls), 0.0), 8.0) * smoothstep(-0.7, 0.0, cosS);
-  gl_FragColor = vec4(uColor * dens * (day + 2.0 * fwd) * uIntensity, 1.0);
+  // Everything is measured from the shell, not from the camera, which may be a million radii away.
+  vec3 D = normalize(unsquash(vRel - uCamRel)), P = unsquash(vRel) / uR, L = normalize(unsquash(uSunRel));
+  vec3 C = P - D * dot(P, D);                  // closest point of the line of sight to the center
+  float d = length(C), top = 1.0 + uAir.y;
+  float ahead = -dot(unsquash(uCamRel) / uR, D);   // how far in front of the camera that point lies
+  if (d >= top || (d < 0.98 && ahead > 0.0)) discard;   // above all air, or behind the ground: no need to trace it
+  C *= max(d, 1.0) / d;
+  float half_ = sqrt(max(top * top - max(d, 1.0) * max(d, 1.0), 0.0)), near = min(half_, ahead);
+  vec3 through;
+  vec3 col = airlight(C - D * near, D, near + half_, 1.0, L, through);
+  if (uLayer.y > 0.0) {
+    // Looking through a thin shell, its edge is the brightest part.
+    float in_ = (1.0 + uLayer.x - d) / 0.012;
+    float mu = dot(C, L) / length(C);
+    col += vec3(0.42, 0.48, 1.0) * uLayer.y * smoothstep(-1.2, 0.4, in_) / sqrt(1.0 + 2.0 * max(in_, 0.0)) * smoothstep(-0.6, 0.1, mu);
+  }
+  col *= occlusion(C * uR, normalize(uSunRel));
+  gl_FragColor = vec4(col, dot(1.0 - through, vec3(0.333)));
 }`;
 
 export const SUN_VS = /* glsl */ `
@@ -297,32 +410,44 @@ void main() {
 export const SUN_FS = /* glsl */ `
 #include <logdepthbuf_pars_fragment>
 uniform float uTime;
+uniform float uGlow;
 uniform vec3 uCamRel;
+uniform sampler2D uGrain;     // boiling gas: bright cells between dark lanes
+uniform vec4 uSpots[SPOTS];   // direction, radius
 varying vec3 vObj;
 varying vec3 vN;
 varying vec3 vRel;
 ${GLSL_SNOISE}
+float grain(vec3 p, vec3 w, vec2 shift) {
+  return dot(w, vec3(texture2D(uGrain, p.yz + shift).r, texture2D(uGrain, p.zx + shift).r, texture2D(uGrain, p.xy + shift).r)) - 0.5;
+}
 void main() {
   #include <logdepthbuf_fragment>
-  vec3 p = normalize(vObj);
-  float t = uTime;
-  float gran = snoise(p * 55.0 + vec3(0.0, t * 0.06, 0.0)) * 0.55 + snoise(p * 110.0 - vec3(t * 0.09)) * 0.3;
-  float sup = snoise(p * 7.0 + vec3(t * 0.01)) * 0.6 + snoise(p * 16.0 - vec3(0.0, t * 0.015, 0.0)) * 0.3;
-  float act = (1.0 - smoothstep(0.15, 0.55, abs(p.y))) * smoothstep(0.02, 0.12, abs(p.y));   // sunspot belts
-  float spotN = snoise(p * 4.0 + vec3(t * 0.002, 0.0, 0.0));
-  float spots = smoothstep(0.74, 0.8, spotN) * act;
-  float pen = smoothstep(0.67, 0.74, spotN) * act;
-  float fac = smoothstep(0.35, 0.55, spotN) * act * (1.0 - pen);
-  vec3 N = normalize(vN);
-  vec3 V = normalize(uCamRel - vRel);
-  float mu = clamp(dot(N, V), 0.0, 1.0);
-  float limb = 0.36 + 0.64 * pow(mu, 0.55);                // limb darkening
-  vec3 cool = vec3(1.0, 0.42, 0.08), hot = vec3(1.0, 0.8, 0.46);
-  vec3 col = mix(cool, hot, clamp(0.55 + 0.45 * gran + 0.2 * sup, 0.0, 1.0));
-  col *= mix(1.0, 0.55, pen) * mix(1.0, 0.18, spots);
-  col += vec3(1.0, 0.8, 0.5) * fac * 0.25 * (1.0 - mu);
-  col *= limb * mix(vec3(1.0, 0.6, 0.3), vec3(1.0), pow(mu, 0.4));
-  gl_FragColor = vec4(col * 1.4, 1.0);   // bright enough to bloom, dim enough to keep the granulation visible
+  vec3 p = normalize(vObj), w = p * p;
+  w *= w;
+  w /= w.x + w.y + w.z;
+  float mu = clamp(dot(normalize(vN), normalize(uCamRel - vRel)), 0.0, 1.0), t = uTime * 0.004;
+  // Two layers drifting apart, so that cells form and dissolve.
+  float cells = grain(p * 26.0, w, vec2(t, 0.3)) + grain(p.yzx * 31.0, w.yzx, vec2(0.7, -t));
+  float broad = snoise(p * 9.0 + vec3(0.0, t, 0.0)) + 0.6 * snoise(p * 24.0 - vec3(t));
+  float umbra = 0.0, penumbra = 0.0, busy = 0.0;
+  for (int i = 0; i < SPOTS; i++) {
+    vec4 s = uSpots[i];
+    vec3 off = p - s.xyz;
+    float d = length(off);
+    if (d > s.w * 6.0 || s.w <= 0.0) continue;
+    float ragged = grain(p * 5.0, w, s.xy) * 0.5 + grain(p * 14.0, w, s.yz) * 0.3, e = d / s.w + ragged;
+    umbra = max(umbra, 1.0 - smoothstep(0.38, 0.5, e));
+    penumbra = max(penumbra, 1.0 - smoothstep(0.88, 1.04, e));
+    busy = max(busy, exp(-d * d / (s.w * s.w * 5.0)));
+  }
+  // Darkening toward the edge as measured, stronger in blue than in red.
+  vec3 col = vec3(1.2, 0.9, 0.5) * (1.0 - vec3(0.5, 0.65, 0.82) * (1.0 - mu)) * (1.0 + 0.6 * cells * (1.0 - penumbra) + 0.03 * broad);
+  // Around spots the surface is brighter, which shows near the edge.
+  col *= 1.0 + busy * smoothstep(-0.1, 0.35, cells + 0.12 * broad) * (1.0 - mu) * 0.5;
+  col *= mix(vec3(1.0), vec3(0.62, 0.55, 0.48) * (1.0 + 0.8 * cells), penumbra);
+  col *= mix(vec3(1.0), vec3(0.2, 0.13, 0.09), umbra);
+  gl_FragColor = vec4(col * uGlow, 1.0);
 }`;
 
 export const CORONA_VS = /* glsl */ `
@@ -348,15 +473,13 @@ void main() {
   float x = max(r / uDisk, 1.0);
   float ang = atan(c.y, c.x);
   float edge = (1.0 - smoothstep(0.55, 1.0, r));
-  float glow = min(pow(1.0 / x, 2.4), 1.0) * edge;
-  float st = snoise(vec3(cos(ang) * 2.2, sin(ang) * 2.2, uTime * 0.03)) * 0.5 + 0.5;
-  float st2 = snoise(vec3(cos(ang) * 7.0, sin(ang) * 7.0, uTime * 0.05 + 3.0)) * 0.5 + 0.5;
-  float rays = pow(st, 2.5) * 0.7 + pow(st2, 4.0) * 0.5;
-  float streamers = rays * min(pow(1.0 / x, 1.3), 1.0) * (1.0 - smoothstep(0.25, 1.0, r));
-  float halo = exp(-(x - 1.0) * 5.0);
+  // Broad streamers of uneven length, wider than they are bright, as seen during total eclipses.
+  float st = snoise(vec3(cos(ang), sin(ang), uTime * 0.01) * 1.4) * 0.5 + snoise(vec3(cos(ang), sin(ang), 5.0 + uTime * 0.015) * 3.1) * 0.25 + 0.5;
+  float glow = pow(1.0 / x, mix(4.6, 2.4, clamp(st, 0.0, 1.0)));
+  float halo = exp(-(x - 1.0) * 7.0);
   float far = (1.0 - smoothstep(0.02, 0.15, uDisk));      // starburst glare when seen from afar
   float spikes = pow(abs(cos(ang * 2.0)), 60.0) + pow(abs(sin(ang * 2.0)), 60.0);
-  vec3 col = vec3(1.0, 0.72, 0.42) * glow * 0.75 + vec3(1.0, 0.84, 0.62) * streamers * 0.45 + vec3(1.0, 0.82, 0.55) * halo * 0.9;
+  vec3 col = (vec3(1.0, 0.86, 0.68) * glow * 0.42 + vec3(1.0, 0.78, 0.5) * halo * 0.5) * (1.0 - smoothstep(0.35, 1.0, r));
   col += vec3(1.0, 0.9, 0.75) * far * (exp(-r * 9.0) * 1.2 + spikes * exp(-r * 4.0) * 0.35);
   gl_FragColor = vec4(col, 1.0);
 }`;

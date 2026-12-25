@@ -23,7 +23,9 @@ import { MOON_DEFS, PLANET_DEFS } from '../data/bodies.js';
 import { inSky } from '../ground/state.js';
 import { liftBodies } from '../ground/view.js';
 import { poleFrame } from '../render/frames.js';
-import { bloom, camera } from '../render/renderer.js';
+import { LOOKS, topOf } from '../render/looks.js';
+import { bloom, camera, renderer } from '../render/renderer.js';
+import { spotsAt } from '../render/sun.js';
 import { rebuildMoonOrbit, rebuildPlanetOrbit } from '../scene/bodies.js';
 import { updateCrafts, updateTrails } from '../scene/spacecraft.js';
 import { sky } from '../scene/stars.js';
@@ -76,7 +78,8 @@ export function updateSystem(utc) {
       b.tilt.quaternion.copy(b.frame.quat);
     }
     b.mesh.rotation.y = spinAngle(b.pole, b.pole.ut ? utc : d); // Earth's spin follows UT, not TDB
-    if (b.clouds) b.clouds.rotation.y = b.id === 'venus' ? -((d / 4.0) % 1) * TAU : b.mesh.rotation.y + d * 0.9 * DEG;
+    // The clouds of Venus race around in four days, the ground below takes eight months.
+    if (b.id === 'venus') b.mat.uniforms.uDrift.value = state.show.clouds ? ((d / 4) % 1) + b.mesh.rotation.y / TAU : 0;
     b.orbitLine.scale.setScalar(s);
     if (Math.abs(d - b.orbitBuiltAt) > b.P * 0.2) rebuildPlanetOrbit(b, d);
     b.orbitLine.material.uniforms.uCur.value = 0.5 + (d - b.orbitBuiltAt) / b.P;
@@ -101,7 +104,6 @@ export function updateSystem(utc) {
     m.distKm = rKm;
     m.R = displayRadius(m);
     m.mesh.scale.setScalar(m.R);
-    if (m.halo) m.halo.scale.setScalar(m.R * (1 + def.atmo.H * 6));
     m.group.position.copy(m.pos);
     if (def.special === 'luna') {
       const o = lunarOrientation(d); // real librations, not just "face the Earth"
@@ -165,6 +167,34 @@ function setOccluders(u, b, list) {
   }
   u.uOccN.value = n;
 }
+// Sunlight sent back by the planet onto its moons: Jupiter fills a good part of Io's sky.
+function planetshine(u, m) {
+  const size = m.parentBody.radius / m.distKm;
+  u.uShine.value.copy(_shine.copy(u.uOcc.value[0]).normalize());
+  u.uShine.value.set(LOOKS[m.id]?.shine ?? 0.004 + 0.5 * size * size, _shine.x, _shine.y, _shine.z);
+}
+const _shine = new THREE.Vector3();
+function updateAir(b, u) {
+  const { air } = b.halo.userData,
+    hu = b.halo.material.uniforms;
+  if (b.frame) {
+    u.uPole.value.copy(b.frame.P);
+    u.uSquash.value = 1 - b.flattening;
+  }
+  // Drawn at least a pixel deep, and thinner by as much, or a distant edge would sparkle.
+  const far = hu.uCamRel.value.length() / b.R,
+    pixel = (2 * far * Math.tan((camera.fov * DEG) / 2)) / renderer.domElement.height,
+    H = Math.hypot(air.H, 0.5 * pixel),
+    top = topOf(air, H);
+  hu.uR.value = b.R;
+  hu.uAir.value.set(H, top, air.H / H);
+  b.halo.scale.setScalar((b.kind === 'moon' ? b.R : 1) * (1.001 + top));
+  if (b.flattening) b.halo.scale.y *= 1 - b.flattening;
+  // Without clouds and haze, Venus and Titan show their ground through clear skies.
+  if (b.veil) b.halo.visible = state.show.clouds;
+  if (b.veil) u.uHaze.value.fromArray(air.haze).multiplyScalar(state.show.clouds ? 1 : 0);
+}
+let spotsFor = Infinity;
 export function updateUniforms(t) {
   const cam = camera.position;
   app.sun.mat.uniforms.uTime.value = t;
@@ -178,7 +208,13 @@ export function updateUniforms(t) {
   app.sun.corona.material.uniforms.uTime.value = t;
   app.sun.corona.material.uniforms.uDisk.value = (2 * app.sun.R) / size;
   // Ease the bloom off as the Sun fills the view, so the photosphere detail is not washed out.
-  bloom.strength = 0.85 - 0.6 * smooth(40, 260, pixelRadius(app.sun));
+  const close = smooth(10, 50, pixelRadius(app.sun));
+  bloom.strength = 0.85 - 0.6 * close;
+  app.sun.mat.uniforms.uGlow.value = 1.9 - 1.15 * close;
+  if (Math.abs(state.days - spotsFor) > 0.2) {
+    spotsFor = state.days;
+    spotsAt(spotsFor).forEach((s, i) => app.sun.mat.uniforms.uSpots.value[i].fromArray(s));
+  }
 
   for (const b of bodies) {
     if (b.kind === 'star') continue;
@@ -190,24 +226,9 @@ export function updateUniforms(t) {
     u.uSunAng.value = Math.asin(Math.min(1, R_SUN_KM / rKm));
     if (b.kind === 'moon') setOccluders(u, b, [b.parentBody, ...b.parentBody.moons.filter((m) => m !== b)]);
     else setOccluders(u, b, b.moons);
-    if (b.clouds) {
-      const cu = b.clouds.material.uniforms;
-      cu.uSunRel.value.copy(u.uSunRel.value);
-      cu.uCamRel.value.copy(u.uCamRel.value);
-      cu.uSunAng.value = u.uSunAng.value;
-      setOccluders(cu, b, b.moons);
-    }
-    if (b.halo) {
-      const hu = b.halo.material.uniforms;
-      if (b.frame) {
-        hu.uPole.value.copy(b.frame.P);
-        hu.uSquash.value = 1 - b.flattening;
-      }
-      hu.uCamRel.value.copy(u.uCamRel.value);
-      hu.uSunRel.value.copy(u.uSunRel.value);
-      hu.uR.value = b.R;
-      hu.uH.value = b.atmo.H * b.R;
-    }
+    if (b.kind === 'moon') planetshine(u, b);
+    if (u.uCloudy) u.uCloudy.value = state.show.clouds ? 1 : 0;
+    if (b.halo) updateAir(b, u);
     if (b.rings) {
       const ru = b.rings.material.uniforms;
       ru.uSunRel.value.copy(u.uSunRel.value);
