@@ -6,13 +6,12 @@
 // colors are toned down toward what the eye would see.
 //
 // Moons of Uranus: Voyager 2 mosaics by the USGS, from JPL's Solar System Simulator. Voyager only saw the south, lit
-// by the summer Sun. The rest is filled in with small pieces of the southern terrain, so it is invented.
+// by the summer Sun. The rest gets one plain tone, the moon's average, so that everyone can see where knowledge ends.
 // Usage: npm install --no-save sharp && node tools/data/pack-moons.js <folder for downloads>
 import sharp from 'sharp';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mulberry32 } from '../../site/js/core/constants.js';
 
 const folder = process.argv[2];
 await mkdir(folder, { recursive: true });
@@ -116,27 +115,33 @@ async function saturn(id) {
 // color: average color of the finished map; plain: where the filling is cut from [west, east, south, north];
 // crisp: strength of the detail
 const URANUS = {
-  ariel: { file: 'ura1vuu2', color: [186, 182, 176], plain: [60, 160, -55, -20], crisp: 1.5 },
-  umbriel: { file: 'ura2vuu2', color: [112, 110, 108], plain: [-60, 60, -50, -10], crisp: 1.5 },
-  titania: { file: 'ura3vuu2', color: [160, 150, 141], plain: [-120, 30, -50, -12], crisp: 1.2 },
-  oberon: { file: 'ura4vuu2', color: [146, 134, 125], plain: [-60, 80, -50, -10], crisp: 0.9 },
-  miranda: { file: 'ura5vuu2', color: [184, 180, 172], plain: [-15, 30, -50, -22], crisp: 1.1 },
+  ariel: { file: 'ura1vuu2', color: [186, 182, 176], crisp: 1.5 },
+  umbriel: { file: 'ura2vuu2', color: [112, 110, 108], crisp: 1.5 },
+  titania: { file: 'ura3vuu2', color: [160, 150, 141], crisp: 1.2 },
+  oberon: { file: 'ura4vuu2', color: [146, 134, 125], crisp: 0.9 },
+  miranda: { file: 'ura5vuu2', color: [184, 180, 172], crisp: 1.1 },
 };
 async function uranus(id) {
   const m = URANUS[id],
     W = 1440,
     H = W / 2,
-    N = W * H,
-    rnd = mulberry32(1986);
+    N = W * H;
   const raw = await gray(await download(`${m.file}.tif`, `https://space.jpl.nasa.gov/tmaps/pix/${m.file}.tif`), W);
-  // Seen: not black, with a margin of a few pixels against ragged edges.
-  const holes = blur(
-    raw.map((v) => (v < 12 ? 1 : 0)),
-    W,
-    H,
-    3,
-  );
-  const seen = holes.map((v) => 1 - Math.min(1, v * 5));
+  // Unseen: black, and connected to the dark north. Black spots inside the pictures are real shadows or dark floors.
+  const dark = new Float32Array(N),
+    todo = Array.from({ length: W }, (_, x) => x);
+  while (todo.length) {
+    const i = todo.pop(),
+      x = i % W,
+      row = i - x;
+    if (dark[i] || raw[i] >= 12) continue;
+    dark[i] = 1;
+    todo.push(row + ((x + 1) % W), row + ((x + W - 1) % W));
+    if (row) todo.push(i - W);
+    if (row < N - W) todo.push(i + W);
+  }
+  // With a soft edge, and a margin of a few pixels where the pictures are ragged.
+  const seen = blur(dark, W, H, 3).map((v) => 1 - Math.min(1, v * 5));
   // Local brightness, from ever wider surroundings where the near ones were not photographed.
   const low = new Float32Array(N),
     left = new Float32Array(N).fill(1),
@@ -151,73 +156,25 @@ async function uranus(id) {
     }
   }
   const detail = raw.map((v, i) => (seen[i] > 0.98 ? Math.log((v + 8) / (low[i] + 8)) : 0));
-  // Pieces of plain southern terrain, turned at random and laid over the unseen part like overlapping scales.
-  const sum = new Float32Array(N),
-    weight = new Float32Array(N),
-    PIECES = 900,
-    R = 0.2, // radius of a piece in radians
-    D = Math.PI / 180;
-  const at = (lat, lon) => [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
-  const eastNorth = ([x, y, z]) => {
-    const h = Math.hypot(x, y) || 1e-9;
-    return [
-      [-y / h, x / h, 0],
-      [(-z * x) / h, (-z * y) / h, h],
-    ];
-  };
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  for (let n = 0; n < PIECES; n++) {
-    const lat = Math.asin(1 - (2 * (n + 0.5)) / PIECES),
-      lon = n * 2.399963,
-      to = at(lat, lon),
-      [te, tn] = eastNorth(to);
-    const [west, east, south, north] = m.plain.map((x) => x * D),
-      from = at(south + (north - south) * rnd(), west + (east - west) * rnd()),
-      [fe, fn] = eastNorth(from),
-      turn = 2 * Math.PI * rnd();
-    const row = (l) => ((Math.PI / 2 - l) / Math.PI) * H;
-    for (let y = Math.max(0, Math.floor(row(lat + R))); y <= Math.min(H - 1, Math.ceil(row(lat - R))); y++) {
-      const la = Math.PI / 2 - ((y + 0.5) / H) * Math.PI;
-      for (let x = 0; x < W; x++) {
-        const i = y * W + x;
-        if (seen[i] >= 1) continue;
-        const p = at(la, ((x + 0.5) / W - 0.5) * 2 * Math.PI),
-          c = dot(p, to),
-          far = Math.acos(Math.min(1, c)) / R;
-        if (far >= 1) continue;
-        const u = dot(p, te),
-          v = dot(p, tn),
-          a = u * Math.cos(turn) - v * Math.sin(turn),
-          b = u * Math.sin(turn) + v * Math.cos(turn),
-          d = [0, 1, 2].map((k) => from[k] * c + fe[k] * a + fn[k] * b);
-        const sx = Math.floor((Math.atan2(d[1], d[0]) / (2 * Math.PI) + 0.5) * W) % W,
-          sy = Math.min(H - 1, Math.floor(row(Math.asin(d[2])))),
-          j = sy * W + sx;
-        if (seen[j] < 0.98) continue;
-        const k = (1 - far * far) ** 8; // steep, so that one piece wins and the detail stays crisp
-        sum[i] += k * detail[j];
-        weight[i] += k;
-      }
-    }
-  }
   let mean = 0,
     area = 0,
-    unseen = 0;
+    all = 0;
   const light = new Float32Array(N);
   for (let y = 0; y < H; y++)
     for (let x = 0, c = Math.cos((0.5 - (y + 0.5) / H) * Math.PI); x < W; x++) {
-      const i = y * W + x,
-        filled = weight[i] ? sum[i] / weight[i] : 0;
-      light[i] = (low[i] + 8) * Math.exp(m.crisp * (detail[i] * seen[i] + filled * (1 - seen[i])));
-      mean += light[i] * c;
-      area += c;
-      unseen += (1 - seen[i]) * c;
+      const i = y * W + x;
+      light[i] = (low[i] + 8) * Math.exp(m.crisp * detail[i]);
+      mean += light[i] * c * seen[i];
+      area += c * seen[i];
+      all += c;
     }
   mean /= area;
   const out = Buffer.alloc(3 * N);
-  for (let i = 0; i < N; i++)
-    for (let c = 0; c < 3; c++) out[3 * i + c] = Math.min(255, (m.color[c] * light[i]) / mean);
-  console.log(`${id}: ${Math.round((100 * unseen) / area)}% never photographed`);
+  for (let i = 0; i < N; i++) {
+    const tone = (light[i] / mean) * seen[i] + 1 - seen[i];
+    for (let c = 0; c < 3; c++) out[3 * i + c] = Math.min(255, m.color[c] * tone);
+  }
+  console.log(`${id}: ${Math.round(100 * (1 - area / all))}% never photographed`);
   await save(id, out, W, 78);
 }
 
