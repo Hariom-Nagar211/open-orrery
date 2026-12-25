@@ -25,7 +25,7 @@ function galacticQuaternion() {
 }
 export let sky = null;
 // B−V color index → temperature (Ballesteros 2012) → approximate blackbody RGB.
-function starColor(bv) {
+export function starColor(bv) {
   const T = 46 * (1 / (0.92 * bv + 1.7) + 1 / (0.92 * bv + 0.62)),
     f = (x) => clamp(x / 255, 0, 1);
   return T <= 66

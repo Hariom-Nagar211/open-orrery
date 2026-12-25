@@ -93,7 +93,10 @@ function measureFree(sheet) {
   root.style.setProperty('--above-timebar', `${h - bar.top + 8}px`);
   free.top = Math.max(box('topbar').bottom, box('scope').bottom); // a hidden bar measures 0
   free.bottom = bar.top;
-  if (mode !== 'closed') {
+  if (document.body.classList.contains('on-journey')) {
+    if (sideSheet()) free.right = box('journey').left;
+    else free.bottom = box('journey').top;
+  } else if (mode !== 'closed') {
     if (!sideSheet()) free.bottom -= sheet + 8;
     // In the corner a peek barely covers anything; as it grows, the picture moves over.
     else free.right -= (w - box('info').left) * clamp((sheet - peek) / Math.max(1, full - peek), 0, 1);

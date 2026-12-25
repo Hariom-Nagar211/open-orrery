@@ -785,6 +785,126 @@ body.ui-hidden #hearing {
 }
 
 /* The same limits are in js/core/layout.js. */
+/* ---------- The journey outward ---------- */
+#journey {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  width: 300px;
+  padding: 16px 18px 14px;
+}
+#journey .close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+body.on-journey #info {
+  display: none;
+}
+#journey-far {
+  padding-right: 28px;
+  font-size: 19px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#journey-then,
+#journey-text {
+  color: var(--muted);
+}
+#journey-text {
+  margin: 2px 0 0;
+}
+.journey-line {
+  margin: 12px 0;
+}
+#journey-stations {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.journey-line button {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 6px 5px 22px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.journey-line button:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.journey-line button i {
+  color: var(--muted);
+  font-style: normal;
+  font-size: 12px;
+  white-space: nowrap;
+}
+/* The line itself: a dot for each station, joined upward, bright as far as you have come. */
+.journey-line button::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: #56627a;
+}
+.journey-line li button::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: calc(50% + 5px);
+  bottom: calc(-50% + 5px);
+  width: 1px;
+  background: #56627a;
+}
+.journey-line button.passed::before,
+.journey-line button.passed::after,
+#journey-home::before {
+  background: var(--accent);
+}
+.journey-line button[aria-current] {
+  color: var(--accent);
+}
+.home-mark {
+  display: grid;
+  justify-items: center;
+  color: var(--accent);
+  font-size: 12px;
+  text-shadow: 0 0 6px #000;
+}
+.home-mark::before {
+  content: '';
+  width: 22px;
+  height: 22px;
+  margin-top: 17px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0.85;
+}
+.home-mark.bare {
+  font-size: 0;
+}
+.home-mark.bare::before {
+  margin-top: 0;
+}
+.star-name {
+  margin-top: 16px;
+  color: #b9c6dc;
+  font-size: 11px;
+  text-shadow: 0 0 5px #000;
+}
+
 @media (min-width: 1181px) {
   body.in-sky #scope {
     left: 268px;
@@ -1420,6 +1540,66 @@ body.ui-hidden #ui-show {
     display: none; /* the switch in the View drawer remains */
   }
   .long {
+    display: none;
+  }
+}
+
+/* The journey outward on phones and tablets: at the bottom, with the stations in a row to swipe through. */
+@media (max-width: 1180px) {
+  #journey {
+    top: auto;
+    left: max(var(--left), var(--middle));
+    right: max(var(--right), var(--middle));
+    bottom: var(--above-timebar);
+    width: auto;
+    padding: 12px 14px;
+  }
+  #journey-then {
+    padding-right: 44px;
+  }
+  .journey-line {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: 8px -14px;
+    padding: 0 14px;
+    overflow-x: auto;
+    touch-action: pan-x;
+    scrollbar-width: none;
+  }
+  #journey-stations {
+    display: flex;
+    flex-direction: row-reverse;
+    gap: 6px;
+  }
+  .journey-line button {
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0;
+    width: auto;
+    min-height: 44px;
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.05);
+    white-space: nowrap;
+  }
+  .journey-line button::before,
+  .journey-line li button::after {
+    content: none;
+  }
+}
+@media (max-width: 1180px) and (min-width: 600px) and (min-aspect-ratio: 1/1) {
+  #journey {
+    left: auto;
+    right: var(--right);
+    width: min(320px, 42vw);
+  }
+}
+@media (max-width: 1180px) and (max-height: 500px) {
+  #journey-text,
+  #journey-name {
     display: none;
   }
 }

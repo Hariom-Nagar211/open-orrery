@@ -236,9 +236,12 @@ export function updateUniforms(t) {
   // Corona quad: faces the camera; grows to a minimum on-screen size when far away.
   const camDist = cam.distanceTo(app.sun.pos);
   const size = Math.max(app.sun.R * 9, (camDist * 0.05 * Math.tan((camera.fov * DEG) / 2)) / 0.4142);
+  // Far out in space the glow shrinks to that of a star, and deep/stars.js draws the Sun from then on.
+  const lone = smooth(2, 3.5, Math.log10(camDist / AU_TRUE));
+  app.sun.corona.visible = lone < 1;
   app.sun.corona.position.copy(app.sun.pos);
   app.sun.corona.quaternion.copy(camera.quaternion);
-  app.sun.corona.scale.setScalar(size);
+  app.sun.corona.scale.setScalar(size * (1 - 0.8 * lone));
   app.sun.corona.material.uniforms.uTime.value = t;
   app.sun.corona.material.uniforms.uDisk.value = (2 * app.sun.R) / size;
   // Ease the bloom off as the Sun fills the view, so the photosphere detail is not washed out.

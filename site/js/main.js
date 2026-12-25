@@ -14,6 +14,8 @@ import { enterSky } from './ground/view.js';
 import { goToMoment, refreshStandCard } from './stand/card.js';
 import { stand } from './stand/state.js';
 import { enterStand } from './stand/view.js';
+import { wireJourney } from './deep/card.js';
+import { closeJourney, journey, openJourney, travelTo, updateJourney } from './deep/journey.js';
 import { updateDetail } from './render/detail.js';
 import { updateEarthDay } from './render/earth-day.js';
 import { SAVE_MEMORY, TEX, loadFullMaps, loadMap, loadMapsInView } from './render/maps.js';
@@ -65,6 +67,7 @@ function tick() {
   updateDetail(now);
   updateEarthDay(now, pixelRadius(byId.earth));
   updateVisibility();
+  updateJourney(now, dt);
   updateQuality(now);
   updateSound(now);
   composer.render();
@@ -160,6 +163,7 @@ async function init() {
   wireLinks();
   wireTour();
   wireSound();
+  wireJourney();
   layoutInfo();
   camera.position.multiplyScalar(fitScreen(0.6));
   setSpeed(state.speedIdx);
@@ -219,6 +223,10 @@ async function init() {
     viewLink,
     qualityNow,
     soundNow,
+    journey,
+    openJourney,
+    closeJourney,
+    travelTo,
   };
 }
 

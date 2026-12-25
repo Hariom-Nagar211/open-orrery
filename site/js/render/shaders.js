@@ -608,6 +608,39 @@ void main() {
   #include <logdepthbuf_vertex>
 }`;
 
+// Stars in three dimensions, in parsecs from the Sun. Each is drawn in the direction in which the camera sees it, never at
+// its real distance, which would be far too large a number. Seen from home, sizes and brightness equal those of STAR_VS.
+export const DEEP_STAR_VS = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute float aAbs; // absolute magnitude
+attribute vec3 aTint;
+uniform vec3 uCam; // parsecs from the Sun
+uniform float uPR;
+varying vec3 vCol;
+void main() {
+  vec3 d = position - uCam;
+  float pc = max(length(d), 1.0e-7), m = aAbs + 5.0 * log(pc / 10.0) / log(10.0);
+  float seen = 1.0 - smoothstep(6.5, 6.54, m); // as faint as the eye can see, like the flat sky
+  vCol = aTint * seen * clamp(0.22 + pow(10.0, -0.4 * (m - 5.0)) * 0.5, 0.18, 0.95);
+  gl_Position = seen <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * modelViewMatrix * vec4(d / pc * 5.0e6, 1.0);
+  #include <logdepthbuf_vertex>
+  // Brighter than any star seen from home: it goes on growing, slowly.
+  gl_PointSize = uPR * (clamp(1.4 + (6.5 - m) * 0.45, 1.2, 5.2) + clamp((-1.95 - m) * 0.6, 0.0, 9.0));
+}`;
+
+// A bubble around home, seen from outside: brightest along its rim, where the line of sight passes through most of it.
+export const SHELL_FS = /* glsl */ `
+varying vec2 vUv;
+uniform vec3 uColor;
+uniform float uOpacity;
+void main() {
+  float r = length(vUv - 0.5) * 2.0;
+  if (r > 1.0) discard;
+  float rim = min(0.03 / max(1.0 - r * r, 1.0e-3), 1.0) * smoothstep(1.0, 0.985, r);
+  gl_FragColor = vec4(uColor * rim * uOpacity, 1.0);
+}`;
+
 // ---------- The sky from the ground ----------
 // Daylight: one scattering of sunlight along each line of sight through a round, layered atmosphere (air, dust,
 // ozone), stored in a small texture: across = angle from the Sun along the horizon, up = altitude.

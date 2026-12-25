@@ -19,6 +19,7 @@ import { listPlaces } from './places.js';
 import { soundSources, toggleSound } from './sound.js';
 import { choiceMade, closeDrawers, layoutSheet, openDrawer, toTop, wireSheet } from './sheet.js';
 import { focusOn, overview, setScaleMode } from '../view/camera.js';
+import { openJourney } from '../deep/journey.js';
 import { zoomScope } from '../view/telescope.js';
 
 export function swatchCSS(b) {
@@ -246,9 +247,7 @@ export function wireUI() {
   $('scale-comp').addEventListener('click', () => setScaleMode(false));
   $('scale-true').addEventListener('click', () => setScaleMode(true));
   $('view-head').addEventListener('click', () => {
-    $('view').classList.toggle('collapsed');
-    $('view-caret').textContent = $('view').classList.contains('collapsed') ? '▸' : '▾';
-    layoutInfo();
+    foldView(!$('view').classList.contains('collapsed'));
   });
   const tg = (id, key) =>
     $(id).addEventListener('change', (e) => {
@@ -306,6 +305,7 @@ export function wireUI() {
     } else if (k === 't' || k === 'T') setScaleMode(state.scaleTo !== 1);
     else if (k === 'm' || k === 'M') toggleSound('music');
     else if (k === 's' || k === 'S') openSky();
+    else if (k === 'j' || k === 'J') openJourney();
     else if (k === 'e' || k === 'E') {
       showTab('events');
       if (compact()) openDrawer('bodies');
@@ -329,6 +329,11 @@ function setUIHidden(hidden) {
 }
 
 // Keep the info panel clear of the View panel below it (desktop layouts).
+export function foldView(fold) {
+  $('view').classList.toggle('collapsed', fold);
+  $('view-caret').textContent = fold ? '▸' : '▾';
+  layoutInfo();
+}
 export function layoutInfo() {
   const info = $('info');
   const list = $('bodies');

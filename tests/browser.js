@@ -8,6 +8,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { checkJourney, checkLeaving, checkSky } from './journey-steps.js';
 import { checkStops } from './stand-steps.js';
 
 const [target, screenshot] = process.argv.slice(2);
@@ -285,6 +286,21 @@ try {
   if (after.gone !== '5 clouds') problems.push('speed or clouds stay changed after leaving the ground');
   if (after.comet < 5 || after.comet > 60 || after.comet !== after.cometLink)
     problems.push('a comet is shown from the wrong distance');
+
+  // SKIP_JOURNEY=1 leaves this part out, to run it at the same time elsewhere.
+  if (!process.env.SKIP_JOURNEY) {
+    await checkJourney({
+      run,
+      send,
+      expect: (fine, text) => fine || problems.push(text),
+      cut: (on) => send('Network.setBlockedURLs', { urls: on ? ['*/deep-stars*'] : [] }),
+      forgive: (what) => problems.splice(0, problems.length, ...problems.filter((p) => !what.test(p))),
+      offline: !!target && target !== 'site',
+    });
+    const expect = (fine, text) => fine || problems.push(text);
+    await checkLeaving({ run, expect });
+    await checkSky({ run, expect });
+  }
 
   // SKIP_STOPS=1 leaves this part out, to run it at the same time elsewhere.
   if (!process.env.SKIP_STOPS)
