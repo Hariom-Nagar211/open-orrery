@@ -286,14 +286,16 @@ try {
   if (after.comet < 5 || after.comet > 60 || after.comet !== after.cometLink)
     problems.push('a comet is shown from the wrong distance');
 
-  await checkStops({
-    run,
-    wait,
-    expect: (fine, text) => fine || problems.push(text),
-    cut: (on) => send('Network.setBlockedURLs', { urls: on ? ['*/ground/*'] : [] }),
-    forgive: (what) => problems.splice(0, problems.length, ...problems.filter((p) => !what.test(p))),
-    offline: !!target && target !== 'site', // everything is in the one file
-  });
+  // SKIP_STOPS=1 leaves this part out, to run it at the same time elsewhere.
+  if (!process.env.SKIP_STOPS)
+    await checkStops({
+      run,
+      wait,
+      expect: (fine, text) => fine || problems.push(text),
+      cut: (on) => send('Network.setBlockedURLs', { urls: on ? ['*/ground/*'] : [] }),
+      forgive: (what) => problems.splice(0, problems.length, ...problems.filter((p) => !what.test(p))),
+      offline: !!target && target !== 'site', // everything is in the one file
+    });
 
   // Sound: none before the first click, then music. A recording near Jupiter, wind on Mars, only music at Venus.
   const mouse = async (id) => {

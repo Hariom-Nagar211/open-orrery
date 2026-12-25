@@ -8,6 +8,7 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 - **Come down to the ground.** Zoom in on 23 worlds and sharper maps stream in from NASA and USGS, down to about 80 m per pixel on the Moon.
 - **Visit famous places.** Land at Apollo 11, look into Tycho or fly over Olympus Mons. 2,255 names on 28 worlds appear as you come close, with stories for the best-known ones and for 54 landing and impact sites. Low above eight of them, lines show where the rovers really drove, from NASA’s records and other published measurements.
 - **Stand under your own sky.** Pick your city to see tonight's stars, planets and Moon, with real daylight, rise and set times, and upcoming eclipses.
+- **Stand on the Moon and Mars.** Look around at six real stops of Apollo 17 and Perseverance, on land measured from orbit. See Earth hang over the mountains, a blue sunset on Mars, or Phobos crossing the Sun.
 - **Ride along.** Follow 20 missions on the paths they really flew, from Pioneer 10 and the Voyagers to Rosetta, Parker Solar Probe and BepiColombo. Where a path is still a plan, the card says so. The Space Station is where it is today.
 - **Watch 49 events.** From the night Galileo found Jupiter's moons in 1610 to Venus passing in front of Jupiter in 2065.
 - **See the true scale.** One switch changes from a compressed view to real sizes and distances.
@@ -55,6 +56,8 @@ Then open <http://localhost:8765>. There is nothing to install and no build step
 | Space Station, up to 3 days from its orbit data | 35 km |
 | Sun, Moon and planets in your sky | 0.01° |
 | Sunrise, sunset, moonrise and moonset | 32 seconds |
+| Sun, Earth and planets in the sky of the Moon and Mars | 0.01° |
+| Phobos and Deimos in the sky of Mars | 0.05° |
 | Start and end of solar eclipses | 6 seconds |
 | Middle of all 224 solar and 142 partial or total lunar eclipses of this century | 1 second |
 
@@ -62,7 +65,7 @@ Outside 1900–2100 the planets fall back to simpler orbits and are less exact. 
 
 ### What is real and what is painted
 
-Most maps come from spacecraft. Jupiter, Saturn, Uranus and Neptune are Hubble maps from 2019 to 2026. No spacecraft has been to Eris, so its surface is painted, and so are the clouds of Venus and the haze of Titan. The Sun is painted too, but its spots are real: every larger group since May 1874 is at the place, and as large, as observers measured it on that day. On dates without a record it shows none. Earth looks as satellites photographed it on the day shown, for any day since 24 February 2000, once you are near and time runs at 10 minutes per second or slower. For other dates, and without a connection, the clouds of one day in September 2025 stand in, and the info panel says so. Some maps were black and white and have been tinted, and areas no spacecraft has photographed are a plain tone, as on the five large moons of Uranus, or filled in from their surroundings. The info panel of every body says which is which.
+Most maps come from spacecraft. Jupiter, Saturn, Uranus and Neptune are Hubble maps from 2019 to 2026. No spacecraft has been to Eris, so its surface is painted, and so are the clouds of Venus and the haze of Titan. The Sun is painted too, but its spots are real: every larger group since May 1874 is at the place, and as large, as observers measured it on that day. On dates without a record it shows none. Earth looks as satellites photographed it on the day shown, for any day since 24 February 2000, once you are near and time runs at 10 minutes per second or slower. For other dates, and without a connection, the clouds of one day in September 2025 stand in, and the info panel says so. At the stops on the Moon and Mars, the shape of the land and the marks on it are measured from orbit: a height every 1 or 2 m nearby, 5 to 80 m farther out. Smaller rocks, the lander, the rover and their tracks are missing, and the ground right in front of you is smoother than the real one. The Martian sky is calculated from the size and material of its dust, for an ordinary amount of it. Some maps were black and white and have been tinted, and areas no spacecraft has photographed are a plain tone, as on the five large moons of Uranus, or filled in from their surroundings. The info panel of every body says which is which.
 
 A few things are changed on purpose:
 

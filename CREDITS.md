@@ -43,6 +43,16 @@ Slopes calculated from published elevation models by `tools/data/pack-relief.js`
 | Pluto, Charon | New Horizons stereo models, 300 m: Schenk et al. 2018, Icarus 314, 400 and 315, 124. NASA / JHUAPL / SwRI / LPI / USGS |
 | Phobos (shape only) | From Mars Express HRSC and Viking pictures: Willner et al. 2010, Earth and Planetary Science Letters 294, 541. ESA / DLR / FU Berlin / USGS |
 
+### Ground at the stops (`site/ground/`)
+
+Heights and brightness around six places, cut into rings by `tools/data/pack-ground.js`, which links to the exact files.
+
+| Place | Source |
+| --- | --- |
+| Apollo 17 | [Lunar Reconnaissance Orbiter Camera stereo models, 2 m and 5 m](https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_APOLLO17_2M), and the photo that goes with them. NASA / GSFC / Arizona State University, public domain |
+| Perseverance | USGS maps for the Mars 2020 landing from [HiRISE](https://doi.org/10.5066/P9REJ9JN) (1 m heights, 25 cm photo) and [CTX](https://doi.org/10.5066/P906QQT8) (20 m and 5 m) pictures. USGS / NASA / JPL-Caltech / University of Arizona / MSSS, public domain |
+| Where the stops are | Apollo 17: Haase et al. 2019, Earth and Space Science 6, 59, [doi:10.1029/2018EA000408](https://doi.org/10.1029/2018EA000408). Perseverance: [the rover's own map](https://mars.nasa.gov/mmgis-maps/M20/Layers/json/M20_waypoints.json), NASA / JPL-Caltech |
+
 ### Loaded while you explore
 
 Up close, the page loads map tiles directly from [NASA Solar System Treks](https://trek.nasa.gov) (NASA / JPL-Caltech), [USGS Astrogeology](https://astrogeology.usgs.gov) and [NASA GIBS](https://www.earthdata.nasa.gov/gibs). `site/js/data/sharper-maps.js` lists the exact layers. Pictures of Earth on the day shown are the daily corrected reflectance (true color) of the VIIRS instruments on Suomi NPP, NOAA-20 and NOAA-21 and the MODIS instruments on Terra and Aqua, also from NASA GIBS and listed in `site/js/data/earth-days.js`. Sunspots of days newer than the built-in record come from the [NOAA Space Weather Prediction Center](https://www.swpc.noaa.gov).
@@ -71,6 +81,7 @@ All clips were cut, brought to a similar loudness and re-saved by `tools/data/pa
 | --- | --- |
 | `ephemeris.json`, `spacecraft.json`, `more-paths.json`, `flight-*.json`, `small-bodies.json` | Fitted to [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) and the JPL Small-Body Database. Courtesy NASA/JPL-Caltech |
 | `shapes.json` | Vesta and Ceres, from the Dawn shape models, and Phobos, from Mars Express (as above) |
+| `mars-sky.json` | Calculated by `tools/data/mars-sky.js` from the dust described in Schneegans et al. 2024, Computer Graphics Forum 43, [doi:10.1111/cgf.15010](https://doi.org/10.1111/cgf.15010), after Ehlers et al. 2014 and Shaposhnikov et al. 2018 |
 | `stars.b64` | [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD license below, compiled from XHIP: Anderson and Francis 2012, VizieR V/137D |
 | `sunspots.b64` | Daily sunspot groups of the Royal Greenwich Observatory (1874–1976), the US Air Force and NOAA (from 1977), in the common format prepared by David Hathaway, [Solar Cycle Science](http://solarcyclescience.com/activeregions.html), formerly at NASA's Marshall Space Flight Center. The last weeks are from the Solar Region Summaries of the NOAA Space Weather Prediction Center. Groups that never grew beyond 20 millionths of the visible half of the Sun are left out |
 | `figures.json` | Constellation figures and star names from [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD license below |

@@ -1,6 +1,8 @@
 // The ground around the stops: how it is stored, and that the measured places have their right shape.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile, stat } from 'node:fs/promises';
+import { STOPS } from '../site/js/data/stops.js';
 import {
   AROUND,
   FAR,
@@ -58,4 +60,54 @@ test('a hill stands as high in the skyline as it should', () => {
   assert.ok(Math.abs(skylineAt(line, 90) - most) < 0.02, `${skylineAt(line, 90)} ${most}`);
   assert.ok(skylineAt(line, 270) < 0 && skylineAt(line, 270) > -0.2); // the empty horizon lies just below the level
   assert.equal(skylineAt(line, 360), skylineAt(line, 0));
+});
+
+// ---------- The files of the stops ----------
+const at = (id) => new URL(`../site/ground/${id}`, import.meta.url);
+const ground = {};
+for (const s of STOPS) ground[s.id] = await readGround(new Uint8Array(await readFile(at(s.id + '.bin'))));
+// Height above the ground under your feet, `meters` away, with the curve of the world put back.
+const heightAt = (stop, az, meters) =>
+  ground[stop.id][Math.round(ringAt(meters)) * AROUND + (Math.round((az / 360) * AROUND) % AROUND)] +
+  sunk(meters, stop.radius);
+
+test('every stop has its ground, and a world is no more than 5 MB', async () => {
+  const size = { moon: 0, mars: 0 };
+  for (const s of STOPS) for (const end of ['.bin', '.jpg']) size[s.world] += (await stat(at(s.id + end))).size;
+  for (const w in size) assert.ok(size[w] > 5e5 && size[w] < 5e6, `${w}: ${size[w]}`);
+});
+test('no gap close by, and you stand on the ground', () => {
+  for (const s of STOPS) {
+    const h = ground[s.id],
+      near = Math.floor(ringAt(2000)) * AROUND;
+    assert.ok(h.every(Number.isFinite), s.id);
+    for (let i = 0; i < near; i++) assert.ok(Math.abs(h[i]) < 1500, `${s.id}: ${h[i]}`);
+    assert.ok(Math.abs(h[0]) < 0.5, `${s.id} stands at ${h[0]} m`);
+  }
+});
+test('no two stops share a file', () => {
+  const kinds = new Set(STOPS.map((s) => ground[s.id].slice(300 * AROUND, 301 * AROUND).join()));
+  assert.equal(kinds.size, STOPS.length);
+});
+test('Lookout Hill lies 785 m above the landing site, from both sides', () => {
+  const [low, , high] = STOPS.filter((s) => s.world === 'mars'),
+    way = (a, b) => {
+      const n = (b.lat - a.lat) * DEG,
+        e = (b.lon - a.lon) * DEG * Math.cos(((a.lat + b.lat) / 2) * DEG);
+      return [(Math.atan2(e, n) / DEG + 360) % 360, Math.hypot(n, e) * a.radius * 1000];
+    };
+  assert.ok(Math.abs(heightAt(low, ...way(low, high)) - 785) < 25, String(heightAt(low, ...way(low, high))));
+  assert.ok(Math.abs(heightAt(high, ...way(high, low)) + 785) < 25, String(heightAt(high, ...way(high, low))));
+});
+test('Shorty is a crater next to you, and the massifs stand over the valley', () => {
+  const by = (id) => STOPS.find((s) => s.id === id);
+  // Beside the rim, somewhere within its 112 m, the ground lies 10 to 20 m deeper.
+  let deep = 0;
+  for (let az = 0; az < 360; az += 2)
+    for (let d = 20; d < 112; d += 4) deep = Math.min(deep, heightAt(by('shorty'), az, d));
+  assert.ok(deep < -10 && deep > -22, String(deep));
+  const line = skyline(ground.apollo17, 1.7);
+  // The South Massif rises 2,300 m above the valley to the south-west, the North Massif 2,100 m to the north.
+  assert.ok(skylineAt(line, 230) > 8, String(skylineAt(line, 230)));
+  assert.ok(skylineAt(line, 350) > 10, String(skylineAt(line, 350)));
 });
