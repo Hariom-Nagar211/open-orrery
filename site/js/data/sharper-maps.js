@@ -2,7 +2,7 @@
    SHARPER MAPS
    Public map servers of NASA and USGS that hand out a world in small tiles. At zoom level z
    the whole map is `width` × 2^z pixels wide; tiles are counted from 180° west and from the
-   north pole. `last` is the deepest level worth loading. `relief` worlds also have a slope map.
+   north pole. `last` is the deepest level worth loading.
    ===================================================================== */
 
 // Solar System Treks, NASA/JPL: ready-made tiles.
@@ -42,11 +42,11 @@ const gibs = (layer, last) => ({
 });
 
 export const SHARPER_MAPS = {
-  mercury: trek('Mercury', 'Mercury_MESSENGER_MDIS_Basemap_BDR_Mosaic_Global_166m', 7),
+  mercury: { ...trek('Mercury', 'Mercury_MESSENGER_MDIS_Basemap_LOI_Mosaic_Global_166m', 7), gaps: true },
   venus: usgs('venus/venus', 'MAGELLAN', 7),
-  earth: gibs('BlueMarble_ShadedRelief_Bathymetry', 7),
-  moon: { ...trek('Moon', 'LRO_WAC_Mosaic_Global_303ppd_v02', 8), relief: true },
-  mars: { ...trek('Mars', 'Mars_Viking_MDIM21_ClrMosaic_global_232m', 7), relief: true },
+  earth: gibs('BlueMarble_NextGeneration', 7),
+  moon: trek('Moon', 'LRO_WAC_Mosaic_Global_303ppd_v02', 8),
+  mars: trek('Mars', 'Mars_Viking_MDIM21_ClrMosaic_global_232m', 7),
   phobos: usgs('mars/phobos', 'VIKING', 4),
   deimos: usgs('mars/deimos', 'VIKING', 4),
   vesta: trek('Vesta', 'Vesta_Dawn_FC_HAMO_Mosaic_Global_74ppd', 6),
@@ -66,3 +66,6 @@ export const SHARPER_MAPS = {
   pluto: usgs('pluto/pluto', 'NEWHORIZONS_PLUTO_MOSAIC', 6),
   charon: usgs('pluto/charon', 'NEWHORIZONS_CHARON_MOSAIC', 5),
 };
+
+// Worlds with measured ground: maps/<id>-relief.jpg holds how steeply it rises, see tools/data/pack-relief.js.
+export const RELIEF = ['mercury', 'venus', 'earth', 'moon', 'mars', 'vesta', 'ceres', 'pluto', 'charon'];

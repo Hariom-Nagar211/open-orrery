@@ -8,7 +8,7 @@ All maps were resized and re-saved for this project. Black-and-white maps were t
 
 | World | Source |
 | --- | --- |
-| Mercury | MESSENGER global mosaic. NASA / JHUAPL / Carnegie Institution of Washington / USGS |
+| Mercury | MESSENGER MDIS low-incidence mosaic, from NASA Solar System Treks. NASA / JHUAPL / Carnegie Institution of Washington |
 | Venus | Magellan radar mosaic. NASA / JPL / USGS |
 | Earth | Blue Marble and VIIRS 2012 city lights, from NASA GIBS (see below) |
 | Earth's clouds | Made from VIIRS true-color pictures of 25 and 26 September 2025 by the Suomi NPP, NOAA-20 and NOAA-21 satellites, from NASA Worldview Snapshots and GIBS (see below). NASA / NOAA |
@@ -16,7 +16,7 @@ All maps were resized and re-saved for this project. Black-and-white maps were t
 | Mars | Viking MDIM 2.1 color mosaic and MOLA relief. NASA / JPL / GSFC / USGS |
 | Vesta, Ceres | Dawn framing camera mosaics and shape models. NASA / JPL-Caltech / UCLA / MPS / DLR / IDA / USGS |
 | Jupiter, Saturn, Uranus, Neptune | Hubble maps, 2019 to 2026, from the [OPAL program](https://archive.stsci.edu/hlsp/opal). NASA / ESA / STScI (see below) |
-| Phobos, Deimos | Viking mosaics. NASA / JPL / USGS |
+| Phobos, Deimos | Viking mosaics. NASA / JPL / USGS. Shape of Phobos: see below |
 | Io, Europa, Ganymede, Callisto | Galileo and Voyager mosaics. NASA / JPL / USGS |
 | Titan, Rhea, Enceladus | Cassini mosaics (Rhea with Voyager). NASA / JPL / Space Science Institute / USGS |
 | Mimas, Tethys, Dione, Iapetus | Cassini mosaics (Dione and Iapetus with Voyager), NASA / JPL / Space Science Institute / USGS, for Mimas also DLR. Colors from the Cassini color maps [PIA18437](https://science.nasa.gov/photojournal/color-maps-of-mimas-2014/), [PIA18439](https://science.nasa.gov/photojournal/color-maps-of-tethys-2014/), [PIA18434](https://science.nasa.gov/photojournal/color-maps-of-dione-2014/) and [PIA18436](https://science.nasa.gov/photojournal/color-maps-of-iapetus-2014/). NASA / JPL-Caltech / Space Science Institute / Lunar and Planetary Institute |
@@ -29,6 +29,20 @@ This work used data acquired from the NASA/ESA HST Space Telescope, associated w
 
 We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).
 
+### Relief (`site/maps/*-relief.jpg`)
+
+Slopes calculated from published elevation models by `tools/data/pack-relief.js`, which links to the exact files. On Mercury, Vesta, Ceres, Pluto and Charon, the shading that these slopes explain was also taken out of the photographed maps.
+
+| World | Elevation model |
+| --- | --- |
+| Moon, Mars | LOLA and MOLA laser altimeters. NASA / GSFC / MIT |
+| Mercury | MESSENGER stereo model, 665 m. NASA / JHUAPL / Carnegie Institution of Washington / DLR / USGS |
+| Venus | Magellan radar altimetry, 4,641 m. NASA / JPL / USGS |
+| Earth | ETOPO 2022, 60 arc-seconds, [doi:10.25921/fd45-gt74](https://doi.org/10.25921/fd45-gt74). NOAA National Centers for Environmental Information, public domain |
+| Vesta, Ceres | Dawn stereo models from the high-altitude mapping orbit. NASA / JPL-Caltech / UCLA / MPS / DLR / IDA / USGS |
+| Pluto, Charon | New Horizons stereo models, 300 m: Schenk et al. 2018, Icarus 314, 400 and 315, 124. NASA / JHUAPL / SwRI / LPI / USGS |
+| Phobos (shape only) | From Mars Express HRSC and Viking pictures: Willner et al. 2010, Earth and Planetary Science Letters 294, 541. ESA / DLR / FU Berlin / USGS |
+
 ### Loaded while you explore
 
 Up close, the page loads map tiles directly from [NASA Solar System Treks](https://trek.nasa.gov) (NASA / JPL-Caltech), [USGS Astrogeology](https://astrogeology.usgs.gov) and [NASA GIBS](https://www.earthdata.nasa.gov/gibs). `site/js/data/sharper-maps.js` lists the exact layers.
@@ -38,7 +52,7 @@ Up close, the page loads map tiles directly from [NASA Solar System Treks](https
 | File | Source |
 | --- | --- |
 | `ephemeris.json`, `spacecraft.json`, `more-paths.json`, `small-bodies.json` | Fitted to [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) and the JPL Small-Body Database. Courtesy NASA/JPL-Caltech |
-| `shapes.json` | Vesta and Ceres, from the Dawn shape models (as above) |
+| `shapes.json` | Vesta and Ceres, from the Dawn shape models, and Phobos, from Mars Express (as above) |
 | `stars.b64` | [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD license below, compiled from XHIP: Anderson and Francis 2012, VizieR V/137D |
 | `figures.json` | Constellation figures and star names from [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD license below |
 | `places.json` | [GeoNames](https://www.geonames.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reduced to towns above 15,000 people and repacked |

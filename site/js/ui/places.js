@@ -63,12 +63,16 @@ export async function visit(p) {
   // Seen from straight above, a feature fills about half of the picture.
   const tall = Math.tan((camera.fov * DEG) / 2),
     fov = 2 * Math.atan(tall * Math.min(1, camera.aspect)),
-    low = Math.max(closest(b) * (path ? 0.6 : 1.15), navigator.onLine || path ? 0 : 0.17), // without sharper maps, stay higher
-    height = path
-      ? Math.max(low, (camera.aspect < 0.8 ? 1.5 : 0.8) * goodHeight(path.wide, 1, fov)) // a phone's card hides half of the picture
-      : p.site
-        ? Math.max(0.06, low)
-        : clamp(goodHeight(p.size * b.radius, b.radius, fov), low, 2.2);
+    ground = p.at.length() - 1, // of a world that is not round
+    // Without sharper maps, stay higher.
+    low = Math.max((closest(b, above(p)) - ground) * (path ? 0.6 : 1.15), navigator.onLine || path ? 0 : 0.17),
+    height =
+      ground +
+      (path
+        ? Math.max(low, (camera.aspect < 0.8 ? 1.5 : 0.8) * goodHeight(path.wide, 1, fov)) // a phone's card hides half of the picture
+        : p.site
+          ? Math.max(0.06, low)
+          : clamp(goodHeight(p.size * b.radius, b.radius, fov), low, 2.2));
   const then = state.days,
     winter = nextLight(b.id, p.lat, p.lon, then) === null && b.parent === VOYAGER.parent,
     light = nextLight(b.id, p.lat, p.lon, winter ? utcDays(VOYAGER.at) : then);

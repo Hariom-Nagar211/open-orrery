@@ -33,7 +33,7 @@ Then open <http://localhost:8765>. There is nothing to install and no build step
 
 ### One file, no internet
 
-`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 28 MB). Double-click it to open it, even offline. Only the sharper maps need a connection.
+`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 31 MB). Double-click it to open it, even offline. Only the sharper maps need a connection.
 
 ## How accurate is it?
 
@@ -66,7 +66,6 @@ A few things are changed on purpose:
 - Worlds stand where they are at the time on the clock. Only the telescope views and the sky from your city show them where they were when their light set out.
 - Stars, the Milky Way, faint rings (all but Saturn's), comet tails and the Sun's corona are brighter than your eye would see them.
 - Asteroids are dots, and spacecraft are drawn many kilometers long, because you could not see them otherwise.
-- The relief of the Moon and Mars is shaded more strongly than it is.
 - Clouds and storms on the giant planets do not change. They stay as they were on the day of the picture, and turn at one speed.
 
 ### What it loads from elsewhere

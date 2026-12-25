@@ -3,14 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import * as P from '../site/js/astro/places.js';
-import { bodyKm, lunarOrientation, moonVector, poleAt, toTDB } from '../site/js/astro/orbits.js';
+import { bodyKm, lunarOrientation, moonAxes, poleAt, toTDB } from '../site/js/astro/orbits.js';
 import { DEG, eclToThree } from '../site/js/core/constants.js';
 import { loadJSON } from '../site/js/core/files.js';
 import { MOON_DEFS, PLANET_DEFS } from '../site/js/data/bodies.js';
 import { LANDINGS, LANDING_SOURCES } from '../site/js/data/landings.js';
 import { LANDMARKS } from '../site/js/data/landmarks.js';
 import { SHARPER_MAPS } from '../site/js/data/sharper-maps.js';
-import { poleFrame } from '../site/js/render/frames.js';
+import { axesFrame, poleFrame } from '../site/js/render/frames.js';
 
 const data = await loadJSON('surface-names.json');
 const names = Object.fromEntries(Object.keys(data.places).map((id) => [id, P.readNames(data, id)]));
@@ -115,19 +115,11 @@ test('the Sun stands where the scene lights the ground', () => {
     [ra, dec, W] = lunarOrientation(d);
   luna.quaternion.copy(poleFrame(ra, dec).quat);
   check('moon', luna, (W % 360) * DEG);
-  for (const [id, parent] of [
-    ['io', 'jupiter'],
-    ['titan', 'saturn'],
-    ['triton', 'neptune'],
-    ['iapetus', 'saturn'],
-    ['miranda', 'uranus'],
-  ]) {
+  for (const id of ['io', 'titan', 'triton', 'iapetus', 'phobos']) {
     const group = new THREE.Object3D(),
-      { pole } = PLANET_DEFS.find((p) => p.id === parent),
-      own = MOON_DEFS.find((m) => m.id === id).pole;
-    group.up.copy(poleFrame(...(own || poleAt(pole, d))).P);
-    group.lookAt(eclToThree(...moonVector(id, d), new THREE.Vector3()).negate());
-    check(id, group, -Math.PI / 2);
+      { N, X } = moonAxes(id, d);
+    axesFrame(X, N, group.quaternion);
+    check(id, group, 0);
   }
 });
 
@@ -180,4 +172,14 @@ test('no name appears twice on a world', () => {
 test('coordinates read naturally', () => {
   assert.equal(P.formatSpot(0.67416, 23.47314), '0.67° N, 23.47° E');
   assert.equal(P.formatSpot(-43.3, 348.78), '43.30° S, 11.22° W');
+});
+
+test('a visit to a moon waits until the shadow of its planet has passed', () => {
+  // Phobos is in the shadow of Mars for up to an hour of its 7.65-hour orbit, in its eclipse seasons.
+  const start = days('2026-09-01T00:00Z'),
+    minutes = Array.from({ length: 460 }, (_, k) => start + k / 1440),
+    dark = minutes.filter((t) => P.inShadow('phobos', t));
+  assert.ok(dark.length > 40 && dark.length < 65, String(dark.length));
+  const light = P.nextLight('phobos', 0, 0, dark[5]);
+  assert.ok(light > dark.at(-1) && !P.inShadow('phobos', light));
 });

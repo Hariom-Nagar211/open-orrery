@@ -6,7 +6,7 @@
    ===================================================================== */
 import { DEG, clamp, eqToEcl, wrapDeg } from '../core/constants.js';
 import { MOON_DEFS, PLANET_DEFS } from '../data/bodies.js';
-import { bodyKm, lunarOrientation, moonPeriod, moonVector, poleAt, toTDB } from './orbits.js';
+import { bodyKm, lunarOrientation, moonAxes, moonPeriod, moonVector, poleAt, toTDB } from './orbits.js';
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -38,11 +38,9 @@ export function underSun(id, days) {
     moon = MOON_DEFS.find((m) => m.id === id);
   let toZero, toEast, north;
   if (moon && id !== 'moon') {
-    // Longitude 0 faces the planet, north follows the planet's pole.
-    toZero = unit(moonVector(id, d).map((x) => -x));
-    const [ra, dec] = moon.pole || poleAt(PLANET_DEFS.find((p) => p.id === moon.parent).pole, d);
-    toEast = unit(cross(poleVector(ra, dec), toZero));
-    north = cross(toZero, toEast);
+    const axes = moonAxes(id, d);
+    [toZero, north] = [axes.X, axes.N];
+    toEast = cross(north, toZero);
   } else {
     const pole = moon ? null : PLANET_DEFS.find((p) => p.id === id).pole;
     const [ra, dec, W] = moon ? lunarOrientation(d) : [...poleAt(pole, d), pole.W0 + pole.Wd * (pole.ut ? days : d)];
@@ -63,6 +61,16 @@ export function sunHeight(id, lat, lon, days) {
   const s = underSun(id, days);
   return Math.asin(clamp(dot(onSphere(lat, lon), onSphere(s.lat, s.lon)), -1, 1)) / DEG;
 }
+// Is the middle of a moon in the shadow of its planet?
+export function inShadow(id, days) {
+  const moon = MOON_DEFS.find((m) => m.id === id);
+  if (!moon) return false;
+  const d = toTDB(days),
+    v = moonVector(id, d),
+    sun = unit(bodyKm(id, d).map((x) => -x)),
+    toward = dot(v, sun);
+  return toward < 0 && Math.hypot(...cross(v, sun)) < PLANET_DEFS.find((p) => p.id === moon.parent).radius;
+}
 // From one noon to the next, in days.
 export function solarDay(id) {
   const moon = MOON_DEFS.find((m) => m.id === id),
@@ -76,12 +84,13 @@ const LIT = 10, // degrees above the horizon: enough to see the ground well
 // The next time a place is in good light: the given time itself if it already is, or null where the Sun does not
 // rise within a day of that world.
 export function nextLight(id, lat, lon, days) {
-  if (sunHeight(id, lat, lon, days) > LIT) return days;
+  const height = (t) => (inShadow(id, t) ? -90 : sunHeight(id, lat, lon, t));
+  if (height(days) > LIT) return days;
   const step = solarDay(id) / 120,
-    height = Array.from({ length: 123 }, (_, k) => sunHeight(id, lat, lon, days + k * step)),
-    best = Math.max(...height);
+    heights = Array.from({ length: 123 }, (_, k) => height(days + k * step)),
+    best = Math.max(...heights);
   if (best < 3) return null;
-  return days + height.findIndex((h) => h > Math.min(MORNING, 0.7 * best)) * step;
+  return days + heights.findIndex((h) => h > Math.min(MORNING, 0.7 * best)) * step;
 }
 // Height, in radii, from which a feature fills about half of a view that is `fov` radians tall.
 export const goodHeight = (km, radius, fov) => km / radius / Math.tan(fov / 2);

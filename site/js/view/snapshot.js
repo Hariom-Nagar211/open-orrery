@@ -136,7 +136,7 @@ function aim(b, v) {
     dir.add(new THREE.Vector3(0.3, 0.3, 0)).normalize();
     dist = R * b.viewFactor;
   }
-  cutTo(b, dir, Math.max(dist, b.mesh ? R * (1 + closest(b)) : R));
+  cutTo(b, dir, Math.max(dist, b.mesh ? R * (1 + closest(b, dir)) : R));
   if (!v.over || !b.mesh) return;
   holdGround(b, v.over[2] / b.radius, v.slow ?? undefined);
   // A link from the ground of a cloudy world: they come back once you leave, as for a visit.
