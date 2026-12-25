@@ -1,0 +1,73 @@
+# How Open Orrery fits together
+
+A map of the code for anyone who wants to change it. [CONTRIBUTING.md](../CONTRIBUTING.md) has the commands and the ground rules.
+
+The site is plain JavaScript modules in `site/js/`, loaded by the browser as they are. Three.js draws, everything else is written here. There is no framework and no build step. `npm run build` only packs the same files into one.
+
+## From a date to a picture
+
+```mermaid
+flowchart LR
+  D[state.days<br>the date] --> A[astro/<br>positions in km]
+  A --> U[view/update.js<br>places bodies in the scene]
+  U --> C[view/camera.js<br>places the camera]
+  C --> J[deep/journey.js<br>stars beyond the planets]
+  J --> R[render/<br>draws]
+```
+
+Everything follows from one number, `state.days`: days since 2000-01-01 12:00 UTC. Nothing is stored from frame to frame that the date could not give again, so jumping to 1610 is as easy as waiting a second.
+
+`tick()` in `main.js` runs once per frame, in this order:
+
+1. Move the clock and stop at the end of an event.
+2. `updateSystem()` puts every body, spacecraft and trail where it is on that date.
+3. `updateCamera()` moves the camera: following a body, flying, or looking through one of the special views below.
+4. `updateUniforms()` tells the shaders where the Sun, the shadows and the camera are.
+5. `updateDetail()` and `updateEarthDay()` load sharper maps when you are close.
+6. `updateVisibility()` decides which labels, orbits and dots show. `updateJourney()` does the same for what lies beyond the planets.
+7. Draw, then refresh the numbers in the panels.
+
+## The folders
+
+| Folder    | Its job                                                 | May use          |
+| --------- | ------------------------------------------------------- | ---------------- |
+| `core/`   | Constants, shared `state`, number formats, files, links | nothing else     |
+| `data/`   | Facts and lists: bodies, events, stops, landing sites   | `core/`          |
+| `astro/`  | Positions, rotation, brightness, light travel time      | `core/`, `data/` |
+| `render/` | Renderer, shaders, maps, quality                        | all above        |
+| `scene/`  | Builds the objects once at the start                    | all above        |
+| `view/`   | Camera, labels, picking, what changes every frame       | all              |
+| `ground/` | The sky from your city                                  | all              |
+| `stand/`  | Standing on the Moon and Mars                           | all              |
+| `deep/`   | The journey outward, to the stars                       | all              |
+| `ui/`     | Panels, events, links, tour, sound                      | all              |
+
+`astro/` draws nothing and needs no browser. That is why the tests can compare it with JPL's numbers in seconds. Keep it that way: put the math there, and what draws it elsewhere. `deep/stations.js` and `core/link-format.js` follow the same rule.
+
+## Things to know before changing something
+
+**Units.** `astro/` works in kilometers and ecliptic J2000. `eclToThree()` turns that into the axes of the scene, where up is north of the ecliptic. In true scale one unit is 10,000 km.
+
+**Two scales.** Every distance and radius has a compressed and a true value, and `state.scaleT` goes from 0 to 1 between them. Use `displayRadius()` and `planetDistScale()` instead of numbers of your own.
+
+**Special views.** `app.scope` is empty in the ordinary view. A telescope event, the city sky and a stop each fill it and place the camera themselves. `leaveScope()` ends all of them. The journey outward is not one of them: it is the ordinary camera, allowed to go farther.
+
+**The last choice wins.** Files load while the visitor may already have chosen something else. `startWait()` in `scene/spacecraft.js` returns a function that tells whether the choice still counts. Ask it after every `await`.
+
+**Very large numbers.** Graphics cards calculate with about seven digits. So positions are subtracted from the camera on the processor, or stars are drawn in their direction instead of at their distance (`DEEP_STAR_VS`).
+
+**Shared helpers.** `window.orrery` in the browser console holds the state, the bodies and the main functions. The browser tests use it too.
+
+## Recipes
+
+**Add an event.** Add an entry to `EVENTS` in `data/events.js`; the comment above the list explains the fields. If you name a time, add a check to `tests/events.test.js`.
+
+**Add a moon or planet.** Add it to `MOON_DEFS` or `PLANET_DEFS` in `data/bodies.js`, with its orbit, pole and facts, and say in `SURFACES` where its map comes from. Put the map in `site/maps/`, its name into `MAPS` in `main.js`, and run `node tools/data/pack-previews.js` for the small copy. Compare its position with JPL Horizons in `tests/positions.test.js`.
+
+**Add a stop on the ground.** Add it to `STOPS` in `data/stops.js` with a source for its position, then run `tools/data/pack-ground.js`. It downloads about 1 GB of measured heights and writes two small files.
+
+**Add a station to the journey outward.** Add it to `STATIONS` in `deep/stations.js`: a function that gives its place on any date, a text, and how far the camera stands. The panel, the keyboard and links follow by themselves. Add its published distance to `tests/journey.test.js`.
+
+**Add something else beyond the planets.** Give it a file of its own in `deep/` with the same three parts as `deep/stars.js`: build, `update` with the camera's place and an opacity, and `dispose`. Call it from `deep/journey.js`.
+
+**Add data.** Write a script in `tools/data/` that makes the packed file from the original, and say at the top where the original comes from. Check its license and list it in [CREDITS.md](../CREDITS.md). Data limited to non-commercial use cannot go in, because everyone may use this project for anything.

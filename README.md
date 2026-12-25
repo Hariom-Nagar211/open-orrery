@@ -9,6 +9,7 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 - **Visit famous places.** Land at Apollo 11, look into Tycho or fly over Olympus Mons. 2,255 names on 28 worlds appear as you come close, with stories for the best-known ones and for 54 landing and impact sites. Low above eight of them, lines show where the rovers really drove, from NASA’s records and other published measurements.
 - **Stand under your own sky.** Pick your city to see tonight's stars, planets and Moon, with real daylight, rise and set times, and upcoming eclipses.
 - **Stand on the Moon and Mars.** Look around at six real stops of Apollo 17 and Perseverance, on land measured from orbit. See Earth hang over the mountains, a blue sunset on Mars, or Phobos crossing the Sun.
+- **Leave it all behind.** Keep zooming out, past Voyager 1 and the nearest star, until the Sun is lost among 109,000 real stars at their measured distances. A small ring always marks home.
 - **Ride along.** Follow 20 missions on the paths they really flew, from Pioneer 10 and the Voyagers to Rosetta, Parker Solar Probe and BepiColombo. Where a path is still a plan, the card says so. The Space Station is where it is today.
 - **Watch 49 events.** From the night Galileo found Jupiter's moons in 1610 to Venus passing in front of Jupiter in 2065.
 - **See the true scale.** One switch changes from a compressed view to real sizes and distances.
@@ -24,6 +25,8 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 | ![The lumpy asteroid Vesta with grooves and craters in low sunlight](docs/images/vesta.jpg) | ![Three dashed paths across a valley between mountains on the Moon](docs/images/apollo17.jpg) | ![Constellations, the Moon and Saturn over the western horizon](docs/images/night.jpg) |
 | **Standing where Apollo 17 landed** | **The delta Perseverance explored** | **Sunset on Mars** |
 | ![A flat-topped mountain under a black sky with Earth above it](docs/images/moon-stand.jpg) | ![Pale cliffs under an orange sky](docs/images/mars-delta.jpg) | ![The Sun with a blue glow just above the crater rim](docs/images/mars-sunset.jpg) |
+| **The planets from far above** | **Looking home from the nearest star** | **How far our radio has spread** |
+| ![Orbits of the outer planets around a small bright center, with Neptune in front](docs/images/journey-planets.jpg) | ![A ring marked Home around one faint star in front of the Milky Way](docs/images/journey-proxima.jpg) | ![A blue bubble around home among the stars](docs/images/journey-radio.jpg) |
 
 ## Run it
 
@@ -74,6 +77,7 @@ A few things are changed on purpose:
 - The view you start in squeezes distances and enlarges the planets. Press **True scale** for the real ones.
 - Worlds stand where they are at the time on the clock. Only the telescope views and the sky from your city show them where they were when their light set out.
 - Stars, the Milky Way, faint rings (all but Saturn's), comet tails and the Sun's corona are brighter than your eye would see them.
+- Among the stars, distances get less certain the farther you go, and beyond a few hundred light-years many faint stars are missing. The stars stay where they were measured; their own slow motion is left out. 203 stars that the eye can see, but whose distance is not known reliably, stand 3,300 light-years away. The blue bubble of radio waves is drawn, because nobody could see it.
 - Asteroids are dots, and spacecraft are drawn many kilometers long, because you could not see them otherwise.
 - Space is silent. Only the sounds of Mars were recorded by microphones; the others are radio and plasma signals turned into sound, some of them sped up or slowed down, and a label says so. Worlds without a recording stay silent. The music is just music.
 - Clouds and storms on the giant planets do not change. They stay as they were on the day of the picture, and turn at one speed.

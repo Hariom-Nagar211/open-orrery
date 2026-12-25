@@ -12,7 +12,7 @@ npm run test:browser   # plays every event in Chrome or Edge, then acts as a pho
 npm run format
 ```
 
-The site is plain JavaScript modules with no build step.
+The site is plain JavaScript modules with no build step. [docs/architecture.md](docs/architecture.md) shows how the parts work together, with recipes for adding a world, an event, a stop or a star station.
 
 | Folder in `site/js/` | What it holds |
 | --- | --- |
@@ -23,6 +23,8 @@ The site is plain JavaScript modules with no build step.
 | `scene/` | Builds the bodies, belts, stars, spacecraft and comets |
 | `view/` | Camera, labels, names on the ground, picking, gestures, and what changes every frame |
 | `ground/` | The sky from your city |
+| `stand/` | Standing at a stop on the Moon or Mars |
+| `deep/` | The journey outward: the stars around the Sun, and the stations on the way |
 | `ui/` | Panels, events, controls, the tour and links. `sheet.js` arranges the panels on phones and tablets |
 
 Recordings are listed in `data/sounds.js` and played by `ui/sound.js`. Only real recordings go in, with a source, and signals that were made audible say so.
