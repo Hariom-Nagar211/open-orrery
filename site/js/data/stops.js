@@ -1,0 +1,101 @@
+/* =====================================================================
+   REAL STOPS ON OTHER WORLDS, where you can stand
+   Latitude is planetocentric, longitude counts east, both in degrees. `radius`: from the middle of the world to the
+   ground, in km. `eye`: height of the eye above the ground, in meters. `fine`: how far apart the measured heights are.
+   ===================================================================== */
+const HAASE = {
+  text: 'Haase et al. 2019, Earth and Space Science 6, 59',
+  url: 'https://doi.org/10.1029/2018EA000408',
+};
+const ROVER = {
+  text: 'NASA / JPL, Perseverance’s own map of its stops',
+  url: 'https://mars.nasa.gov/mmgis-maps/M20/Layers/json/M20_waypoints.json',
+};
+export const STOPS = [
+  {
+    id: 'apollo17',
+    world: 'moon',
+    site: 'Apollo 17',
+    name: 'Landing site',
+    lat: 20.19091,
+    lon: 30.77168,
+    radius: 1734.7739,
+    eye: 1.7,
+    when: '1972-12-11T19:55',
+    moment: 'The landing',
+    text: 'Gene Cernan and Harrison Schmitt landed here in December 1972 and stayed for three days. The valley is deeper than the Grand Canyon, with mountains on both sides.',
+    source: HAASE,
+  },
+  {
+    id: 'shorty',
+    world: 'moon',
+    site: 'Apollo 17',
+    name: 'Shorty crater',
+    lat: 20.21527,
+    lon: 30.62555,
+    radius: 1734.8538,
+    eye: 1.7,
+    when: '1972-12-13T05:00',
+    moment: 'The astronauts’ visit',
+    text: 'A crater 112 meters wide. On its rim Schmitt noticed orange soil: tiny beads of glass, thrown out by a fountain of lava more than 3 billion years ago.',
+    source: HAASE,
+  },
+  {
+    id: 'north-massif',
+    world: 'moon',
+    site: 'Apollo 17',
+    name: 'North Massif',
+    lat: 20.29031,
+    lon: 30.79981,
+    radius: 1734.8383,
+    eye: 1.7,
+    when: '1972-12-14T01:30',
+    moment: 'The astronauts’ visit',
+    text: 'On the slope of a mountain, above the valley floor. A boulder as big as a house had rolled down to here and broken into five pieces.',
+    source: HAASE,
+  },
+  {
+    id: 'perseverance',
+    world: 'mars',
+    site: 'Perseverance',
+    name: 'Landing site',
+    lat: 18.44463,
+    lon: 77.45089,
+    radius: 3391.9365,
+    eye: 2,
+    when: '2021-02-18T20:55',
+    moment: 'The landing',
+    text: 'The floor of Jezero crater, which held a lake more than 3.5 billion years ago. The rover landed here in February 2021.',
+    source: ROVER,
+  },
+  {
+    id: 'delta',
+    world: 'mars',
+    site: 'Perseverance',
+    name: 'Foot of the delta',
+    lat: 18.45383,
+    lon: 77.41414,
+    radius: 3391.96,
+    eye: 2,
+    when: '2022-04-14T06:00',
+    moment: 'The rover arrives',
+    text: 'Where a river once met the lake and dropped its mud and sand. The rover came here in April 2022 to look for signs of ancient life.',
+    source: ROVER,
+  },
+  {
+    id: 'lookout-hill',
+    world: 'mars',
+    site: 'Perseverance',
+    name: 'Lookout Hill',
+    lat: 18.45753,
+    lon: 77.26853,
+    radius: 3392.72,
+    eye: 2,
+    when: '2024-12-10T12:00',
+    moment: 'The rover arrives',
+    text: 'The rim of Jezero crater, about 785 meters above the landing site. The rover climbed for three and a half months to get here in December 2024.',
+    source: ROVER,
+  },
+];
+export const stopById = (id) => STOPS.find((s) => s.id === id) ?? null;
+export const stopsAt = (site) => STOPS.filter((s) => s.site === site);
