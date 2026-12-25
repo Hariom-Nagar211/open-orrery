@@ -952,20 +952,23 @@ export const SURFACES = {
     false,
     'Painted by a shader. The number of spots follows the real 11-year cycle, but where they appear is invented. The corona is drawn far brighter than it is.',
   ],
-  mercury: [true, 'MESSENGER global mosaic (NASA / USGS). Black-and-white original, tinted.'],
+  mercury: [
+    true,
+    'MESSENGER mosaic taken with the Sun high (NASA / JHUAPL / Carnegie). Black-and-white original, tinted. Relief measured by MESSENGER, true to scale. The shading left in the pictures was taken out, so that light and shadow follow the Sun.',
+  ],
   venus: [
     false,
-    'Painted cloud tops, nearly without marks, as the eye would see them. Underneath is the real Magellan radar map (NASA / USGS): turn off “Clouds & haze” to see it.',
+    'Painted cloud tops, nearly without marks, as the eye would see them. Underneath is the real Magellan radar map (NASA / USGS): turn off “Clouds & haze” to see it. Relief measured by Magellan’s radar, true to scale.',
   ],
   earth: [
     true,
-    'Blue Marble land and sea floor, VIIRS 2012 city lights (NASA GIBS). Clouds and sea ice are from satellite pictures of one day, 25 September 2025, not live weather. Very close up, the finest cloud edges are invented.',
+    'Blue Marble land and sea floor, VIIRS 2012 city lights (NASA GIBS). Clouds and sea ice are from satellite pictures of one day, 25 September 2025, not live weather. Measured relief of the land (NOAA), true to scale. Very close up, the finest cloud edges are invented.',
   ],
   moon: [
     true,
-    'Lunar Reconnaissance Orbiter color and laser-altimeter relief (NASA SVS / USGS). The glow of earthlight on its night side is brightened so that you can see it.',
+    'Lunar Reconnaissance Orbiter color and laser-altimeter relief, true to scale (NASA SVS / USGS). The glow of earthlight on its night side is brightened so that you can see it.',
   ],
-  mars: [true, 'Viking color mosaic (NASA / USGS, color-balanced) with MOLA laser-altimeter relief.'],
+  mars: [true, 'Viking color mosaic (NASA / USGS, color-balanced) with MOLA laser-altimeter relief, true to scale.'],
   jupiter: [true, 'Hubble map, December 2025 (NASA / ESA / STScI, OPAL program). The storms have drifted since.'],
   saturn: [
     true,
@@ -981,21 +984,24 @@ export const SURFACES = {
   ],
   pluto: [
     true,
-    'New Horizons color map, 2015 (NASA / JHUAPL / SwRI). The far south (22% of the globe) was in darkness and is filled in. The blue haze is real, but drawn a little brighter.',
+    'New Horizons color map, 2015 (NASA / JHUAPL / SwRI). The far south (22% of the globe) was in darkness and is filled in. Relief was measured on 40% of the globe, the side New Horizons saw best, and is true to scale. The rest looks smoother than it is. The blue haze is real, but drawn a little brighter.',
   ],
   vesta: [
     true,
-    'Dawn camera mosaic wrapped on the shape Dawn measured, 2011–2012 (NASA / DLR / USGS). Black-and-white original, tinted and evened out. The far north (3% of the surface) was in darkness and is filled in.',
+    'Dawn camera mosaic wrapped on the shape Dawn measured, 2011–2012 (NASA / DLR / USGS). Black-and-white original, tinted and evened out. The far north (3% of the surface) was in darkness and is filled in. Measured relief, true to scale. Its shadows were taken out of the pictures, so that they follow the Sun. Very close up, some of the original shading remains.',
   ],
   ceres: [
     true,
-    'Dawn camera mosaic wrapped on the shape Dawn measured, 2015 (NASA / DLR / USGS). Black-and-white original, tinted. Dark areas at the poles (1% of the surface) are filled in.',
+    'Dawn camera mosaic wrapped on the shape Dawn measured, 2015 (NASA / DLR / USGS). Black-and-white original, tinted. Dark areas at the poles (1% of the surface) are filled in. Measured relief, true to scale. Its shadows were taken out of the pictures, so that they follow the Sun. Very close up, some of the original shading remains.',
   ],
   eris: [
     false,
     'Painted: no spacecraft has been there, and telescopes only see a dot. Its size, brightness, tilt and spin are measured. The markings are invented.',
   ],
-  phobos: [true, 'Viking mosaic (NASA / USGS). Black-and-white original, tinted. The real moon is potato-shaped.'],
+  phobos: [
+    true,
+    'Viking mosaic (NASA / USGS) wrapped on the shape measured from Mars Express and Viking pictures (ESA / DLR / FU Berlin). The two fit to within about 3°. Black-and-white original, tinted.',
+  ],
   deimos: [true, 'Viking mosaic (NASA / USGS). Black-and-white original, tinted. The real moon is potato-shaped.'],
   io: [true, 'Galileo and Voyager color mosaic (NASA / USGS).'],
   europa: [true, 'Galileo and Voyager mosaic (NASA / USGS). Black-and-white original, tinted.'],
@@ -1031,7 +1037,7 @@ export const SURFACES = {
   ],
   charon: [
     true,
-    'New Horizons mosaic, 2015 (NASA / USGS), tinted. The far south (27% of the globe) was in darkness and is filled in.',
+    'New Horizons mosaic, 2015 (NASA / USGS), tinted. The far south (27% of the globe) was in darkness and is filled in. Relief was measured on 22% of the globe, the part New Horizons saw best, and is true to scale. The rest looks smoother than it is.',
   ],
 };
 
