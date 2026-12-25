@@ -4,7 +4,7 @@ The code is under the [MIT License](LICENSE). The maps, data and libraries below
 
 ## Maps (`site/maps/`)
 
-All maps were resized and re-saved for this project. Black-and-white maps were tinted, and unphotographed areas were filled in. NASA and USGS material is generally free to reuse, with credit and without implying endorsement ([NASA guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/), [USGS Astrogeology policy](https://astrogeology.usgs.gov/about/using-our-images)).
+All maps were resized and re-saved for this project. Black-and-white maps were tinted, and unphotographed areas were filled in, on moons with a plain tone. NASA and USGS material is generally free to reuse, with credit and without implying endorsement ([NASA guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/), [USGS Astrogeology policy](https://astrogeology.usgs.gov/about/using-our-images)).
 
 | World | Source |
 | --- | --- |
@@ -33,11 +33,13 @@ We acknowledge the use of imagery provided by services from NASA's Global Imager
 
 Up close, the page loads map tiles directly from [NASA Solar System Treks](https://trek.nasa.gov) (NASA / JPL-Caltech), [USGS Astrogeology](https://astrogeology.usgs.gov) and [NASA GIBS](https://www.earthdata.nasa.gov/gibs). `site/js/data/sharper-maps.js` lists the exact layers.
 
+The orbit of the Space Station comes from [CelesTrak](https://celestrak.org/NORAD/elements/), which republishes the elements of the U.S. Space Force. The model that goes with them, SGP4, follows Spacetrack Report No. 3 (Hoots and Roehrich 1980) and its revision (Vallado and others, AIAA 2006-6753).
+
 ## Data (`site/data/`)
 
 | File | Source |
 | --- | --- |
-| `ephemeris.json`, `spacecraft.json`, `more-paths.json`, `small-bodies.json` | Fitted to [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) and the JPL Small-Body Database. Courtesy NASA/JPL-Caltech |
+| `ephemeris.json`, `spacecraft.json`, `more-paths.json`, `flight-*.json`, `small-bodies.json` | Fitted to [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) and the JPL Small-Body Database. Courtesy NASA/JPL-Caltech |
 | `shapes.json` | Vesta and Ceres, from the Dawn shape models (as above) |
 | `stars.b64` | [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD license below, compiled from XHIP: Anderson and Francis 2012, VizieR V/137D |
 | `figures.json` | Constellation figures and star names from [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD license below |

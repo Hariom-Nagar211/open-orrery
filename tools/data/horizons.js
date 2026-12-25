@@ -5,7 +5,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const J2000 = 2451545;
-export const days = (utc) => Date.parse(utc.length > 10 ? `${utc}Z` : `${utc}T00:00:00Z`) / 86400000 - 10957.5;
+export const days = (utc) =>
+  typeof utc === 'number' ? utc : Date.parse(utc.length > 10 ? `${utc}Z` : `${utc}T00:00:00Z`) / 86400000 - 10957.5;
 
 // Rows of [TDB days from J2000, x, y, z, vx, vy, vz] in km and km/s, ecliptic J2000.
 // `from` and `to` are days from J2000; `steps` is how many equal parts the span is cut into.

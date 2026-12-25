@@ -3,8 +3,8 @@ import { legAt, toTDB } from '../astro/orbits.js';
 import { app, state } from '../core/state.js';
 import { controls } from '../render/renderer.js';
 import { tailView, viewDistance } from '../scene/comet.js';
-import { updateCrafts, utcDays } from '../scene/spacecraft.js';
-import { cutTo, endEvent, fmtDate, pathYears, throughBlack, toast } from '../ui/events.js';
+import { updateCrafts, utcDays, whenLoaded } from '../scene/spacecraft.js';
+import { cutTo, endEvent, fmtDate, pathYears, throughBlack, toast, whyAbsent } from '../ui/events.js';
 import { selectBody, setDateInput, setSpeed } from '../ui/panels.js';
 import { startFlight } from './camera.js';
 import { updateSystem } from './update.js';
@@ -36,6 +36,8 @@ export function rideTurn(c, off) {
     off.set(0, 0, 0);
     n.forEach((e, i) => off.addScaledVector(e, o[i]));
   }
+  // In an event the camera swings around when another world becomes the one to look at.
+  if (app.rideDir && _rideFor !== a && app.activeEvent) startFlight(c, rideDirection(c), off.length());
   app.rideDir = dir;
   _rideFor = a;
 }
@@ -45,18 +47,25 @@ function ride(c) {
   controls.enablePan = false;
   app.rideDir = null;
 }
+export const notLoaded = (error) =>
+  toast(
+    /station/.test(error?.message)
+      ? error.message
+      : 'The flight path could not be loaded. Check your connection and try again',
+  );
 export function focusCraft(c) {
   endEvent();
+  whenLoaded([c.id], () => rideCraft(c), notLoaded);
+}
+function rideCraft(c) {
+  if (state.speedIdx > c.slow) setSpeed(c.slow);
   if (legAt(c.id, toTDB(state.days))) {
-    updateCrafts(toTDB(state.days));
     ride(c);
+    updateCrafts(toTDB(state.days));
     startFlight(c, rideDirection(c), viewDistance(c));
     return;
   }
-  jumpToCraft(
-    c,
-    `${c.comet ? pathYears(c) : c.name + ' was not flying on that date'}, so time moved to ${fmtDate(utcDays(c.jump))}`,
-  );
+  jumpToCraft(c, `${c.comet ? pathYears(c) : whyAbsent(c)}, so time moved to ${fmtDate(utcDays(c.jump))}`);
 }
 // Go to a good moment to watch it.
 export function jumpToCraft(c, why) {
@@ -64,8 +73,8 @@ export function jumpToCraft(c, why) {
   throughBlack(() => {
     state.days = utcDays(c.jump);
     setDateInput();
-    updateSystem(state.days);
     ride(c);
+    updateSystem(state.days);
     cutTo(c, rideDirection(c), viewDistance(c));
     if (state.speedIdx > 3) setSpeed(3);
     if (why) toast(why);
