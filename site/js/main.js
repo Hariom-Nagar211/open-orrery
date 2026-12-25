@@ -12,6 +12,7 @@ import { findPlaces, placeAt } from './ground/places.js';
 import { mySky } from './ground/state.js';
 import { enterSky } from './ground/view.js';
 import { updateDetail } from './render/detail.js';
+import { updateEarthDay } from './render/earth-day.js';
 import { SAVE_MEMORY, TEX, loadFullMaps, loadMap, loadMapsInView } from './render/maps.js';
 import {
   RINGS,
@@ -57,6 +58,7 @@ function tick() {
   shiftForCard();
   updateUniforms(now / 1000);
   updateDetail(now);
+  updateEarthDay(now, pixelRadius(byId.earth));
   updateVisibility();
   updateQuality(now);
   composer.render();

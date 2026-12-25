@@ -209,6 +209,8 @@ function sunMoon(site, utc) {
     sep = sepDeg(s, m);
   return { s, m, rs, rm, sep, cover: hidden(rs, rm, sep), touch: rs + rm - sep, up: s.alt - riseLimit('sun', s.r) > 0 };
 }
+// How much of the Sun the Moon hides from a site at a moment, 0 to 1.
+export const sunCovered = (site, utc) => sunMoon(site, utc).cover;
 // The Moon against the Earth's shadow, seen from the Earth's center (Danjon's enlarged shadow).
 function moonShadow(utc) {
   const d = toTDB(utc),

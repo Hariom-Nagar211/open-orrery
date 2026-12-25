@@ -10,6 +10,7 @@ import { fromWall, wallClock } from '../ground/local-time.js';
 import { inSky } from '../ground/state.js';
 import { openSky } from '../ground/view.js';
 import { bloom, camera, composer, controls, labelRenderer, renderer } from '../render/renderer.js';
+import { cloudsNow } from '../render/earth-day.js';
 import { sunspotsNow } from '../render/sun.js';
 import { crafts } from '../scene/spacecraft.js';
 import { craftCard, endEvent, showTab, updateCraftLive } from './events.js';
@@ -70,7 +71,7 @@ export function selectBody(b) {
       ? `<div class="live-row"><span>Distance from Earth</span><span id="lv-earth">—</span></div><div class="live-row"><span>Light travel to Earth</span><span id="lv-light">—</span></div><div class="live-row"><span>Sunspot groups</span><span id="lv-spots">—</span></div>`
       : b.kind === 'moon'
         ? `<div class="live-row"><span>Distance from ${parentName}</span><span id="lv-parent">—</span></div><div class="live-row"><span>Orbital speed</span><span id="lv-speed">—</span></div><div class="live-row"><span>Distance from ${b.id === 'moon' ? 'Sun' : 'Earth'}</span><span id="lv-earth">—</span></div>`
-        : `<div class="live-row"><span>Distance from Sun</span><span id="lv-sun">—</span></div><div class="live-row"><span>Orbital speed</span><span id="lv-speed">—</span></div>${b.id === 'earth' ? '' : '<div class="live-row"><span>Distance from Earth</span><span id="lv-earth">—</span></div><div class="live-row"><span>Light travel to Earth</span><span id="lv-light">—</span></div>'}`;
+        : `<div class="live-row"><span>Distance from Sun</span><span id="lv-sun">—</span></div><div class="live-row"><span>Orbital speed</span><span id="lv-speed">—</span></div>${b.id === 'earth' ? '<div class="live-row"><span>Clouds photographed</span><span id="lv-clouds">—</span></div>' : '<div class="live-row"><span>Distance from Earth</span><span id="lv-earth">—</span></div><div class="live-row"><span>Light travel to Earth</span><span id="lv-light">—</span></div>'}`;
   $('info-content').innerHTML = `
     <div class="info-head">
       <div class="info-swatch" style="background:${swatchCSS(b)}"></div>
@@ -123,6 +124,12 @@ function orbitalSpeed(at, h) {
     q = at(d + h);
   return Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) / (2 * h * 86400);
 }
+function cloudsInWords() {
+  if (!state.show.clouds) return 'switched off';
+  const { day, standsIn, loading } = cloudsNow(),
+    d = new Date(J2000_MS + day * DAY_MS);
+  return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}${loading ? ' · loading' : standsIn ? ', standing in' : ''}`;
+}
 // The largest group is compared with the disk of the Earth, 42 millionths of the visible half of the Sun.
 function spotsInWords(groups) {
   if (groups === undefined) return '—';
@@ -168,6 +175,7 @@ export function updateLive(force) {
       return [h.x * AU_KM, h.y * AU_KM, h.z * AU_KM];
     }, 0.05);
     set('lv-speed', v.toFixed(2) + ' km/s');
+    if (b.id === 'earth') set('lv-clouds', cloudsInWords());
     set('lv-earth', `${(dEarthKm / AU_KM).toFixed(4)} AU · ${fmtKm(dEarthKm)}`);
     set('lv-light', fmtLight(dEarthKm / C_KM_S));
   }
