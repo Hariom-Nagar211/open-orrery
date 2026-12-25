@@ -70,29 +70,59 @@ const _spin = new THREE.Quaternion(),
   _turn = new THREE.Quaternion(),
   UNHURRIED = 2; // 10 minutes per second
 let told = false;
-let ground = null; // { body, spin, speed before slowing down }
+let ground = null; // { body, spin, how high it still holds the camera, speed before slowing down, slowed to }
+export const onGround = () => !!ground;
 function followGround(b, off) {
   const height = off.length() / displayRadius(b) - 1;
-  const low = b.mesh && b.kind !== 'star' && height < (ground?.body === b ? 0.7 : 0.6);
+  const low = b.mesh && b.kind !== 'star' && height < (ground?.body === b ? ground.reach : 0.6);
   if (!low) return leaveGround();
   b.mesh.updateWorldMatrix(true, false);
   b.mesh.getWorldQuaternion(_spin);
   if (ground?.body !== b) {
     leaveGround();
-    ground = { body: b, spin: _spin.clone(), speed: null };
-    if (state.speedIdx > UNHURRIED && !app.activeEvent) {
-      ground.speed = state.speedIdx;
-      setSpeed(UNHURRIED);
-      if (state.playing && !told) toast('Time slowed down while you look around');
-      told ||= state.playing;
-    }
+    ground = { body: b, spin: _spin.clone(), reach: 0.7, speed: null };
+    slowDown(UNHURRIED);
   }
   off.applyQuaternion(_turn.copy(ground.spin).invert().premultiply(_spin));
   ground.spin.copy(_spin);
 }
+function slowDown(to) {
+  if (state.speedIdx <= to || app.activeEvent) return;
+  ground.speed ??= state.speedIdx;
+  ground.slow = to;
+  setSpeed(to);
+  if (state.playing && !told) toast('Time slowed down while you look around');
+  told ||= state.playing;
+}
 function leaveGround() {
-  if (ground?.speed != null && state.speedIdx === UNHURRIED && !app.activeEvent) setSpeed(ground.speed);
+  if (ground?.speed != null) {
+    if (app.activeEvent) {
+      if (app.saved?.speed === ground.slow) app.saved.speed = ground.speed; // comes back after the event
+    } else if (state.speedIdx === ground.slow) setSpeed(ground.speed);
+  }
   ground = null;
+}
+// Visiting a place: turn with the ground at any height up to there, with time slow enough to keep the light.
+export function holdGround(b, height) {
+  if (ground?.body !== b) {
+    leaveGround();
+    ground = { body: b, spin: new THREE.Quaternion(), speed: null };
+  }
+  b.mesh.updateWorldMatrix(true, false);
+  b.mesh.getWorldQuaternion(ground.spin);
+  ground.reach = Math.max(0.7, height * 1.4);
+  slowDown(1); // 1 minute per second
+}
+// Flies to a height above a place, whose direction `above` gives at any moment: the world keeps turning.
+export function flyOver(b, above, height) {
+  holdGround(b, height);
+  startFlight(b, above(new THREE.Vector3()), displayRadius(b) * (1 + height));
+  const a = app.camAnim;
+  a.above = above;
+  if (a.fromTarget.distanceTo(b.pos) < b.R * 0.01) {
+    a.lift = 0.35 * a.fromDir.angleTo(a.dirEnd); // from place to place, rise on the way
+    a.dur += 500 * a.lift;
+  }
 }
 
 export function updateCamera(now) {
@@ -104,23 +134,25 @@ export function updateCamera(now) {
   }
   const ref = refLength();
   const k = app.lastRef ? ref / app.lastRef : 1;
-  if (ground && (app.camAnim || app.focus !== ground.body)) leaveGround();
+  if (ground && ((app.camAnim && !app.camAnim.above) || app.focus !== ground.body)) leaveGround();
   if (app.camAnim) {
     const a = app.camAnim;
     const t = Math.min(1, (now - a.t0) / a.dur),
       e = easeInOut(t);
+    if (a.above) a.above(a.dirEnd);
     const tgtEnd = a.body ? a.body.pos : _v2.set(0, 0, 0);
     const tgt = _v.copy(a.fromTarget).lerp(tgtEnd, e);
     const distEnd = a.body ? displayRadius(a.body) * a.distFactor : geo(220, AU_TRUE * 3.4, state.scaleT);
     _q.setFromUnitVectors(a.fromDir, a.dirEnd);
     const qi = new THREE.Quaternion().slerp(_q, e);
     const dir = a.fromDir.clone().applyQuaternion(qi);
-    const dist = geo(a.fromDist, distEnd, e);
+    const dist = geo(a.fromDist, distEnd, e) * (1 + (a.lift || 0) * Math.sin(Math.PI * e));
     controls.target.copy(tgt);
     camera.position.copy(tgt).addScaledVector(dir, dist);
     if (t >= 1) {
       app.camAnim = null;
       controls.enabled = true;
+      if (ground) ground.body.mesh.getWorldQuaternion(ground.spin); // followed so far by the flight itself
     }
   } else if (app.focus) {
     const off = _v.copy(camera.position).sub(controls.target);

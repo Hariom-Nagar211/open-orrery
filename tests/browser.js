@@ -114,6 +114,33 @@ try {
   })()`);
   console.log(tiles ? `${tiles} sharper map tiles on Mars` : 'no sharper maps: is there a connection?');
 
+  // Visit two places from the list: each has to end up in the middle of the picture, in daylight, with its story.
+  for (const [world, name] of [
+    ['moon', 'Apollo 11'],
+    ['moon', 'Tycho'],
+  ]) {
+    const seen = await run(`(async () => {
+      const text = (el) => el?.querySelector('.two').firstChild.textContent;
+      orrery.focusOn(orrery.bodies.${world}, { fly: false });
+      for (let i = 0; i < 40 && !document.getElementById('spots-more'); i++) await pause(100);
+      document.getElementById('spots-more').click();
+      [...document.querySelectorAll('#spots button')].find((el) => text(el) === '${name}').click();
+      await pause(4500);
+      const label = [...document.querySelectorAll('.place')].find((el) => el.textContent === '${name}'),
+        box = label?.getBoundingClientRect();
+      return {
+        off: box ? Math.hypot(box.x + (label.classList.contains('site') ? 5 : box.width / 2) - innerWidth / 2,
+          box.y + box.height / 2 - innerHeight / 2) : Infinity,
+        opacity: label ? +label.style.opacity : 0,
+        title: document.getElementById('place-name')?.textContent,
+        story: document.querySelector('#info-content .info-desc')?.innerText.length,
+      };
+    })()`);
+    console.log(`${name}: ${seen.off.toFixed(1)} px from the middle, a story of ${seen.story} letters`);
+    if (seen.off > 8 || seen.opacity < 0.9 || seen.title !== name || !(seen.story > 40))
+      problems.push(`visiting ${name} does not work: ${JSON.stringify(seen)}`);
+  }
+
   const nights = [
     ['nairobi', '2027-01-01T18:00'],
     ['sydney', '2028-07-22T04:00'],

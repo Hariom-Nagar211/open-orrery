@@ -10,7 +10,9 @@ import { lookAtBody, pickSky, skyLabel } from '../ground/view.js';
 import { camera, renderer } from '../render/renderer.js';
 import { crafts, updateCraftLook } from '../scene/spacecraft.js';
 import { sky } from '../scene/stars.js';
+import { afterVisit, visit } from '../ui/places.js';
 import { focusOn } from './camera.js';
+import { placeUnder, updatePlaces } from './places.js';
 import { _v, _v2 } from './update.js';
 
 const raycaster = new THREE.Raycaster();
@@ -82,6 +84,8 @@ export function updateVisibility() {
     app.belts.kuiper.visible = state.show.kuiper && !app.scope;
   }
   if (sky) sky.userData.mw.visible = state.show.sky;
+  afterVisit();
+  updatePlaces();
 }
 
 function pick(clientX, clientY) {
@@ -123,13 +127,18 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (!downAt || e.button !== 0) return;
   const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
   if (moved < 5 && performance.now() - downAt.t < 500) {
-    const b = pick(e.clientX, e.clientY);
-    if (b) inSky() ? lookAtBody(b.id) : focusOn(b);
+    const place = placeUnder(e.clientX, e.clientY),
+      b = place ? null : pick(e.clientX, e.clientY);
+    // Close to a world, a click on bare ground shows its card but does not carry you away from there.
+    const near = b && b === app.focus && camera.position.distanceTo(b.pos) < b.R * 2.2;
+    if (place) visit(place);
+    else if (b) inSky() ? lookAtBody(b.id) : focusOn(b, { fly: !near });
   }
   downAt = null;
 });
 let hoverTick = 0;
 renderer.domElement.addEventListener('pointermove', (e) => {
   if (++hoverTick % 3) return;
-  renderer.domElement.style.cursor = pick(e.clientX, e.clientY) ? 'pointer' : 'grab';
+  renderer.domElement.style.cursor =
+    placeUnder(e.clientX, e.clientY) || pick(e.clientX, e.clientY) ? 'pointer' : 'grab';
 });

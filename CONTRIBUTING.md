@@ -17,11 +17,11 @@ The site is plain JavaScript modules with no build step.
 | Folder in `site/js/` | What it holds |
 | --- | --- |
 | `core/` | Constants, shared state, number formats, file loading |
-| `data/` | Facts about each body, and the list of events |
+| `data/` | Facts about each body, the list of events, and the stories of famous places and landing sites |
 | `astro/` | Where everything is: orbits, spacecraft, and the sky from a place on Earth. No graphics, so tests can run it |
 | `render/` | The renderer, map loading, painted surfaces and shaders. `detail.js` streams in the sharper maps |
 | `scene/` | Builds the bodies, belts, stars, spacecraft and comet |
-| `view/` | Camera, labels, picking, and what changes every frame |
+| `view/` | Camera, labels, names on the ground, picking, and what changes every frame |
 | `ground/` | The sky from your city |
 | `ui/` | Panels, events and controls |
 

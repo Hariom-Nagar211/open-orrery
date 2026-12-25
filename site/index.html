@@ -7,6 +7,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="description" content="An accurate, interactive 3D model of the solar system in your browser, built on NASA and JPL data. Fly to any world, ride along with spacecraft, or see tonight’s sky from your city.">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/places.css">
 <script type="importmap">
 {
   "imports": {
@@ -73,6 +74,7 @@
     </div>
     <label class="toggle v-space"><span>Orbit paths</span><input type="checkbox" id="tg-orbits" checked><span class="sw"></span></label>
     <label class="toggle"><span>Labels</span><input type="checkbox" id="tg-labels" checked><span class="sw"></span></label>
+    <label class="toggle v-space" title="Craters, seas, mountains and landing sites, as you come close to a world (N)"><span>Place names</span><input type="checkbox" id="tg-places" checked><span class="sw"></span></label>
     <label class="toggle v-space"><span>Axial tilt indicators</span><input type="checkbox" id="tg-axes"><span class="sw"></span></label>
     <label class="toggle v-space" title="Off: Venus shows its radar-mapped ground, Titan its infrared-mapped surface"><span>Clouds &amp; haze</span><input type="checkbox" id="tg-clouds" checked><span class="sw"></span></label>
     <label class="toggle v-space" title="Loads finer maps from NASA and USGS as you come close to a world"><span>Sharper maps</span><input type="checkbox" id="tg-detail" checked><span class="sw"></span></label>
@@ -119,7 +121,7 @@
 <div class="v-space">  <b>Drag</b> rotate · <b>Right-drag</b> pan · <b>Scroll</b> zoom<br>
   <b>Click</b> a body to follow it · <b>Esc</b> overview<br>
   <b>Space</b> play/pause · <b>R</b> reverse · <b>[ ]</b> speed · <b>0–9</b> focus<br>
-  <b>S</b> sky from your city · <b>E</b> events · <b>H</b> hide / show the interface</div>
+  <b>S</b> sky from your city · <b>E</b> events · <b>N</b> place names · <b>H</b> hide / show the interface</div>
 <div class="v-sky"><b>Drag</b> look around · <b>Scroll</b> zoom<br><b>Click</b> a planet to follow it<br><b>Space</b> play/pause · <b>[ ]</b> speed · <b>Esc</b> leave</div>
 </div>
 
