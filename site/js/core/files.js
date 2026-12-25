@@ -37,6 +37,17 @@ export function soundURL(id) {
 }
 const bytes = (base64) => Uint8Array.from(atob(base64.trim()), (c) => c.charCodeAt(0));
 
+// The ground around a stop: its heights, still packed, and a picture of how bright it is.
+export async function loadGround(id) {
+  const part = async (name, type) => {
+    const path = `ground/${name}`,
+      tag = embedded(path);
+    return tag ? new Blob([bytes(tag.textContent)], { type }) : (await fetchFile(path)).blob();
+  };
+  const [heights, picture] = await Promise.all([part(`${id}.bin`, ''), part(`${id}.jpg`, 'image/jpeg')]);
+  return { heights: new Uint8Array(await heights.arrayBuffer()), picture };
+}
+
 // A map as { blob, width }. The width is read from the JPEG header, so big maps can be shrunk while decoding.
 export async function loadImage(id) {
   const path = `maps/${id}.jpg`,

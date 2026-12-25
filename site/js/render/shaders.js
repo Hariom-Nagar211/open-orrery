@@ -723,6 +723,87 @@ void main() {
   gl_FragColor = uColor;
 }`;
 
+// ---------- Standing on the Moon or Mars ----------
+export const STAND_VS = /* glsl */ `
+varying vec2 vUv; varying vec3 vAt;
+void main() { vUv = uv; vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = 0.0; }`;
+// Where sunlight reaches the ground, worked out in the picture of the rings: from every patch toward the Sun, is a hill in the way?
+export const STAND_SHADOW_FS = /* glsl */ `
+varying vec2 vUv;
+uniform sampler2D uHeights;          // height divided by distance
+uniform vec3 uSun;                   // east, up, north
+uniform float uWide, uTop;           // apparent radius of the Sun (rad), highest ground (m)
+const float GROW = ${Math.log(50000).toFixed(6)}, TURN = 6.28318531;
+void main() {
+  float d = exp(vUv.y * GROW), a = vUv.x * TURN, z = texture2D(uHeights, vUv).r * d;
+  vec2 at = d * vec2(sin(a), cos(a)), way = normalize(uSun.xz + 1e-7);
+  float slope = uSun.y / max(length(uSun.xz), 1e-4);
+  float t0 = 0.012 * d + 0.3, t1 = clamp((uTop - z) / max(slope - uWide, 0.004), 2.0 * t0, 60000.0), most = -9.0;
+  for (int i = 0; i < 96; i++) {
+    float t = t0 * pow(t1 / t0, float(i) / 95.0);
+    vec2 q = at + way * t;
+    float r = max(length(q), 1.0), h = texture2D(uHeights, vec2(atan(q.x, q.y) / TURN + 1.0, log(r) / GROW)).r * r;
+    if (r < 49000.0) most = max(most, (h - z) / t - slope);
+  }
+  gl_FragColor = vec4(vec3(1.0 - smoothstep(-uWide, uWide, most)), 1.0);
+}`;
+const MARS_SKY = /* glsl */ `
+uniform sampler2D uOnce, uMore, uPhase;   // for the present height of the Sun: light scattered once (without the angle), more often; and by angle
+uniform vec3 uSun;
+uniform float uSkyGain;
+vec3 marsSky(vec3 v) {
+  float al = asin(clamp(v.y, 0.0, 1.0)) / 1.5707963;
+  float side = acos(clamp(dot(normalize(v.xz + 1e-6), normalize(uSun.xz + 1e-6)), -1.0, 1.0)) / 3.14159265;
+  vec2 at = (vec2(sqrt(side), sqrt(al)) * 16.0 + 0.5) / 17.0;
+  float turn = acos(clamp(dot(v, uSun), -1.0, 1.0)) / 3.14159265;
+  vec3 c = texture2D(uOnce, at).rgb * texture2D(uPhase, vec2((turn * 360.0 + 0.5) / 361.0, 0.5)).rgb + texture2D(uMore, at).rgb;
+  c *= uSkyGain;
+  return c / (1.0 + max(c.r, max(c.g, c.b))); // never white: the glow keeps its color
+}`;
+export const STAND_GROUND_FS = /* glsl */ `
+varying vec2 vUv; varying vec3 vAt;
+uniform sampler2D uSlopes, uLit, uTone;
+uniform vec3 uSunLight, uFill, uSoil, uLamp, uLampLight;  // sunlight, light from all around, color of the ground, and Earth in the night
+uniform float uDust;                                      // share of light lost per meter
+#ifdef MARS
+${MARS_SKY}
+#else
+uniform vec3 uSun;
+#endif
+void main() {
+  vec2 g = texture2D(uSlopes, vUv).rg;
+  vec3 n = normalize(vec3(-g.x, 1.0, -g.y)), e = -normalize(vAt), at = vec3(vAt.x, vAt.y, -vAt.z);
+  e.z = -e.z;
+  float tone = pow(texture2D(uTone, vUv).r / 0.50196, 1.0), lit = texture2D(uLit, vUv).r;
+  float m0 = max(dot(n, uSun), 0.0), m = max(dot(n, e), 0.02);
+  vec3 soil = uSoil * tone;
+#ifdef MARS
+  vec3 c = soil * (uSunLight * lit * m0 + uFill * (0.55 + 0.45 * n.y));
+  float left = exp(-length(vAt) * uDust);
+  vec3 far = normalize(vec3(at.x, max(at.y, 0.0) + 0.004 * length(at), at.z));
+  c = c / (1.0 + max(c.r, max(c.g, c.b)));
+  c = mix(marsSky(far), c, left);
+#else
+  // Lunar soil sends light back the way it came: no darkening toward the edge, and a glow around your own shadow.
+  float turn = acos(clamp(dot(uSun, e), -1.0, 1.0)), back = (1.0 + 0.7 / (1.0 + tan(min(turn, 3.0) * 0.5) / 0.07)) * mix(1.0, 0.45, turn / 3.14159);
+  float l0 = max(dot(n, uLamp), 0.0);
+  vec3 c = soil * (uSunLight * lit * 2.0 * m0 / (m0 + m) * back + uLampLight * 2.0 * l0 / (l0 + m) + uFill);
+  c = c / (1.0 + 0.6 * max(c.r, max(c.g, c.b)));
+#endif
+  gl_FragColor = vec4(c, 1.0);
+}`;
+// Laid over everything beyond the dust: dims it, and adds the light of the sky.
+export const STAND_SKY_FS = /* glsl */ `
+varying vec3 vDir;
+uniform float uDepth;
+${MARS_SKY}
+void main() {
+  vec3 v = normalize(vDir); v.z = -v.z;
+  float h = max(degrees(asin(clamp(v.y, -1.0, 1.0))), 0.0);
+  float X = min(1.0 / (sin(radians(h)) + 0.50572 * pow(h + 6.07995, -1.6364)), 24.0);
+  gl_FragColor = vec4(marsSky(v), exp(-uDepth * X));
+}`;
+
 // Spacecraft paths carry both the compressed and the true position of every point.
 export const TRAIL_VS = /* glsl */ `
 #include <common>

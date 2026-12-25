@@ -6,6 +6,7 @@
 import { Taps } from '../core/layout.js';
 import { app } from '../core/state.js';
 import { inSky } from '../ground/state.js';
+import { standing } from '../stand/state.js';
 import { controls } from '../render/renderer.js';
 import { closeDrawers } from '../ui/sheet.js';
 import { tapAt } from './labels.js';
@@ -53,7 +54,8 @@ stage.addEventListener(
     if (!app.scope || down.size > 2) return;
     if (before > 10) zoomScope(before / Math.max(spread(), 10));
     // Look around: with one finger or the mouse, or with two, whose middle moves half as far as each.
-    if (fingers.used || inSky()) turnScope((e.clientX - was.x) / down.size, (e.clientY - was.y) / down.size);
+    if (fingers.used || inSky() || standing())
+      turnScope((e.clientX - was.x) / down.size, (e.clientY - was.y) / down.size);
   },
   true,
 );

@@ -8,9 +8,12 @@ import { AU_TRUE, DAY_MS, DEG, J2000_MS, geo } from '../core/constants.js';
 import { $ } from '../core/format.js';
 import { app, bodies, byId, state } from '../core/state.js';
 import { EVENTS } from '../data/events.js';
+import { STOPS } from '../data/stops.js';
 import { skyWelcome } from '../ground/card.js';
 import { borrowPlace, inSky, mySky, ownPlace } from '../ground/state.js';
 import { enterSky, faceSomething } from '../ground/view.js';
+import { stand, standing } from '../stand/state.js';
+import { enterStand } from '../stand/view.js';
 import { closest } from '../render/detail.js';
 import { camera, controls } from '../render/renderer.js';
 import { viewDistance } from '../scene/comet.js';
@@ -35,26 +38,32 @@ const USUAL = { ...state.show }; // read before anything has been switched
 const SKY_SWITCHES = ['daylight', 'lines', 'names']; // usually all on
 const LOW = 0.6; // below this height, in radii, a view belongs to a place on the ground
 
-export const known = () => ({ worlds: new Set(Object.keys(byId)), events: new Set(EVENTS.map((e) => e.id)) });
+export const known = () => ({
+  worlds: new Set(Object.keys(byId)),
+  events: new Set(EVENTS.map((e) => e.id)),
+  stops: new Set(STOPS.map((s) => s.id)),
+});
 
 // ---------- Now ----------
 export function takeView() {
   const sky = inSky(),
-    e = sky ? null : app.activeEvent,
+    stop = standing(),
+    e = sky || stop ? null : app.activeEvent,
     b = app.focus,
     show = {};
   for (const key in USUAL) if (state.show[key] !== USUAL[key]) show[key] = state.show[key];
   if (sky) for (const key of SKY_SWITCHES) if (!mySky[key]) show[key] = false;
   const v = {
-    where: sky ? 'sky' : e ? null : (b?.id ?? 'system'),
+    where: sky ? 'sky' : stop ? 'stand' : e ? null : (b?.id ?? 'system'),
     event: e?.id ?? null,
+    stop: stop?.id ?? null,
     days: state.days,
     playing: state.playing,
     speed: chosenSpeed(),
     slow: slowedTo(), // close to the ground, until you leave it
     lifted: cloudsLifted(), // the same for clouds
     dir: state.dir,
-    scale: sky ? 0 : e && state.scaleTo === (e.scale ?? 1) ? null : state.scaleTo,
+    scale: sky || stop ? 0 : e && state.scaleTo === (e.scale ?? 1) ? null : state.scaleTo,
     look: null,
     over: null,
     to: null,
@@ -67,6 +76,9 @@ export function takeView() {
   if (sky) {
     v.sky = [mySky.az, mySky.alt];
     v.follow = mySky.track?.id ?? null;
+  } else if (stop) {
+    v.sky = [stand.az, stand.alt];
+    v.follow = stand.track?.id ?? null;
   } else if (!app.scope) {
     const unit = refLength(),
       off = camera.position.clone().sub(b ? b.pos : controls.target),
@@ -180,6 +192,22 @@ export function openView(v, { now = false, place = null, then } = {}) {
       if (app.saved) setScaleMode(app.saved.scale === 1); // left over from the tour
       app.saved = null;
     }
+    return;
+  }
+  if (v.stop) {
+    enterStand(v.stop, {
+      days: v.days,
+      look: v.sky,
+      fov: v.fov,
+      then: () => {
+        ownPlace();
+        setSwitches(v.show);
+        if (v.days !== null) setTime(v);
+        if (v.follow && v.follow !== standing().world) stand.track = byId[v.follow];
+        then?.();
+      },
+      failed: then,
+    });
     return;
   }
   if (v.event) {

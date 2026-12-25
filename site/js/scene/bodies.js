@@ -10,7 +10,9 @@ import { app, bodies, byId, state } from '../core/state.js';
 import { SUN_INFO } from '../data/bodies.js';
 import { RELIEF } from '../data/sharper-maps.js';
 import { inSky } from '../ground/state.js';
+import { standing } from '../stand/state.js';
 import { lookAtBody } from '../ground/view.js';
+import { lookFrom } from '../stand/view.js';
 import { detailUniforms, hasDetail, reliefUniforms } from '../render/detail.js';
 import { poleFrame } from '../render/frames.js';
 import { LOOKS, topOf } from '../render/looks.js';
@@ -83,6 +85,7 @@ export function makeLabel(body) {
   el.addEventListener('click', (e) => {
     e.stopPropagation();
     if (inSky()) lookAtBody(body.id);
+    else if (standing()) lookFrom(body.id);
     else focusOn(body);
   });
   const obj = new CSS2DObject(el);

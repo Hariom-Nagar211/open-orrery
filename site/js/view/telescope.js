@@ -6,6 +6,8 @@ import { centerOffset, compact } from '../core/layout.js';
 import { app, bodies, byId } from '../core/state.js';
 import { inSky, mySky } from '../ground/state.js';
 import { quitSky } from '../ground/view.js';
+import { stand } from '../stand/state.js';
+import { quitStand } from '../stand/view.js';
 import { camera, controls } from '../render/renderer.js';
 import { vlen, vsub } from '../scene/spacecraft.js';
 import { fitScreen, free } from '../ui/sheet.js';
@@ -26,6 +28,7 @@ export function enterScope(s) {
 export function leaveScope() {
   if (!app.scope) return;
   if (app.scope.sky) quitSky();
+  if (app.scope.stand) quitStand();
   app.scope = null;
   app.lastRef = null;
   app.rideDir = null;
@@ -98,10 +101,11 @@ export function shiftForCard() {
 export function turnScope(x, y) {
   const s = app.scope,
     k = s.fov / window.innerHeight;
-  if (s.sky) {
-    mySky.track = null;
-    mySky.az -= (x * k) / Math.max(0.2, Math.cos(mySky.alt * DEG));
-    mySky.alt += y * k;
+  if (s.sky || s.stand) {
+    const me = s.sky ? mySky : stand;
+    me.track = null;
+    me.az -= (x * k) / Math.max(0.2, Math.cos(me.alt * DEG));
+    me.alt += y * k;
   } else {
     // A telescope keeps following its target; a drag looks a little beside it, to the edge of the first view at most.
     s.aside.x = clamp(s.aside.x + x * k, -s.wide / 2, s.wide / 2);
@@ -109,5 +113,5 @@ export function turnScope(x, y) {
   }
 }
 export function zoomScope(k) {
-  if (app.scope) app.scope.fov = clamp(app.scope.fov * k, 0.004, app.scope.sky ? 100 : 60);
+  if (app.scope) app.scope.fov = clamp(app.scope.fov * k, 0.004, app.scope.sky || app.scope.stand ? 100 : 60);
 }

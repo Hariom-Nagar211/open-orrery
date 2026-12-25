@@ -167,6 +167,7 @@ const down = new THREE.Vector3(),
   );
 function here() {
   const b = app.focus;
+  if (app.scope?.stand) return heard({ id: app.scope.from }); // the wind on Mars; the Moon has no air
   if (!b || app.scope) return null; // in the telescope and the sky you stand on Earth
   if (!b.mesh) return heard({ id: b.id });
   const height = camera.position.distanceTo(b.pos) / b.R - 1;

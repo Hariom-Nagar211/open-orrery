@@ -812,11 +812,13 @@ body.ui-hidden #hearing {
 }
 .v-sky,
 #sky-tonight,
+#stand-about,
 body.in-sky .v-space {
   display: none;
 }
 body.in-sky div.v-sky,
-body.in-sky #sky-tonight {
+body.in-sky #sky-tonight,
+body.at-stop #stand-about {
   display: block;
 }
 body.in-sky label.v-sky {
@@ -1365,7 +1367,8 @@ body.ui-hidden #ui-show {
   #topbar > div {
     margin-right: auto;
   }
-  body.in-sky #scope-fov {
+  body.in-sky #scope-fov,
+  body.at-stop #scope-fov {
     display: none;
   }
   .live-row {

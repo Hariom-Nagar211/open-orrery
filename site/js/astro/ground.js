@@ -67,10 +67,10 @@ function crossing(f, a, b) {
 
 // Visual magnitude (Mallama & Hilton 2018, main terms).
 export const MAG_NAKED = ['mercury', 'venus', 'mars', 'jupiter', 'saturn'];
-export function planetMagnitude(id, utc) {
+export function planetMagnitude(id, utc, from = 'earth') {
   const d = toTDB(utc),
     p = bodyKm(id, d),
-    e = bodyKm('earth', d),
+    e = bodyKm(from, d),
     g = p.map((x, i) => x - e[i]);
   const r = Math.hypot(...p) / AU_KM,
     D = Math.hypot(...g) / AU_KM,
@@ -82,6 +82,7 @@ export function planetMagnitude(id, utc) {
     return (
       far + (i < 163.7 ? poly(-4.384, -1.044e-3, 3.687e-4, -2.814e-6, 8.938e-9) : poly(236.05828, -2.81914, 8.39034e-3))
     );
+  if (id === 'earth') return far + poly(-3.99, -1.06e-3, 2.054e-4);
   if (id === 'mars') return far + poly(-1.601, 0.02267, -0.0001302);
   if (id === 'jupiter') return far + poly(-9.395, -3.7e-4, 6.16e-4);
   if (id === 'uranus') return far - 7.11;

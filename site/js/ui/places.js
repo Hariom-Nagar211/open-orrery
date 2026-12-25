@@ -8,6 +8,8 @@ import { $, MON } from '../core/format.js';
 import { app, state } from '../core/state.js';
 import { utcDays, startWait } from '../scene/spacecraft.js';
 import { LANDING_SOURCES } from '../data/landings.js';
+import { stopsAt } from '../data/stops.js';
+import { enterStand } from '../stand/view.js';
 import { TRACKS, UNDRAWN } from '../data/tracks.js';
 import { closest } from '../render/detail.js';
 import { camera, controls } from '../render/renderer.js';
@@ -198,11 +200,13 @@ function showStory(p, night, then) {
     <div class="source"><span class="badge real">Position</span><a href="${source.url}" target="_blank" rel="noopener">${source.text}</a>.${exact}</div>
     ${path?.source ? `<div class="source"><span class="badge real">Path</span><a href="${path.source.url}" target="_blank" rel="noopener">${path.source.text}</a>.</div>` : ''}
     <div class="info-actions">
+      ${p.site && stopsAt(p.name).length ? '<button class="text-btn main" id="place-stand">Stand here</button>' : ''}
       <button class="text-btn" id="place-back">Back to ${onWorld(b)}</button>
       <button class="text-btn" id="place-next">Next place</button>
     </div>`;
   toTop();
   if (fromPanel) $('place-name').focus({ preventScroll: true });
+  $('place-stand')?.addEventListener('click', () => enterStand(stopsAt(p.name)[0].id));
   $('place-back').addEventListener('click', () => selectBody(b));
   $('place-next').addEventListener('click', async () => {
     const list = tour(await placesOf(b));

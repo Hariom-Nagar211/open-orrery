@@ -30,6 +30,10 @@ for (const folder of ['maps/small/', 'maps/'])
     const base64 = await readFile(new URL(folder + name, site), 'base64');
     tags.push(`<script type="text/plain" data-file="${folder}${name}">${base64}</script>`);
   }
+for (const name of (await readdir(new URL('ground/', site))).sort())
+  tags.push(
+    `<script type="text/plain" data-file="ground/${name}">${await readFile(new URL(`ground/${name}`, site), 'base64')}</script>`,
+  );
 for (const name of (await readdir(new URL('sounds/', site))).sort())
   tags.push(
     `<script type="text/plain" data-file="sounds/${name}">${await readFile(new URL(`sounds/${name}`, site), 'base64')}</script>`,

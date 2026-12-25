@@ -959,7 +959,7 @@ export function updateCraftLook(cam) {
       show =
         b.kind === 'craft'
           ? b.alive && b.label.visible && !app.scope
-          : app.scope && app.scope.sky
+          : app.scope && (app.scope.sky || (app.scope.stand && !['phobos', 'deimos'].includes(b.id)))
             ? app.scope.fov < 1.5 && b.kind === 'moon' && ['jupiter', 'saturn'].includes(b.parentBody.id)
             : b.kind === 'moon'
               ? !!(app.scope && app.scope.moons)

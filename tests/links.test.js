@@ -6,15 +6,18 @@ import { SPEED_NAMES, decodeLink, encodeLink } from '../site/js/core/link-format
 import { SPEEDS } from '../site/js/core/state.js';
 import { MOON_DEFS, PLANET_DEFS } from '../site/js/data/bodies.js';
 import { EVENTS } from '../site/js/data/events.js';
+import { STOPS } from '../site/js/data/stops.js';
 
 const known = {
   worlds: new Set(['sun', 'halley', 'voyager1', ...PLANET_DEFS.map((b) => b.id), ...MOON_DEFS.map((b) => b.id)]),
   events: new Set(EVENTS.map((e) => e.id)),
+  stops: new Set(STOPS.map((s) => s.id)),
 };
 const day = (iso) => (Date.parse(iso) - J2000_MS) / DAY_MS;
 const plain = {
   where: 'system',
   event: null,
+  stop: null,
   days: day('2027-02-19T12:00Z'),
   playing: true,
   speed: 5,
@@ -42,6 +45,8 @@ const views = {
   'a telescope': { ...plain, where: null, event: 'eclipse-2027', scale: null, fov: 0.0221, speed: 1 },
   'the sky': { ...plain, where: 'sky', sky: [212.5, 30], fov: 62, speed: 0, show: { daylight: false } },
   'the sky of a place': { ...plain, where: 'sky', sky: [0, -20], follow: 'moon', fov: 2.4, place: [26.92, -75.79] },
+  'a stop on another world': { ...plain, where: 'stand', stop: 'shorty', sky: [212, 10], fov: 62, speed: 0 },
+  'a stop, following a moon': { ...plain, where: 'stand', stop: 'delta', sky: [90, -35], follow: 'phobos', fov: 1.1 },
   'long ago': { ...plain, days: day('-000043-03-15T10:00:00Z') },
   'far ahead': { ...plain, days: day('+012026-01-01T00:00:01Z') },
 };
@@ -53,6 +58,22 @@ for (const [name, v] of Object.entries(views))
     assert.deepEqual({ ...back, days: 0 }, { ...v, days: 0 });
   });
 
+test('a link to a stop', () => {
+  assert.equal(
+    encodeLink(views['a stop on another world']),
+    '#1/stand/shorty?t=2027-02-19T12:00:00Z&look=212,10&fov=62&speed=real',
+  );
+  for (const id of known.stops) assert.equal(decodeLink(`#1/stand/${id}`, known).stop, id);
+  const bare = decodeLink('#1/stand/shorty', known);
+  assert.deepEqual([bare.where, bare.days, bare.sky, bare.fov], ['stand', null, null, null]);
+  assert.equal(decodeLink('#1/stand/evil', known), null);
+  assert.equal(decodeLink('#1/stand', known), null);
+  assert.equal(decodeLink('#1/stand/mars', known), null);
+  assert.equal(decodeLink('#1/event/shorty', known), null);
+  assert.deepEqual(decodeLink('#1/stand/shorty?look=-90,-99', known).sky, [270, -35]);
+  assert.equal(decodeLink('#1/stand/shorty?look=up,1e999', known).sky, null);
+  assert.equal(decodeLink('#1/stand/shorty?place=26.92,75.79', known).place, null);
+});
 test('links are short and readable', () => {
   assert.equal(encodeLink(plain), '#1/system?t=2027-02-19T12:00:00Z');
   assert.equal(encodeLink(views['a planet']), '#1/mars?t=2027-02-19T12:00:00Z&view=-32.41,18.2,3.90123&speed=1h');

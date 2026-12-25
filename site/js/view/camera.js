@@ -6,6 +6,7 @@ import { AU_TRUE, easeInOut, geo } from '../core/constants.js';
 import { app, state } from '../core/state.js';
 import { fingers } from './gestures.js';
 import { updateSkyView } from '../ground/view.js';
+import { updateStandView } from '../stand/view.js';
 import { closest } from '../render/detail.js';
 import { camera, controls } from '../render/renderer.js';
 import { endEvent, toast } from '../ui/events.js';
@@ -138,6 +139,7 @@ export function updateCamera(now) {
   if (app.scope) {
     leaveGround();
     if (app.scope.sky) updateSkyView();
+    else if (app.scope.stand) updateStandView();
     else updateScope();
     return;
   }

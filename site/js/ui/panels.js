@@ -6,6 +6,7 @@ import { SPEEDS, app, bodies, byId, state } from '../core/state.js';
 import { PLANET_DEFS, SURFACES } from '../data/bodies.js';
 import { SHARPER_MAPS } from '../data/sharper-maps.js';
 import { wireSky } from '../ground/card.js';
+import { wireStand } from '../stand/card.js';
 import { fromWall, wallClock } from '../ground/local-time.js';
 import { inSky } from '../ground/state.js';
 import { openSky } from '../ground/view.js';
@@ -266,6 +267,7 @@ export function wireUI() {
   for (const t of ['bodies', 'craft', 'events']) $('tab-' + t).addEventListener('click', () => showTab(t));
   $('scope-exit').addEventListener('click', overview);
   wireSky();
+  wireStand();
   wireSheet();
   renderer.domElement.addEventListener(
     'wheel',

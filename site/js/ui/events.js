@@ -47,12 +47,17 @@ export function endEvent() {
     if (s.scale !== null) setScaleMode(s.scale === 1);
   }
 }
-let fadeTimer = 0;
-export function throughBlack(fn) {
+let fadeTimer = 0,
+  onDrop = null;
+// `dropped`: called instead when something else goes through black first.
+export function throughBlack(fn, dropped) {
   const f = $('fade');
   f.classList.add('on');
   clearTimeout(fadeTimer);
+  onDrop?.();
+  onDrop = dropped;
   fadeTimer = setTimeout(() => {
+    onDrop = null;
     fn();
     fadeTimer = setTimeout(() => f.classList.remove('on'), 120);
   }, 280);

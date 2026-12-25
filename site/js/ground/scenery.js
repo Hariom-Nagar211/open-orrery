@@ -19,6 +19,30 @@ import {
 } from '../render/shaders.js';
 import { sky } from '../scene/stars.js';
 
+// Stars or planets as points of light. `lift`: raised by air near the horizon, as on Earth.
+export function starPoints(geom, lift, up) {
+  const p = new THREE.Points(
+    geom,
+    new THREE.ShaderMaterial({
+      vertexShader: GROUND_STAR_VS,
+      fragmentShader: POINT_FS,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uUp: up,
+        uPR: { value: renderer.getPixelRatio() },
+        uLimit: { value: 6.5 },
+        uLift: { value: lift },
+        uSize: { value: 1 },
+        uOpacity: { value: 1 },
+      },
+    }),
+  );
+  p.frustumCulled = false;
+  return p;
+}
+
 // ---------- Building the scenery (once, on first use) ----------
 export let ground = null;
 export async function buildGround() {
@@ -109,28 +133,7 @@ export async function buildGround() {
     }),
   );
   g.lines.renderOrder = -8;
-  const star = (geom, lift) => {
-    const p = new THREE.Points(
-      geom,
-      new THREE.ShaderMaterial({
-        vertexShader: GROUND_STAR_VS,
-        fragmentShader: POINT_FS,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        uniforms: {
-          uUp: up,
-          uPR: { value: renderer.getPixelRatio() },
-          uLimit: { value: 6.5 },
-          uLift: { value: lift },
-          uSize: { value: 1 },
-          uOpacity: { value: 1 },
-        },
-      }),
-    );
-    p.frustumCulled = false;
-    return p;
-  };
+  const star = (geom, lift) => starPoints(geom, lift, up);
   g.stars = star(sky.userData.stars.geometry, 1);
   g.stars.renderOrder = -9;
   // Planets as points of light, each as bright as it really is

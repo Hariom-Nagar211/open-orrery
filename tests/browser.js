@@ -8,6 +8,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { checkStops } from './stand-steps.js';
 
 const [target, screenshot] = process.argv.slice(2);
 const exe = [
@@ -284,6 +285,15 @@ try {
   if (after.gone !== '5 clouds') problems.push('speed or clouds stay changed after leaving the ground');
   if (after.comet < 5 || after.comet > 60 || after.comet !== after.cometLink)
     problems.push('a comet is shown from the wrong distance');
+
+  await checkStops({
+    run,
+    wait,
+    expect: (fine, text) => fine || problems.push(text),
+    cut: (on) => send('Network.setBlockedURLs', { urls: on ? ['*/ground/*'] : [] }),
+    forgive: (what) => problems.splice(0, problems.length, ...problems.filter((p) => !what.test(p))),
+    offline: !!target && target !== 'site', // everything is in the one file
+  });
 
   // Sound: none before the first click, then music. A recording near Jupiter, wind on Mars, only music at Venus.
   const mouse = async (id) => {
