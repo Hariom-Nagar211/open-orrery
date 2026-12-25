@@ -31,7 +31,7 @@ We acknowledge the use of imagery provided by services from NASA's Global Imager
 
 ### Loaded while you explore
 
-Up close, the page loads map tiles directly from [NASA Solar System Treks](https://trek.nasa.gov) (NASA / JPL-Caltech), [USGS Astrogeology](https://astrogeology.usgs.gov) and [NASA GIBS](https://www.earthdata.nasa.gov/gibs). `site/js/data/sharper-maps.js` lists the exact layers.
+Up close, the page loads map tiles directly from [NASA Solar System Treks](https://trek.nasa.gov) (NASA / JPL-Caltech), [USGS Astrogeology](https://astrogeology.usgs.gov) and [NASA GIBS](https://www.earthdata.nasa.gov/gibs). `site/js/data/sharper-maps.js` lists the exact layers. Sunspots of days newer than the built-in record come from the [NOAA Space Weather Prediction Center](https://www.swpc.noaa.gov).
 
 ## Data (`site/data/`)
 
@@ -40,6 +40,7 @@ Up close, the page loads map tiles directly from [NASA Solar System Treks](https
 | `ephemeris.json`, `spacecraft.json`, `more-paths.json`, `small-bodies.json` | Fitted to [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) and the JPL Small-Body Database. Courtesy NASA/JPL-Caltech |
 | `shapes.json` | Vesta and Ceres, from the Dawn shape models (as above) |
 | `stars.b64` | [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD license below, compiled from XHIP: Anderson and Francis 2012, VizieR V/137D |
+| `sunspots.b64` | Daily sunspot groups of the Royal Greenwich Observatory (1874–1976), the US Air Force and NOAA (from 1977), in the common format prepared by David Hathaway, [Solar Cycle Science](http://solarcyclescience.com/activeregions.html), formerly at NASA's Marshall Space Flight Center. The last weeks are from the Solar Region Summaries of the NOAA Space Weather Prediction Center. Groups that never grew beyond 20 millionths of the visible half of the Sun are left out |
 | `figures.json` | Constellation figures and star names from [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD license below |
 | `places.json` | [GeoNames](https://www.geonames.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reduced to towns above 15,000 people and repacked |
 | `surface-names.json` | Names, positions and sizes from the [Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov) of the International Astronomical Union (IAU) and the USGS Astrogeology Science Center, public domain. Earth's landmarks from [Natural Earth](https://www.naturalearthdata.com), public domain. Reduced and repacked |

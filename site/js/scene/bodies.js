@@ -302,6 +302,7 @@ export function buildSun() {
       uCamRel: { value: new THREE.Vector3() },
       uGrain: { value: grainTexture() },
       uSpots: { value: Array.from({ length: SPOTS }, () => new THREE.Vector4()) },
+      uSpotN: { value: 0 },
     },
   });
   b.mesh = new THREE.Mesh(SPHERE_MID, b.mat);

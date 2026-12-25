@@ -949,7 +949,7 @@ const voyager2 = (unseen) =>
 export const SURFACES = {
   sun: [
     false,
-    'Painted by a shader. The number of spots follows the real 11-year cycle, but where they appear is invented. The corona is drawn far brighter than it is.',
+    'Painted by a shader, but the sunspots are real: each larger group at its measured place and size on this day, from the daily records of the Greenwich observatory (from 1874), the US Air Force and NOAA. Those cover the side facing Earth, so the far side shows none, and neither do dates outside the record. How a group divides into spots, and their outlines, are drawn. The corona is far brighter here than it is.',
   ],
   mercury: [true, 'MESSENGER global mosaic (NASA / USGS). Black-and-white original, tinted.'],
   venus: [

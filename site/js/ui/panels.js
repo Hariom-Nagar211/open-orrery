@@ -10,6 +10,7 @@ import { fromWall, wallClock } from '../ground/local-time.js';
 import { inSky } from '../ground/state.js';
 import { openSky } from '../ground/view.js';
 import { bloom, camera, composer, controls, labelRenderer, renderer } from '../render/renderer.js';
+import { sunspotsNow } from '../render/sun.js';
 import { crafts } from '../scene/spacecraft.js';
 import { craftCard, endEvent, showTab, updateCraftLive } from './events.js';
 import { listPlaces } from './places.js';
@@ -66,7 +67,7 @@ export function selectBody(b) {
     v ? `<div class="stat${wide ? ' wide' : ''}"><div class="k">${k}</div><div class="v">${v}</div></div>` : '';
   const liveRows =
     b.kind === 'star'
-      ? `<div class="live-row"><span>Distance from Earth</span><span id="lv-earth">—</span></div><div class="live-row"><span>Light travel to Earth</span><span id="lv-light">—</span></div>`
+      ? `<div class="live-row"><span>Distance from Earth</span><span id="lv-earth">—</span></div><div class="live-row"><span>Light travel to Earth</span><span id="lv-light">—</span></div><div class="live-row"><span>Sunspot groups</span><span id="lv-spots">—</span></div>`
       : b.kind === 'moon'
         ? `<div class="live-row"><span>Distance from ${parentName}</span><span id="lv-parent">—</span></div><div class="live-row"><span>Orbital speed</span><span id="lv-speed">—</span></div><div class="live-row"><span>Distance from ${b.id === 'moon' ? 'Sun' : 'Earth'}</span><span id="lv-earth">—</span></div>`
         : `<div class="live-row"><span>Distance from Sun</span><span id="lv-sun">—</span></div><div class="live-row"><span>Orbital speed</span><span id="lv-speed">—</span></div>${b.id === 'earth' ? '' : '<div class="live-row"><span>Distance from Earth</span><span id="lv-earth">—</span></div><div class="live-row"><span>Light travel to Earth</span><span id="lv-light">—</span></div>'}`;
@@ -122,6 +123,14 @@ function orbitalSpeed(at, h) {
     q = at(d + h);
   return Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) / (2 * h * 86400);
 }
+// The largest group is compared with the disk of the Earth, 42 millionths of the visible half of the Sun.
+function spotsInWords(groups) {
+  if (groups === undefined) return '—';
+  if (!groups) return 'no record';
+  if (!groups.length) return 'none recorded';
+  const size = groups[0].area / 42;
+  return `${groups.length} · largest ${size < 1.5 ? 'about 1 Earth disk' : `${Math.round(size)} Earth disks`}`;
+}
 let liveTimer = 0;
 export function updateLive(force) {
   const now = performance.now();
@@ -142,6 +151,7 @@ export function updateLive(force) {
   if (b.kind === 'star') {
     set('lv-earth', `${(dEarthKm / AU_KM).toFixed(5)} AU · ${fmtKm(dEarthKm)}`);
     set('lv-light', fmtLight(dEarthKm / C_KM_S));
+    set('lv-spots', spotsInWords(sunspotsNow(state.days)));
   } else if (b.kind === 'moon') {
     set('lv-parent', fmtKm(b.distKm));
     const v = orbitalSpeed((t) => moonVector(b.id, t), b.P * 1e-4);
