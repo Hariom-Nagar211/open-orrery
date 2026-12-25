@@ -238,7 +238,8 @@ export const LANDMARKS = {
     Asgard: 'The second-largest system of rings on Callisto, about 1,600 km across.',
     'Gipul Catena': 'A line of craters about 640 km long, dug by the pieces of a broken comet.',
     Lofn: 'A large, flat, young crater near the south pole.',
-    Heimdall: 'A very bright young crater in the far south.',
+    Heimdall:
+      'A very bright young crater in the far south. In this map it is a blurred white patch, cut off where sharper pictures begin.',
     Burr: 'A bright crater that dug up clean ice.',
   },
   titan: {
