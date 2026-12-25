@@ -18,6 +18,8 @@ All maps were resized and re-saved for this project. Black-and-white maps were t
 | Phobos, Deimos | Viking mosaics. NASA / JPL / USGS |
 | Io, Europa, Ganymede, Callisto | Galileo and Voyager mosaics. NASA / JPL / USGS |
 | Titan, Rhea, Enceladus | Cassini mosaics (Rhea with Voyager). NASA / JPL / Space Science Institute / USGS |
+| Mimas, Tethys, Dione, Iapetus | Cassini mosaics (Dione and Iapetus with Voyager), NASA / JPL / Space Science Institute / USGS, for Mimas also DLR. Colors from the Cassini color maps [PIA18437](https://science.nasa.gov/photojournal/color-maps-of-mimas-2014/), [PIA18439](https://science.nasa.gov/photojournal/color-maps-of-tethys-2014/), [PIA18434](https://science.nasa.gov/photojournal/color-maps-of-dione-2014/) and [PIA18436](https://science.nasa.gov/photojournal/color-maps-of-iapetus-2014/). NASA / JPL-Caltech / Space Science Institute / Lunar and Planetary Institute |
+| Miranda, Ariel, Umbriel, Titania, Oberon | Voyager 2 mosaics by the USGS, from JPL's [Solar System Simulator](https://space.jpl.nasa.gov/tmaps/uranus.html). Caltech / JPL / USGS |
 | Triton | Voyager 2 color mosaic. NASA / JPL / USGS |
 | Pluto, Charon | New Horizons maps. NASA / JHUAPL / SwRI / USGS |
 | Milky Way | [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851), NASA / GSFC Scientific Visualization Studio, using Gaia DR2 (ESA / Gaia / DPAC) |

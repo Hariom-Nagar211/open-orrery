@@ -37,7 +37,18 @@ test('USGS pieces run from 180° west to 180° east and from pole to pole', () =
 });
 
 test('every full map has a small copy to start with', () => {
-  for (const id of ['earth', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'milkyway'])
+  for (const id of [
+    'earth',
+    'moon',
+    'mars',
+    'jupiter',
+    'saturn',
+    'uranus',
+    'neptune',
+    'iapetus',
+    'miranda',
+    'milkyway',
+  ])
     for (const folder of ['', 'small/'])
       assert.ok(existsSync(new URL(`../site/maps/${folder}${id}.jpg`, import.meta.url)), folder + id);
 });
