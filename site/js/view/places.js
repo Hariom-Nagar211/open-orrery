@@ -16,6 +16,7 @@ import { LANDMARKS } from '../data/landmarks.js';
 import { camera } from '../render/renderer.js';
 import { crafts } from '../scene/spacecraft.js';
 import { onGround } from './camera.js';
+import { groundAt } from './ground-height.js';
 
 const EVERY_MS = 250; // time between two choices of names
 const TURNING = 0.7; // radians per second: names on ground that turns faster are a blur, so they hide
@@ -56,23 +57,6 @@ export async function placesOf(b) {
   }
   return (lists[b.id] = [...sites, ...named]);
 }
-// Vesta and Ceres are not round: how far the ground is from the center there, in units of the mean radius.
-function groundAt(b, lat, lon) {
-  const { parameters: g, attributes } = b.mesh.geometry,
-    p = attributes.position,
-    x = (((lon + 180) % 360) / 360) * g.widthSegments,
-    y = ((90 - lat) / 180) * g.heightSegments,
-    i = Math.min(g.widthSegments - 1, Math.floor(x)),
-    j = Math.min(g.heightSegments - 1, Math.floor(y));
-  const r = (a, c) => {
-    const k = c * (g.widthSegments + 1) + a;
-    return Math.hypot(p.getX(k), p.getY(k), p.getZ(k));
-  };
-  const top = r(i, j) + (r(i + 1, j) - r(i, j)) * (x - i),
-    low = r(i, j + 1) + (r(i + 1, j + 1) - r(i, j + 1)) * (x - i);
-  return top + (low - top) * (y - j);
-}
-
 // ---------- Elements ----------
 const layer = document.createElement('div');
 layer.id = 'places';

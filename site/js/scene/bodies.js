@@ -8,7 +8,7 @@ import { COMP_R_EARTH, COMP_SUN_R, KM_TRUE, R_SUN_KM, TAU, base64Bytes } from '.
 import { loadJSON } from '../core/files.js';
 import { app, bodies, byId, state } from '../core/state.js';
 import { SUN_INFO } from '../data/bodies.js';
-import { SHARPER_MAPS } from '../data/sharper-maps.js';
+import { RELIEF } from '../data/sharper-maps.js';
 import { inSky } from '../ground/state.js';
 import { lookAtBody } from '../ground/view.js';
 import { detailUniforms, hasDetail, reliefUniforms } from '../render/detail.js';
@@ -38,7 +38,7 @@ const SPHERE_HI = new THREE.SphereGeometry(1, 160, 96);
 const SPHERE_MID = new THREE.SphereGeometry(1, 96, 64);
 const SPHERE_LO = new THREE.SphereGeometry(1, 64, 40);
 
-// Vesta and Ceres: a globe whose every point sits at the distance from the center that Dawn measured.
+// Vesta, Ceres and Phobos: a globe whose every point sits at the distance from the center that spacecraft measured.
 const SHAPES = {}; // filled by loadShapes()
 export async function loadShapes() {
   Object.assign(SHAPES, await loadJSON('shapes.json'));
@@ -179,6 +179,7 @@ function planetMaterial(opts) {
   }
   if (opts.relief) {
     defines.HAS_RELIEF = '';
+    if (opts.shape) defines.HAS_SHAPE = '';
     Object.assign(uniforms, reliefUniforms());
   }
   if (opts.look.air) {
@@ -356,7 +357,8 @@ export function buildPlanet(def) {
     bumpCh: t.bump === t.map ? 'a' : 'r',
     bumpScale: def.bump ?? 0,
     detail: hasDetail(def.id),
-    relief: SHARPER_MAPS[def.id]?.relief,
+    relief: RELIEF.includes(def.id),
+    shape: def.shape,
     earth: def.id === 'earth',
     water: t.water,
     night: t.night,
@@ -451,11 +453,12 @@ export function buildMoon(def) {
     bumpCh: t.bump === t.map ? 'a' : 'r',
     bumpScale: def.bump ?? 0,
     detail: hasDetail(def.id),
-    relief: SHARPER_MAPS[def.id]?.relief,
+    relief: RELIEF.includes(def.id),
+    shape: def.shape,
     umbra: def.id === 'moon' ? [0.3, 0.07, 0.02] : null,
     look: LOOKS[def.id] || {},
   });
-  b.mesh = new THREE.Mesh(def.id === 'moon' ? SPHERE_MID : SPHERE_LO, b.mat);
+  b.mesh = new THREE.Mesh(def.shape ? shapedSphere(def) : def.id === 'moon' ? SPHERE_MID : SPHERE_LO, b.mat);
   b.mesh.rotation.y = -Math.PI / 2; // put longitude 0 (sub-parent point) on +Z, the lookAt axis
   b.mesh.userData.body = b;
   b.group.add(b.mesh);

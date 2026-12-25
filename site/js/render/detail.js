@@ -9,9 +9,11 @@
    ===================================================================== */
 import * as THREE from 'three';
 import { DEG, TAU, clamp } from '../core/constants.js';
-import { app, state } from '../core/state.js';
-import { SHARPER_MAPS } from '../data/sharper-maps.js';
+import { loadImage } from '../core/files.js';
+import { app, byId, state } from '../core/state.js';
+import { RELIEF, SHARPER_MAPS } from '../data/sharper-maps.js';
 import { MAX_ANISO, SAVE_MEMORY, loadMap } from './maps.js';
+import { groundBelow } from '../view/ground-height.js';
 import { camera, renderer } from './renderer.js';
 
 const FIRST = 3; // the first zoom level finer than the maps the page comes with
@@ -202,12 +204,12 @@ async function load(slot, w, map) {
 export function updateDetail(now) {
   const b = app.focus,
     map = b && !app.scope && state.show.detail && SHARPER_MAPS[b.id];
+  updateRelief(now);
   if (!map || !b.mat) return leave();
   b.mesh.updateWorldMatrix(true, false);
   b.mesh.worldToLocal(_p.copy(camera.position));
   const far = _p.length(),
     height = Math.max(1e-4, far - 1); // above the ground, in radii
-  if (map.relief) wantRelief(b, height);
   if (b.veil && state.show.clouds) return leave(); // under clouds or haze there is no ground to see
 
   const view = 2 * Math.tan((camera.fov * DEG) / 2),
@@ -269,26 +271,51 @@ export function updateDetail(now) {
   for (const [s, w] of queue.slice(0, Math.max(0, AT_ONCE - loading))) load(s, w, map);
 }
 
-// ---------- Relief: slopes measured by laser, loaded on the first close look ----------
+// ---------- Relief: measured slopes, loaded on the first close look ----------
+const CLOSE = 6; // radii above the ground
+const KEEP = SAVE_MEMORY ? 2 : 4; // worlds whose relief stays on the graphics card
 const relief = {};
-function wantRelief(b, height) {
-  const r = (relief[b.id] ||= {}),
-    un = b.mat.uniforms;
-  if (!r.asked && height < 4 && performance.now() > (r.retry || 0)) {
-    r.asked = true;
-    loadMap(`${b.id}-relief`, { srgb: false, whole: true }).then(
-      (t) => {
-        un.uRelief.value = t;
-        r.at = performance.now();
-      },
-      () => Object.assign(r, { asked: false, retry: performance.now() + RETRY_MS }),
-    );
+function updateRelief(now) {
+  const b = app.focus;
+  if (b && !app.scope && RELIEF.includes(b.id) && !(b.veil && state.show.clouds))
+    if (camera.position.distanceTo(b.pos) < (1 + CLOSE) * b.R) wantRelief(b, now);
+  for (const id in relief) {
+    const r = relief[id],
+      world = byId[id];
+    const covered = world.veil && state.show.clouds; // clouds and haze do not follow the ground
+    world.mat.uniforms.uReliefOn.value = r.at && !covered ? clamp((now - r.at) / 600, 0, 1) : 0;
   }
-  if (r.at) un.uReliefOn.value = clamp((performance.now() - r.at) / 600, 0, 1);
+}
+async function wantRelief(b, now) {
+  const r = (relief[b.id] ||= {});
+  r.seen = now;
+  if (r.at || r.asked || now < (r.retry || 0)) return;
+  r.asked = true;
+  try {
+    r.file ||= await loadImage(`${b.id}-relief`); // kept packed: in the one-file version it can be read only once
+    r.map = await loadMap(`${b.id}-relief`, { srgb: false, whole: true, file: r.file });
+    b.mat.uniforms.uRelief.value = r.map;
+    r.at = performance.now();
+    const old = Object.keys(relief).filter((id) => relief[id].at);
+    old.sort((p, q) => relief[q].seen - relief[p].seen);
+    old.slice(KEEP).forEach(dropRelief);
+  } catch {
+    r.retry = performance.now() + RETRY_MS;
+  }
+  r.asked = false;
+}
+function dropRelief(id) {
+  const r = relief[id];
+  byId[id].mat.uniforms.uRelief.value = FLAT;
+  r.map.dispose();
+  r.map.image.close?.();
+  r.map = r.at = null;
 }
 
-// How close the camera may come, in radii above the ground: closer where the map holds more detail.
-export const closest = (b) => {
-  const map = state.show.detail && !(b.veil && state.show.clouds) && SHARPER_MAPS[b.id];
-  return map ? clamp(3400 / (map.width * 2 ** map.last), 0.02, 0.22) : 0.15;
+// How close the camera may come, in radii: closer where the map holds more detail. On worlds that are not round it
+// depends on the ground in the direction `dir` from the center, by default below the camera.
+export const closest = (b, dir) => {
+  const map = state.show.detail && !(b.veil && state.show.clouds) && SHARPER_MAPS[b.id],
+    above = map ? clamp(3400 / (map.width * 2 ** map.last), 0.02, 0.22) : 0.15;
+  return b.shape ? above + groundBelow(b, dir || _p.copy(camera.position).sub(b.pos)) : above;
 };

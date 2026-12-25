@@ -87,7 +87,7 @@ void main() {
   mat3 m = mat3(modelMatrix);
   vRel = m * position;
   vN = normalize(transpose(inverse(m)) * normal);
-  vT = m * vec3(normal.z, 0.0, -normal.x);   // eastward tangent of the UV sphere
+  vT = m * vec3(position.z, 0.0, -position.x);   // eastward tangent of the UV sphere
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   #include <logdepthbuf_vertex>
 }`;
@@ -182,20 +182,27 @@ void main() {
   #include <logdepthbuf_fragment>
   vec3 N0 = normalize(vN);
   vec3 N = N0;
-#ifdef HAS_BUMP
+#if defined(HAS_BUMP) || defined(HAS_RELIEF)
   vec3 T = vT;
   if (dot(T, T) > 1e-12) {
-    vec2 texel = 1.0 / vec2(textureSize(uBump, 0));
     T = normalize(T);
+  #ifdef HAS_BUMP
+    vec2 texel = 1.0 / vec2(textureSize(uBump, 0));
     vec3 B = cross(N0, T);
     float h0 = texture2D(uBump, vUv).BUMP_CH;
     float hu = texture2D(uBump, vUv + vec2(texel.x, 0.0)).BUMP_CH;
     float hv = texture2D(uBump, vUv + vec2(0.0, texel.y)).BUMP_CH;
     N = normalize(N0 - uBumpScale * ((hu - h0) * T + (hv - h0) * B));
+  #endif
   #ifdef HAS_RELIEF
-    vec2 g = texture2D(uRelief, vUv).rg * 2.0 - 1.0;   // slopes toward east and north, stored as signed square roots
-    g *= abs(g) * 1.6;
-    N = normalize(mix(N, normalize(N0 - g.x * T - g.y * B), uReliefOn));
+    #ifdef HAS_SHAPE
+    vec3 up = normalize(vRel);   // slopes of an uneven world are measured from its center, not from the drawn ground
+    #else
+    vec3 up = N0;
+    #endif
+    vec2 g = texture2D(uRelief, vUv).rg * 2.0 - 1.0;   // slopes toward east and north, as signed square roots
+    g *= abs(g);
+    N = normalize(mix(N, normalize(up - g.x * T - g.y * cross(up, T)), uReliefOn));
   #endif
   }
 #endif

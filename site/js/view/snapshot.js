@@ -124,7 +124,7 @@ function aim(b, v) {
     dir.add(new THREE.Vector3(0.3, 0.3, 0)).normalize();
     dist = R * b.viewFactor;
   }
-  cutTo(b, dir, Math.max(dist, b.mesh ? R * (1 + closest(b)) : R));
+  cutTo(b, dir, Math.max(dist, b.mesh ? R * (1 + closest(b, dir)) : R));
 }
 export function showSystem(look, to) {
   holdStill();

@@ -44,8 +44,9 @@ export function visit(p) {
   // Seen from straight above, a feature fills about half of the picture.
   const tall = Math.tan((camera.fov * DEG) / 2),
     fov = 2 * Math.atan(tall * Math.min(1, camera.aspect)),
-    low = Math.max(closest(b) * 1.15, navigator.onLine ? 0 : 0.17), // without sharper maps, stay higher
-    height = p.site ? Math.max(0.06, low) : clamp(goodHeight(p.size * b.radius, b.radius, fov), low, 2.2);
+    ground = p.at.length() - 1, // of a world that is not round
+    low = Math.max((closest(b, above(p)) - ground) * 1.15, navigator.onLine ? 0 : 0.17), // without sharper maps, stay higher
+    height = ground + (p.site ? Math.max(0.06, low) : clamp(goodHeight(p.size * b.radius, b.radius, fov), low, 2.2));
   const then = state.days,
     light = nextLight(b.id, p.lat, p.lon, then);
   let night = '';

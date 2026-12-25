@@ -69,8 +69,8 @@ function upload(t, image, keep = !SAVE_MEMORY) {
 
 // Starts with the small copy of a map unless the `whole` one is asked for.
 const waiting = [];
-export async function loadMap(id, { srgb = true, repeat = 1, whole = false } = {}) {
-  const image = await decode(await loadImage(whole ? id : `small/${id}`)),
+export async function loadMap(id, { srgb = true, repeat = 1, whole = false, file = null } = {}) {
+  const image = await decode(file || (await loadImage(whole ? id : `small/${id}`))),
     t = new THREE.Texture();
   t.flipY = false;
   t.generateMipmaps = true;

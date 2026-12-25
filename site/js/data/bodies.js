@@ -519,6 +519,7 @@ export const MOON_DEFS = [
     id: 'phobos',
     name: 'Phobos',
     parent: 'mars',
+    shape: true,
     radius: 11.08,
     a: 9375,
     color: '#8a8178',
