@@ -2,7 +2,16 @@
    PER-FRAME UPDATE
    ===================================================================== */
 import * as THREE from 'three';
-import { bodyKm, heliocentric, lunarOrientation, moonVector, poleAt, toTDB } from '../astro/orbits.js';
+import {
+  bodyKm,
+  heliocentric,
+  lunarOrientation,
+  moonAxes,
+  moonVector,
+  poleAt,
+  spinAngle,
+  toTDB,
+} from '../astro/orbits.js';
 import {
   AU_KM,
   AU_TRUE,
@@ -22,7 +31,7 @@ import { app, bodies, byId, state } from '../core/state.js';
 import { MOON_DEFS, PLANET_DEFS } from '../data/bodies.js';
 import { inSky } from '../ground/state.js';
 import { liftBodies } from '../ground/view.js';
-import { poleFrame } from '../render/frames.js';
+import { axesFrame, poleFrame } from '../render/frames.js';
 import { LOOKS, topOf } from '../render/looks.js';
 import { bloom, camera, renderer } from '../render/renderer.js';
 import { spotsAt } from '../render/sun.js';
@@ -47,10 +56,21 @@ function moonDistance(m, aKm) {
   const dC = p.rC * (1.8 + 0.9 * Math.log(m.a / p.radius)) * (aKm / m.a);
   return geo(dC, aKm * KM_TRUE, state.scaleT);
 }
-function spinAngle(pole, d) {
-  const W =
-    pole.W0 + pole.Wd * d + (pole.nut ? pole.nut[4] * Math.sin((pole.nut[0] + (pole.nut[1] * d) / 36525) * DEG) : 0);
-  return (((W % 360) + 360) % 360) * DEG;
+// Turns a body to the side it showed at time d (TDB).
+export function turnBody(b, d) {
+  if (b.kind !== 'moon') {
+    // Earth's spin follows UT, not TDB.
+    b.mesh.rotation.y = spinAngle(b.pole, b.pole.ut ? state.days + d - toTDB(state.days) : d);
+    // The clouds of Venus race around in four days, the ground below takes eight months.
+    if (b.id === 'venus') b.mat.uniforms.uDrift.value = state.show.clouds ? ((d / 4) % 1) + b.mesh.rotation.y / TAU : 0;
+  } else if (b.id === 'moon') {
+    const o = lunarOrientation(d); // with its real librations
+    b.group.quaternion.copy(poleFrame(o[0], o[1]).quat);
+    b.mesh.rotation.y = (o[2] % 360) * DEG;
+  } else {
+    const { N, X } = moonAxes(b.id, d);
+    axesFrame(X, N, b.group.quaternion);
+  }
 }
 
 export function updateSystem(utc) {
@@ -58,7 +78,7 @@ export function updateSystem(utc) {
   // --- Sun ---
   const rs = displayRadius(app.sun);
   app.sun.tilt.scale.setScalar(rs);
-  app.sun.mesh.rotation.y = spinAngle(app.sun.pole, d);
+  turnBody(app.sun, d);
   app.sun.R = rs;
 
   // --- Planets ---
@@ -77,9 +97,7 @@ export function updateSystem(utc) {
       b.frameAt = d;
       b.tilt.quaternion.copy(b.frame.quat);
     }
-    b.mesh.rotation.y = spinAngle(b.pole, b.pole.ut ? utc : d); // Earth's spin follows UT, not TDB
-    // The clouds of Venus race around in four days, the ground below takes eight months.
-    if (b.id === 'venus') b.mat.uniforms.uDrift.value = state.show.clouds ? ((d / 4) % 1) + b.mesh.rotation.y / TAU : 0;
+    turnBody(b, d);
     b.orbitLine.scale.setScalar(s);
     if (Math.abs(d - b.orbitBuiltAt) > b.P * 0.2) rebuildPlanetOrbit(b, d);
     b.orbitLine.material.uniforms.uCur.value = 0.5 + (d - b.orbitBuiltAt) / b.P;
@@ -105,15 +123,7 @@ export function updateSystem(utc) {
     m.R = displayRadius(m);
     m.mesh.scale.setScalar(m.R);
     m.group.position.copy(m.pos);
-    if (def.special === 'luna') {
-      const o = lunarOrientation(d); // real librations, not just "face the Earth"
-      m.group.quaternion.copy(poleFrame(o[0], o[1]).quat);
-      m.mesh.rotation.y = (o[2] % 360) * DEG;
-    } else {
-      if (def.pole) m.spin ||= poleFrame(...def.pole).P;
-      m.group.up.copy(m.spin || p.frame.P);
-      m.group.lookAt(p.pos);
-    }
+    turnBody(m, d);
     if (Math.abs(d - m.orbitBuiltAt) > m.P * 0.2 && m.orbitLine.visible) rebuildMoonOrbit(m, d);
     m.orbitPivot.position.copy(p.pos);
     m.orbitPivot.scale.setScalar(moonDistance(m, m.a));

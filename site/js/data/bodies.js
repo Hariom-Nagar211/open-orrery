@@ -492,7 +492,6 @@ export const MOON_DEFS = [
     radius: 1737.4,
     a: 384400,
     color: '#c9c5bd',
-    special: 'luna',
     bump: 2.6,
     info: {
       type: 'Natural satellite of Earth',
@@ -780,7 +779,6 @@ export const MOON_DEFS = [
     radius: 734.3,
     a: 3561700,
     color: '#b3a494',
-    pole: [318.16, 75.03], // turns about its own axis, 15° from Saturn's
     info: {
       type: 'Moon of Saturn',
       desc: 'The two-faced moon: one half is as dark as coal, the other as bright as dirty snow.',

@@ -9,7 +9,7 @@ import { quitSky } from '../ground/view.js';
 import { camera, controls } from '../render/renderer.js';
 import { vlen, vsub } from '../scene/spacecraft.js';
 import { fitScreen, free } from '../ui/sheet.js';
-import { _v, _v2 } from './update.js';
+import { _v, _v2, turnBody } from './update.js';
 
 // ---------- Telescope view ----------
 export function enterScope(s) {
@@ -36,7 +36,7 @@ export function leaveScope() {
   controls.enabled = true;
   document.body.classList.remove('scoped');
 }
-// Through a telescope, everything appears where it was when its light left.
+// Through a telescope, everything appears where it was, and turned as it was, when its light left. Jupiter turns 26° meanwhile.
 export function lightDelay(d) {
   const eye = byId[app.scope.from],
     o = eye.kind === 'craft' ? eye.km : bodyKm(eye.id, d);
@@ -47,6 +47,7 @@ export function lightDelay(d) {
     const p = bodyKm(b.id, t);
     eclToThree(p[0], p[1], p[2], b.pos).multiplyScalar(KM_TRUE);
     b.group.position.copy(b.pos);
+    turnBody(b, t);
   }
 }
 export function updateScope() {
