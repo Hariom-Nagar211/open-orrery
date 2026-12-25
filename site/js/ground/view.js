@@ -87,6 +87,7 @@ export function quitSky() {
   document.body.classList.remove('in-sky');
   $('btn-sky').classList.remove('on');
   ground.root.visible = false;
+  for (const t of ground.tags) t.o.visible = false; // names are drawn even when what holds them is hidden
   sky.userData.stars.visible = true;
   sky.userData.mw.material.color.setScalar(0.5);
   app.sun.pos.set(0, 0, 0);
