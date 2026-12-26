@@ -12,9 +12,63 @@ export const SUN_MAG = 4.83; // absolute visual magnitude of the Sun
 // How bright something of this absolute magnitude looks from so many parsecs away. Dust in between is left out.
 export const apparent = (absolute, pc) => absolute + 5 * Math.log10(pc / 10);
 
+// ---------- The expanding universe ----------
+// Far out, a distance alone is not enough: while light was on its way, space went on stretching. Distances here are those
+// of today ("comoving", in Mpc), the light travel time is a different number. For a flat universe with the values of
+// Planck 2018 (results VI, Table 2, last column); the share of radiation follows from the temperature of the oldest light.
+const HUBBLE = 67.66, // km/s per Mpc
+  MATTER = 0.3111,
+  RADIATION = 4.18e-5 / (HUBBLE / 100) ** 2,
+  DARK = 1 - MATTER - RADIATION;
+const STEP = 0.002, // in ln(1 + redshift)
+  STEPS = 10000;
+const MPC_LY = 1e6 / LY_PC;
+let table = null; // [distances in Mpc, light travel times in years] for each step
+function history() {
+  if (table) return table;
+  const far = new Float64Array(STEPS + 1),
+    ago = new Float64Array(STEPS + 1);
+  for (let i = 0; i < STEPS; i++) {
+    const a = Math.exp(-(i + 0.5) * STEP), // size of the universe then, compared with today
+      dMpc = ((C_KM_S / HUBBLE) * STEP) / a / Math.sqrt(MATTER / a ** 3 + RADIATION / a ** 4 + DARK);
+    far[i + 1] = far[i] + dMpc;
+    ago[i + 1] = ago[i] + dMpc * a * MPC_LY;
+  }
+  return (table = [far, ago]);
+}
+// The step at which the distance is reached, with its fraction, or Infinity beyond the horizon.
+function stepAt(mpc) {
+  const [far] = history();
+  if (mpc >= far[STEPS]) return Infinity;
+  let lo = 0,
+    hi = STEPS;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (far[mid] <= mpc) lo = mid;
+    else hi = mid;
+  }
+  return lo + (mpc - far[lo]) / (far[hi] - far[lo]);
+}
+const between = (list, step) => {
+  const i = Math.min(Math.floor(step), STEPS - 1);
+  return list[i] + (list[i + 1] - list[i]) * (step - i);
+};
+// How far away something with this redshift is today, in Mpc.
+export const comoving = (z) => between(history()[0], Math.min(Math.log1p(z) / STEP, STEPS));
+export const redshiftAt = (mpc) => Math.expm1(stepAt(mpc) * STEP);
+// How long its light was on the way, in years. Infinity: no light from there has had the time to arrive.
+export function lookback(mpc) {
+  const step = stepAt(mpc);
+  return step === Infinity ? Infinity : between(history()[1], step);
+}
+// Where the oldest light comes from: redshift 1089.80, Planck 2018.
+export const OLDEST_LIGHT = comoving(1089.8);
+const STRETCHED = 10; // Mpc: below this, the stretching changes the time by about a thousandth
+
 // How long light needs for a distance, in the unit people would use, rounded to two digits, or three from 100 years on.
 export function lightTime(km) {
-  const s = km / C_KM_S,
+  const mpc = km / PC_KM / 1e6,
+    s = mpc > STRETCHED ? lookback(mpc) * 365.25 * 86400 : km / C_KM_S,
     two = (x) => Number(x.toPrecision(2));
   for (const [unit, seconds, until] of [
     ['second', 1, 60],
@@ -25,6 +79,16 @@ export function lightTime(km) {
     if (s < until) return { value: two(s / seconds), unit };
   const years = s / (365.25 * 86400);
   return { value: years < 99.5 ? two(years) : Number(years.toPrecision(3)), unit: 'year' };
+}
+
+// A number as people say it: 75,000, 2.5 million, 13.8 billion.
+export function amount(x) {
+  for (const [size, word] of [
+    [1e9, 'billion'],
+    [1e6, 'million'],
+  ])
+    if (Number(x.toPrecision(3)) >= size) return `${Number((x / size).toPrecision(3))} ${word}`;
+  return x.toLocaleString('en-US');
 }
 
 // The star file: for N stars, first all longitudes (uint16, 0 to 360°), then all latitudes (int16, ±90°), distances
@@ -60,4 +124,45 @@ export function unpackStars(bytes) {
     bv[i] = data.getInt8(8 * count + i) / 50;
   }
   return { count, pos, mag, bv };
+}
+
+// The galaxy file: the number of galaxies in each of its parts, after how many parts there are (uint32 each). Then, for
+// all of them, longitudes and latitudes like those of the stars and distances (uint16, logarithmic: 0.1 to 10,000 Mpc).
+// The galaxies of a part are in random order, so its first half shows the same picture, thinner. Written by tools/data/pack-galaxies.js.
+const FAR_STEP = 65535 / 5;
+export function packGalaxies(parts) {
+  const all = parts.flat(),
+    N = all.length,
+    head = 4 + 4 * parts.length,
+    out = new DataView(new ArrayBuffer(head + 6 * N));
+  out.setUint32(0, parts.length, true);
+  parts.forEach((p, i) => out.setUint32(4 + 4 * i, p.length, true));
+  all.forEach(({ lon, lat, mpc }, i) => {
+    out.setUint16(head + 2 * i, Math.round((lon / 360 + 1) * 65536) % 65536, true);
+    out.setInt16(head + 2 * (N + i), Math.round((lat / 90) * 32767), true);
+    out.setUint16(head + 2 * (2 * N + i), Math.round((Math.log10(mpc) + 1) * FAR_STEP), true);
+  });
+  return new Uint8Array(out.buffer);
+}
+// Positions in Mpc for each part.
+export function unpackGalaxies(bytes) {
+  const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.length),
+    parts = data.getUint32(0, true),
+    head = 4 + 4 * parts,
+    N = (bytes.length - head) / 6,
+    out = [];
+  let i = 0;
+  for (let p = 0; p < parts; p++) {
+    const pos = new Float32Array(3 * data.getUint32(4 + 4 * p, true));
+    for (let k = 0; k < pos.length; k += 3, i++) {
+      const lon = (data.getUint16(head + 2 * i, true) / 65536) * 360 * DEG,
+        lat = (data.getInt16(head + 2 * (N + i), true) / 32767) * 90 * DEG,
+        mpc = 10 ** (data.getUint16(head + 2 * (2 * N + i), true) / FAR_STEP - 1);
+      pos[k] = mpc * Math.cos(lat) * Math.cos(lon);
+      pos[k + 1] = mpc * Math.cos(lat) * Math.sin(lon);
+      pos[k + 2] = mpc * Math.sin(lat);
+    }
+    out.push(pos);
+  }
+  return out;
 }
