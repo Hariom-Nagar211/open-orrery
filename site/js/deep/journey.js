@@ -1,7 +1,8 @@
 /* =====================================================================
    THE JOURNEY OUTWARD: from the planets to the stars, every frame
    The camera stays the ordinary one, circling home or whatever it is focused on. This file adds what appears on the way:
-   the stars in three dimensions, their names, the ring that marks home, the bubble of radio waves and the stations.
+   the stars in three dimensions, the Milky Way, the other galaxies, their names, the ring that marks home, the bubble of
+   radio waves and the stations. What stands far away is drawn on the sky, a group that moves along with the camera.
    ===================================================================== */
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -22,6 +23,7 @@ import { focusOn, leaveGround, setScaleMode, startFlight } from '../view/camera.
 import { updateSystem } from '../view/update.js';
 import { journeyCard } from './card.js';
 import { LY, PLANETS_END, farthest, range } from './range.js';
+import { buildGalaxies } from './galaxies.js';
 import { buildGalaxy } from './galaxy.js';
 import { buildStars } from './stars.js';
 import { stationsAt, viewpoint } from './stations.js';
@@ -38,7 +40,9 @@ export const journey = {
   leaving: false, // on the way to somewhere else
   stars: null,
   galaxy: null,
+  galaxies: null, // all the others
   outside: 0, // how much of the reconstruction shows, 0 to 1
+  beyond: 0, // how much of the other galaxies shows, 0 to 1
   loading: null,
   shown: 0, // how much of the flat sky the real stars have replaced
   km: 0, // from the camera to Earth
@@ -47,7 +51,9 @@ export const journey = {
   back: false, // the compressed scale returns as soon as the stars are left behind
 };
 const _cam = new THREE.Vector3(),
-  _p = new THREE.Vector3();
+  _mpc = new THREE.Vector3(),
+  _p = new THREE.Vector3(),
+  _turned = new THREE.Quaternion();
 let names = [],
   home = null,
   shell = null,
@@ -98,7 +104,7 @@ function label(kind, text) {
   el.textContent = text;
   const o = new CSS2DObject(el);
   o.visible = false;
-  scene.add(o);
+  sky.add(o);
   return o;
 }
 
@@ -243,6 +249,7 @@ export function updateJourney(now, dt) {
   _cam.copy(cam).divideScalar(PC);
   journey.stars?.update(_cam, journey.shown * (1 - smooth(3000, 10000, far / LY))); // by then nearly all are too faint to see
   showGalaxy(far / LY, dt, ownSky);
+  showGalaxies(far / LY, dt);
 
   // Thousands of dots drawn over each other would add up to a glow that is not there.
   const planets = wanted ? 1 - smooth(5 * LEAVING, 20 * LEAVING, far) : 1; // too small to tell apart beyond this
@@ -287,7 +294,39 @@ function showGalaxy(ly, dt, ownSky) {
   if (!ownSky) sky.userData.mw.material.color.setScalar(0.5 * (1 - outside));
   // Switched off, the band stays away, but outside of it there is a galaxy to be seen.
   journey.outside = state.show.sky ? outside : outside * smooth(5000, 20000, ly);
+  journey.outside *= 1 - smooth(Math.log(1e7), Math.log(4e7), Math.log(ly)); // by then smaller than its name
   journey.galaxy?.update(_cam, journey.outside);
+}
+// Outside of the Milky Way the others come into view.
+let fetching = false,
+  failed = 0;
+function showGalaxies(ly, dt) {
+  if (deep() && ly > 50000 && !fetching && !journey.galaxies && failed < 3) {
+    fetching = true;
+    buildGalaxies(touch())
+      .then((g) => {
+        journey.galaxies = g;
+        sky.add(g.root);
+        for (const { text, at, mag, cluster } of g.names)
+          names.push({
+            label: label('star-name region', text),
+            at: at.multiplyScalar(1e6),
+            mag,
+            cluster,
+            galaxy: true,
+            plain: /^(NGC|IC)/.test(text),
+          });
+      })
+      .catch((err) => {
+        console.error(err);
+        if (++failed === 3) toast('The galaxies could not be loaded. Check your connection.');
+      })
+      .finally(() => (fetching = false));
+  }
+  const goal = deep() && journey.galaxies ? smooth(Math.log(1e5), Math.log(5e5), Math.log(ly)) : 0;
+  journey.beyond =
+    app.scope || !deep() || ly < 1e5 ? 0 : journey.beyond + clamp(goal - journey.beyond, -dt / 0.5, dt / 0.8);
+  journey.galaxies?.update(_mpc.copy(_cam).divideScalar(1e6), journey.beyond);
 }
 // With numbers as large as out here, the usual nearest distance of 100 meters would drown in rounding: things would come
 // and go at random. Nothing is near then, so it can be much larger.
@@ -298,10 +337,10 @@ function keepDepth() {
   camera.near = near;
   camera.updateProjectionMatrix();
 }
-// A direction from the camera as a place close enough to be drawn.
+// A place as seen from the camera, moved close enough to be drawn.
 const inSky = (p, out) => {
   out.copy(p).sub(camera.position);
-  return out.multiplyScalar(Math.min(1, SKY / out.length())).add(camera.position);
+  return out.multiplyScalar(Math.min(1, SKY / out.length()));
 };
 const pixels = (angle) => (angle / Math.tan((camera.fov * DEG) / 2)) * (window.innerHeight / 2);
 
@@ -329,29 +368,39 @@ function nameStars(now) {
   const fresh = now - namesAt > 250;
   if (fresh) {
     namesAt = now;
+    _turned.copy(camera.quaternion).invert();
+    const ly = journey.km / LY_KM;
     const taken = [],
       place = (p) => {
-        _p.copy(p).project(camera);
+        _p.copy(p).applyQuaternion(_turned).applyMatrix4(camera.projectionMatrix);
         return [(_p.x * window.innerWidth) / 2, (_p.y * window.innerHeight) / 2, _p.z];
       };
     taken.push(place(home.position));
     for (const n of names) {
       n.pc = n.at.distanceTo(_cam);
-      n.seen = !n.region ? apparent(n.mag, n.pc) : journey.km > 15000 * LY_KM ? -9 : 99;
+      n.seen = n.region
+        ? ly > 15000 && ly < 1.5e6
+          ? -9
+          : 99
+        : n.cluster
+          ? ly > 3e7 && ly < 4e9
+            ? n.pc / 1e9 - 9
+            : 99
+          : apparent(n.mag, n.pc) - (n.galaxy && ly > 2e5 ? (n.plain ? 5 : 7) : 0); // they are fewer, and larger than a star
     }
     names.sort((a, b) => a.seen - b.seen);
     for (const n of names) {
       const has = n.label.visible; // keeps its name a little longer than it needs to get one
       n.label.visible = false;
       if (n.seen > (n.pc < 1 ? 6 : 1.7) + (has ? 0.3 : 0) || taken.length > 18) continue;
-      n.label.position.copy(n.at).sub(_cam).setLength(SKY).add(camera.position);
+      n.label.position.copy(n.at).sub(_cam).setLength(SKY);
       const [x, y, z] = place(n.label.position);
       if (z > 1 || taken.some((t) => Math.abs(t[0] - x) < 90 && Math.abs(t[1] - y) < (has ? 16 : 20))) continue;
       taken.push([x, y]);
       n.label.visible = true;
     }
   }
-  for (const n of names) if (n.label.visible) n.label.position.copy(n.at).sub(_cam).setLength(SKY).add(camera.position);
+  for (const n of names) if (n.label.visible) n.label.position.copy(n.at).sub(_cam).setLength(SKY);
 }
 function drawShell(far) {
   const R = (stationsAt(state.days).find((s) => s.id === 'radio')?.km ?? 0) * KM_TRUE,
@@ -372,13 +421,13 @@ function drawShell(far) {
     );
     shell.renderOrder = -8;
     shell.frustumCulled = false;
-    scene.add(shell);
+    sky.add(shell);
   }
   shell.visible = seen;
   if (!seen) return;
   // The rim of a ball at distance `far` is a circle of this size on a plane at distance SKY.
   shell.scale.setScalar(SKY * Math.tan(Math.asin(R / far)));
-  shell.position.copy(byId.earth.pos).sub(camera.position).setLength(SKY).add(camera.position);
+  shell.position.copy(byId.earth.pos).sub(camera.position).setLength(SKY);
   shell.lookAt(camera.position);
   shell.material.uniforms.uOpacity.value = 0.4 * smooth(1.02, 1.5, far / R) * smooth(12, 30, pixels(R / far));
 }

@@ -61,6 +61,26 @@ const glowRatio = touch() ? 1 : MAX_RATIO,
 bloom.setSize = () => resizeGlow(window.innerWidth * glowRatio, window.innerHeight * glowRatio);
 bloom.setSize();
 
+// Draws the scene and the labels. Far out among the galaxies the numbers get so large that even a computer rounds them by
+// several pixels. Then everything is moved for a moment so that the camera stands in the middle, where numbers are small.
+const FAR_OUT = 1e14, // units of the scene, some 100,000 light-years
+  _from = new THREE.Vector3();
+export function drawFrame() {
+  const far = camera.position.lengthSq() > FAR_OUT ** 2;
+  if (far) {
+    _from.copy(camera.position);
+    scene.position.copy(_from).negate();
+    camera.position.set(0, 0, 0);
+  }
+  composer.render();
+  labelRenderer.render(scene, camera);
+  if (far) {
+    scene.position.set(0, 0, 0);
+    camera.position.copy(_from);
+    camera.updateMatrixWorld();
+  }
+}
+
 // A phone takes the graphics memory back when it runs short or sleeps for long. Nothing on it can be saved, so say so.
 renderer.domElement.addEventListener('webglcontextlost', () => {
   renderer.setAnimationLoop(null);

@@ -1,7 +1,7 @@
 /* =====================================================================
    THE PANEL OF THE JOURNEY: how far from home, in the time light needs, and the line of stations
    ===================================================================== */
-import { lightTime } from '../astro/cosmos.js';
+import { LY_KM, amount, lightTime } from '../astro/cosmos.js';
 import { DAY_MS, J2000_MS } from '../core/constants.js';
 import { $ } from '../core/format.js';
 import { compact } from '../core/layout.js';
@@ -12,9 +12,16 @@ import { lastPassed, stationsAt } from './stations.js';
 
 const AT_HOME = 60000; // km: closer than this you are home
 
-const count = (t) => `${t.value.toLocaleString('en-US')} ${t.unit}${t.value === 1 ? '' : 's'}`;
-const lightDistance = (t) => `${t.value.toLocaleString('en-US')} light-${t.unit}${t.value === 1 ? '' : 's'}`;
+const count = (t) => `${amount(t.value)} ${t.unit}${t.value === 1 ? '' : 's'}`;
+const lightDistance = (t) => `${amount(t.value)} light-${t.unit}${t.value === 1 ? '' : 's'}`;
+// Among the galaxies the distance and the time light took are two different numbers, because space went on stretching.
+const APART = 1e9 * LY_KM;
+const distance = (t, km) =>
+  km > APART ? `${amount(Number((km / LY_KM).toPrecision(3)))} light-years` : lightDistance(t);
 function leftIn(t, km) {
+  if (t.value === Infinity) return 'Light from home has not had the time to come this far since the universe began.';
+  if (km > APART)
+    return `The light you see from home left it ${count(t)} ago. Space has stretched since then, so the way is longer now.`;
   const then = new Date(J2000_MS + state.days * DAY_MS - (km / 299792.458) * 1000),
     year = then.getUTCFullYear();
   if (t.unit !== 'year' || isNaN(year)) return `The light you see from home left it ${count(t)} ago.`;
@@ -48,7 +55,7 @@ export function journeyCard(show, now) {
   const list = stationsAt(state.days),
     t = lightTime(journey.km),
     near = journey.km < AT_HOME;
-  $('journey-far').textContent = near ? 'At home' : `${lightDistance(t)} from home`;
+  $('journey-far').textContent = near ? 'At home' : `${distance(t, journey.km)} from home`;
   $('journey-then').textContent = near ? '' : leftIn(t, journey.km);
 
   const ids = list.map((s) => s.id).join();

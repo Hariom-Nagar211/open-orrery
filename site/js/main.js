@@ -29,7 +29,7 @@ import {
   ringTexture,
 } from './render/painted.js';
 import { qualityNow, updateQuality } from './render/quality.js';
-import { camera, composer, controls, labelRenderer, renderer, scene } from './render/renderer.js';
+import { camera, composer, controls, drawFrame, renderer, scene } from './render/renderer.js';
 import { buildBelts } from './scene/belts.js';
 import { buildMoon, buildPlanet, buildSun, loadShapes } from './scene/bodies.js';
 import { buildCrafts, crafts, utcDays } from './scene/spacecraft.js';
@@ -70,8 +70,7 @@ function tick() {
   updateJourney(now, dt);
   updateQuality(now);
   updateSound(now);
-  composer.render();
-  labelRenderer.render(scene, camera);
+  drawFrame();
   updateClock();
   updateLive();
   fpsN++;

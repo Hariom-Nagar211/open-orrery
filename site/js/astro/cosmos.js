@@ -2,7 +2,7 @@
    BEYOND THE SOLAR SYSTEM: distances, brightness and light travel time
    Lengths out here are parsecs (pc) or light-years (ly). Directions are ecliptic J2000, seen from the Sun.
    ===================================================================== */
-import { AU_KM, C_KM_S, DEG } from '../core/constants.js';
+import { AU_KM, C_KM_S, DEG, eqToEcl } from '../core/constants.js';
 
 export const PC_KM = (AU_KM * 648000) / Math.PI;
 export const LY_KM = C_KM_S * 86400 * 365.25;
@@ -126,15 +126,32 @@ export function unpackStars(bytes) {
   return { count, pos, mag, bv };
 }
 
+// How a disk lies in space, from the turn of its long axis (degrees from north through east) and its tilt (0: seen from
+// above). Unit vectors: normal to the disk, and along the long axis. One thing such measurements leave open is which
+// side is nearer. Here it is always the one 90° before the long axis, which is right for Andromeda.
+export function posture({ ra, dec, turn, tilt }) {
+  const a = ra * DEG,
+    d = dec * DEG,
+    t = turn * DEG,
+    i = tilt * DEG,
+    out = [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)],
+    north = [-Math.sin(d) * Math.cos(a), -Math.sin(d) * Math.sin(a), Math.cos(d)],
+    east = [-Math.sin(a), Math.cos(a), 0],
+    along = north.map((n, k) => n * Math.cos(t) + east[k] * Math.sin(t)),
+    across = north.map((n, k) => east[k] * Math.cos(t) - n * Math.sin(t));
+  return { normal: eqToEcl(across.map((x, k) => x * Math.sin(i) - out[k] * Math.cos(i))), along: eqToEcl(along) };
+}
+
 // The galaxy file: the number of galaxies in each of its parts, after how many parts there are (uint32 each). Then, for
 // all of them, longitudes and latitudes like those of the stars and distances (uint16, logarithmic: 0.1 to 10,000 Mpc).
-// The galaxies of a part are in random order, so its first half shows the same picture, thinner. Written by tools/data/pack-galaxies.js.
+// Last, for the first part only, radii in
+// quarters of a kiloparsec (uint8). The galaxies of a part are in random order, so its first half shows the same picture, thinner. Written by tools/data/pack-galaxies.js.
 const FAR_STEP = 65535 / 5;
 export function packGalaxies(parts) {
   const all = parts.flat(),
     N = all.length,
     head = 4 + 4 * parts.length,
-    out = new DataView(new ArrayBuffer(head + 6 * N));
+    out = new DataView(new ArrayBuffer(head + 6 * N + parts[0].length));
   out.setUint32(0, parts.length, true);
   parts.forEach((p, i) => out.setUint32(4 + 4 * i, p.length, true));
   all.forEach(({ lon, lat, mpc }, i) => {
@@ -142,19 +159,22 @@ export function packGalaxies(parts) {
     out.setInt16(head + 2 * (N + i), Math.round((lat / 90) * 32767), true);
     out.setUint16(head + 2 * (2 * N + i), Math.round((Math.log10(mpc) + 1) * FAR_STEP), true);
   });
+  parts[0].forEach(({ kpc = 0 }, i) => out.setUint8(head + 6 * N + i, Math.min(255, Math.max(1, Math.round(4 * kpc)))));
   return new Uint8Array(out.buffer);
 }
-// Positions in Mpc for each part.
-export function unpackGalaxies(bytes) {
+// Positions in Mpc for each part, those of the first with their radii in kpc as `sizes`. half: only the first half of each. Pauses now and then, for work in slices.
+export function* unpacking(bytes, half = false) {
   const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.length),
     parts = data.getUint32(0, true),
     head = 4 + 4 * parts,
-    N = (bytes.length - head) / 6,
+    N = (bytes.length - head - data.getUint32(4, true)) / 6,
     out = [];
-  let i = 0;
+  let start = 0;
   for (let p = 0; p < parts; p++) {
-    const pos = new Float32Array(3 * data.getUint32(4 + 4 * p, true));
-    for (let k = 0; k < pos.length; k += 3, i++) {
+    const count = data.getUint32(4 + 4 * p, true),
+      pos = new Float32Array(3 * (half ? Math.ceil(count / 2) : count));
+    for (let k = 0, i = start; k < pos.length; k += 3, i++) {
+      if (k % 6000 === 0) yield;
       const lon = (data.getUint16(head + 2 * i, true) / 65536) * 360 * DEG,
         lat = (data.getInt16(head + 2 * (N + i), true) / 32767) * 90 * DEG,
         mpc = 10 ** (data.getUint16(head + 2 * (2 * N + i), true) / FAR_STEP - 1);
@@ -163,6 +183,15 @@ export function unpackGalaxies(bytes) {
       pos[k + 2] = mpc * Math.sin(lat);
     }
     out.push(pos);
+    start += count;
   }
+  out[0].sizes = Float32Array.from({ length: out[0].length / 3 }, (_, i) => data.getUint8(head + 6 * N + i) / 4);
   return out;
+}
+export function unpackGalaxies(bytes) {
+  const work = unpacking(bytes);
+  for (;;) {
+    const { done, value } = work.next();
+    if (done) return value;
+  }
 }

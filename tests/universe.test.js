@@ -65,8 +65,8 @@ test('large numbers come in words', () => {
 test('galaxies survive packing', () => {
   const sets = [
     [
-      { lon: 10, lat: -89.9, mpc: 0.11 },
-      { lon: 359.999, lat: 45, mpc: 16.5 },
+      { lon: 10, lat: -89.9, mpc: 0.11, kpc: 0.25 },
+      { lon: 359.999, lat: 45, mpc: 16.5, kpc: 20.5 },
     ],
     [],
     [{ lon: 180, lat: 0, mpc: 9500 }],
@@ -76,6 +76,7 @@ test('galaxies survive packing', () => {
     back.map((s) => s.length / 3),
     [2, 0, 1],
   );
+  assert.deepEqual([...back[0].sizes], [0.25, 20.5]);
   sets.forEach((set, k) =>
     set.forEach((g, i) => {
       const p = [0, 1, 2].map((j) => back[k][3 * i + j]),

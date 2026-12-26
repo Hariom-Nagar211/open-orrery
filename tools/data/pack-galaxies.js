@@ -48,11 +48,13 @@ const text = gunzipSync(await readFile(`${folder}/2mrs.tdat.gz`)).toString('lati
     .trim()
     .split(/\r?\n/);
 const skipped = { 'without a velocity': 0, 'drawn as a nearby galaxy': 0, 'too close for a distance from velocity': 0 };
+const placed = (g, mpc) => ({ ...direction(g.ra, g.dec), mpc, kpc: 1000 * mpc * g.angle });
 const members = [],
   around = [];
 for (const row of rows) {
   const c = row.split('|'),
-    g = { ra: Number(c[1]), dec: Number(c[2]) },
+    // The half of the long axis at which the infrared light has faded to 20 mag per square arc second.
+    g = { ra: Number(c[1]), dec: Number(c[2]), angle: (10 ** Number(c[18]) / 3600) * DEG },
     l = Number(c[3]) * DEG,
     b = Number(c[4]) * DEG;
   if (c[24] === '') {
@@ -70,14 +72,13 @@ for (const row of rows) {
   // Members of the Virgo cluster rush about in it, so their velocities say little about their distances.
   if (apart(VIRGO, g) < VIRGO.degrees && g.v < VIRGO.below) members.push(g);
   else if (g.v < 300) skipped['too close for a distance from velocity']++;
-  else around.push({ ...direction(g.ra, g.dec), mpc: comoving(g.v / C_KM_S) });
+  else around.push(placed(g, comoving(g.v / C_KM_S)));
 }
 // Those get the distance of the cluster, spread as deep as they are spread across the sky.
 const mean = members.reduce((s, g) => s + g.v, 0) / members.length,
   spread = Math.sqrt(members.reduce((s, g) => s + (g.v - mean) ** 2, 0) / members.length),
   wide = Math.sqrt(members.reduce((s, g) => s + apart(VIRGO, g) ** 2, 0) / members.length / 2) * DEG;
-for (const g of members)
-  around.push({ ...direction(g.ra, g.dec), mpc: VIRGO.mpc * (1 + (wide * (g.v - mean)) / spread) });
+for (const g of members) around.push(placed(g, VIRGO.mpc * (1 + (wide * (g.v - mean)) / spread)));
 
 // ---------- DESI ----------
 // A table of a FITS file: reads the wanted columns, all of them 8-byte floats.

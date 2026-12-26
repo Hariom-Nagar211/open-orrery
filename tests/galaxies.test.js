@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { comoving, unpackGalaxies } from '../site/js/astro/cosmos.js';
+import { comoving, posture, unpackGalaxies } from '../site/js/astro/cosmos.js';
 import { DEG, eqToEcl } from '../site/js/core/constants.js';
 import { CLUSTERS, NEAR_GALAXIES, VIRGO } from '../site/js/data/galaxies.js';
 
@@ -42,6 +42,11 @@ test('each survey reaches as far as it should', () => {
   within(bright, 0.1, 0.4, 'bright galaxies');
   within(red, 0.4, 1.1, 'red galaxies');
   within(quasars, 0.8, 3.5, 'quasars');
+});
+test('sizes are those of galaxies', () => {
+  const s = close.sizes.slice().sort();
+  assert.equal(s.length, 43442);
+  assert.ok(s[0] > 0 && s[21721] > 5 && s[21721] < 15 && s[43400] < 60, `${s[0]}, ${s[21721]}, ${s[43400]} kpc`);
 });
 test('clusters stand where they were found', () => {
   for (const c of CLUSTERS) {
@@ -117,4 +122,26 @@ test('Andromeda is as large and as far as the books say', () => {
   assert.equal((g.mpc * 3.2616).toFixed(1), '2.5', 'million light-years');
   const kpc = g.mpc * 1000 * (g.size / 60) * DEG;
   assert.ok(kpc > 38 && kpc < 48, `${kpc.toFixed(0)} kpc across`);
+});
+test('a galaxy lies in space the way it is seen from here', () => {
+  const g = NEAR_GALAXIES.find((x) => x.name === 'Andromeda'),
+    { normal, along } = posture(g),
+    s = unit(g),
+    d3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    toward = (ra, dec) => {
+      const v = unit({ ra: g.ra + ra, dec: g.dec + dec }).map((x, i) => x - s[i]);
+      return v.map((x) => x / Math.hypot(...v));
+    },
+    north = toward(0, 0.01),
+    east = toward(0.01, 0);
+  assert.ok(Math.abs(Math.hypot(...normal) - 1) < 1e-9 && Math.abs(Math.hypot(...along) - 1) < 1e-9);
+  assert.ok(Math.abs(d3(normal, along)) < 1e-9 && Math.abs(d3(along, s)) < 1e-9, 'the long axis lies across the view');
+  assert.ok(Math.abs(Math.abs(d3(normal, s)) - Math.cos(g.tilt * DEG)) < 1e-6, 'tilt');
+  assert.ok(Math.abs(Math.atan2(d3(along, east), d3(along, north)) / DEG - g.turn) < 0.05, 'turn, north through east');
+  // A point of its disk toward the northwest is nearer to us: the side whose dust lanes stand out.
+  const inDisk = [0, 1, 2].map(
+      (i) => normal[(i + 1) % 3] * along[(i + 2) % 3] - normal[(i + 2) % 3] * along[(i + 1) % 3],
+    ),
+    sign = Math.sign(d3(inDisk, north) - d3(inDisk, east));
+  assert.ok(sign * d3(inDisk, s) < 0, 'the northwest side is the near one');
 });

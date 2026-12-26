@@ -3,10 +3,11 @@
    Each has a distance from Earth on the day shown and, apart from the shell of radio waves, a direction. Plain numbers
    only: kilometers and unit vectors in ecliptic J2000. To add a station, add an entry to STATIONS.
    ===================================================================== */
-import { LY_KM } from '../astro/cosmos.js';
+import { LY_KM, OLDEST_LIGHT, PC_KM } from '../astro/cosmos.js';
 import { galacticPlace } from '../astro/galaxy.js';
 import { bodyKm, craftKm } from '../astro/orbits.js';
 import { DEG, J2000_MS, DAY_MS, eqToEcl } from '../core/constants.js';
+import { NEAR_GALAXIES, VIRGO } from '../data/galaxies.js';
 
 const FIRST_BROADCAST = (Date.UTC(1920, 10, 2) - J2000_MS) / DAY_MS;
 
@@ -20,10 +21,13 @@ const star = (raHours, dec, ly) => {
   return eqToEcl([Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)]).map((x) => x * ly * LY_KM);
 };
 
+const galaxy = ({ ra, dec, mpc }) => star(ra / 15, dec, (mpc * 1e6 * PC_KM) / LY_KM);
+
 /* at(days): place seen from Earth in km, or null when it did not exist yet; or radius(days) for a shell around home.
    slow: fastest time at which it stays in the picture, as an index into SPEEDS.
    reached: heading of its text, instead of "Past ...".
    whole: the picture has to be complete, so narrow screens go farther out.
+   aside: how far to the side of home it appears, in degrees, instead of the usual 10.
    view: how far the camera goes, in distances of the station. above: degrees above the plane of the planets. */
 const STATIONS = [
   {
@@ -82,6 +86,38 @@ const STATIONS = [
     view: 1.35,
     text: 'Our home galaxy: a disk of more than a hundred billion stars, some 100,000 light-years across, that thins out without a sharp edge. The Sun is one of them. No spacecraft has ever been out here, so nobody has seen this view. It is a reconstruction.',
   },
+  {
+    id: 'andromeda',
+    name: 'Andromeda',
+    at: () => galaxy(NEAR_GALAXIES.find((g) => g.name === 'Andromeda')),
+    view: 1.13,
+    aside: 14,
+    text: 'The nearest large galaxy, and the farthest thing most people can see with their own eyes. The light that reaches us from it tonight set out long before our species existed. Behind it, small and faint: our own galaxy, with everyone who ever lived.',
+  },
+  {
+    id: 'virgo',
+    name: 'The Virgo Cluster',
+    at: () => galaxy(VIRGO),
+    view: 1.12,
+    text: 'More than a thousand galaxies, held together by their own gravity. Around it, every point of light is a galaxy like ours, standing where it was measured.',
+  },
+  {
+    id: 'web',
+    name: 'The web of galaxies',
+    radius: () => 2.5e9 * LY_KM,
+    reached: 'The web of galaxies',
+    view: 1.05,
+    text: 'Galaxies are not scattered evenly. They gather in threads and walls around great empty spaces. The sharp edges are not real: that is where our maps end. In the dark wedges our own galaxy hides the view, or nobody has looked yet.',
+  },
+  {
+    id: 'edge',
+    name: 'The oldest light',
+    radius: () => OLDEST_LIGHT * 1e6 * PC_KM,
+    whole: true,
+    reached: 'The edge of what can be seen',
+    view: 2.6,
+    text: 'The oldest light there is, from the time when the universe first became clear. Nothing farther away can be seen from home, because its light has not had the time to arrive. The universe goes on beyond this. Nobody knows how far.',
+  },
 ];
 
 // Those that exist on this day, nearest first: { id, name, text, view, km, dir }
@@ -98,7 +134,8 @@ export const lastPassed = (list, km) => list.findLast((s) => s.km <= km) ?? null
 
 // Where the camera stands, seen from Earth: just behind the station and a little to the side, so that looking back
 // shows it next to home, `aside` degrees apart.
-export function viewpoint({ dir, km, view, above }, aside = 10) {
+export function viewpoint({ dir, km, view, above, ...station }, aside = 10) {
+  if (station.aside) aside *= station.aside / 10;
   if (above) {
     const flat = Math.cos(above * DEG) / Math.hypot(dir[0], dir[1]);
     return { dir: [dir[0] * flat, dir[1] * flat, Math.sin(above * DEG)], km: km * view };

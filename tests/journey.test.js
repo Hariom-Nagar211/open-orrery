@@ -13,7 +13,7 @@ const get = (id, list = now) => list.find((s) => s.id === id);
 test('stations stand in the right order, at published distances', () => {
   assert.deepEqual(
     now.map((s) => s.id),
-    ['moon', 'sun', 'neptune', 'voyager1', 'proxima', 'radio', 'milkyway'],
+    ['moon', 'sun', 'neptune', 'voyager1', 'proxima', 'radio', 'milkyway', 'andromeda', 'virgo', 'web', 'edge'],
   );
   assert.ok(now.every((s, i) => !i || s.km > now[i - 1].km));
   assert.ok(get('moon').km > 356000 && get('moon').km < 407000);
@@ -30,7 +30,17 @@ test('Voyager 1 reaches one light-day from Earth in November 2026, as NASA expec
 
 test('only what existed by then is a station', () => {
   const ids = (text) => stationsAt(day(text)).map((s) => s.id);
-  assert.deepEqual(ids('1900-01-01T00:00Z'), ['moon', 'sun', 'neptune', 'proxima', 'milkyway']);
+  assert.deepEqual(ids('1900-01-01T00:00Z'), [
+    'moon',
+    'sun',
+    'neptune',
+    'proxima',
+    'milkyway',
+    'andromeda',
+    'virgo',
+    'web',
+    'edge',
+  ]);
   assert.ok(ids('1950-01-01T00:00Z').includes('radio') && !ids('1950-01-01T00:00Z').includes('voyager1'));
   const radio = get('radio', stationsAt(day('2020-11-02T00:00Z')));
   assert.ok(Math.abs(radio.km / LY_KM - 100) < 0.05);

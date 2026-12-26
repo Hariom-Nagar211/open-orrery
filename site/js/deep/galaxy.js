@@ -7,13 +7,12 @@ import { DEG, eclToThree, geo, mulberry32, smooth } from '../core/constants.js';
 import { camera, composer, renderer, scene } from '../render/renderer.js';
 import { GALAXY_FS, GALAXY_POINT_VS, GALAXY_VS } from '../render/galaxy-shaders.js';
 import { POINT_FS } from '../render/shaders.js';
+import { inSlices } from './slices.js';
 
 // Exposure. Inside: as bright as the photographed band seen from home, without any lifting. Outside: a long exposure
 // that shows the faint arms next to the bright middle.
 const INSIDE = { gain: 9.5, lift: 0 },
   OUTSIDE = { gain: 2.6, lift: 0.45 };
-const SLICE = 6; // ms of work at a time, so that the flight goes on smoothly meanwhile
-const pause = () => new Promise((r) => setTimeout(r));
 // A place in the galaxy (kpc) in the axes of the scene, in parsecs from the Sun.
 export const toScene = (p, out) => eclToThree(...fromGalaxy(p), out);
 
@@ -41,16 +40,6 @@ function* sprinkle(map, count) {
     if (++i % 500 === 0) yield;
   }
   return { at, tint };
-}
-
-async function inSlices(job) {
-  let step = job.next();
-  for (let t0 = performance.now(); !step.done; step = job.next())
-    if (performance.now() - t0 > SLICE) {
-      await pause();
-      t0 = performance.now();
-    }
-  return step.value;
 }
 
 // small: fewer steps, points and pixels, for phones.
@@ -150,12 +139,16 @@ export async function buildGalaxy(small = false) {
       u.uAhead.value.addScaledVector(u.uRight.value, P[8]).addScaledVector(u.uUp.value, P[9]);
       u.uOpacity.value = opacity;
       const out = smooth(1, 25, cam.length() / 1000);
-      u.uGain.value = geo(INSIDE.gain, OUTSIDE.gain, out);
+      // Small in the distance, its bright middle would shine like a lamp.
+      u.uGain.value = geo(INSIDE.gain, OUTSIDE.gain, out) * (1 - 0.5 * smooth(150, 600, cam.length() / 1000));
       u.uLift.value = INSIDE.lift + (OUTSIDE.lift - INSIDE.lift) * out;
       const p = points.material.uniforms;
       p.uFrom.value.copy(cam).divideScalar(1000);
       p.uPR.value = renderer.getPixelRatio();
-      p.uOpacity.value = opacity * (0.3 + 0.7 * smooth(300, 3000, cam.length()));
+      const kpc = cam.length() / 1000,
+        size = (14 / Math.max(kpc, 1)) * P[5] * (window.innerHeight / 2); // of the disk on the screen, in pixels
+      p.uOpacity.value =
+        opacity * (0.3 + 0.7 * smooth(0.3, 3, kpc)) * Math.min(1, (25 * size * size) / (at.length / 3));
     },
     dispose() {
       texture.dispose();
