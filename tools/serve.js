@@ -5,7 +5,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../site/', import.meta.url));
-const port = Number(process.env.PORT) || 8765;
+const port = Number(process.env.PORT || 8765); // 0: any port that is free
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -18,7 +18,7 @@ const TYPES = {
   '.webmanifest': 'application/manifest+json',
 };
 
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
   try {
     let path = normalize(decodeURIComponent(new URL(req.url, 'http://localhost').pathname));
     if (path.endsWith(sep)) path += 'index.html';
@@ -33,4 +33,5 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('Not found');
   }
-}).listen(port, '127.0.0.1', () => console.log(`Open Orrery: http://localhost:${port}`));
+});
+server.listen(port, '127.0.0.1', () => console.log(`Open Orrery: http://localhost:${server.address().port}`));

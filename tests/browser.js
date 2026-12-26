@@ -45,10 +45,15 @@ const profile = await mkdtemp(join(tmpdir(), 'open-orrery-'));
 let server, url;
 if (target && target !== 'site') url = pathToFileURL(resolve(target)).href;
 else {
-  const port = 8790;
   const script = fileURLToPath(new URL('../tools/serve.js', import.meta.url));
-  server = spawn(process.execPath, [script], { env: { ...process.env, PORT: port }, stdio: 'ignore' });
-  url = `http://localhost:${port}/`;
+  // Any free port, so that several runs at the same time do not share a server.
+  server = spawn(process.execPath, [script], {
+    env: { ...process.env, PORT: 0 },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  let said = '';
+  server.stdout.on('data', (text) => (said += text));
+  url = `${await until('the web server', async () => said.match(/http:\S+(?=\s)/)?.[0], 10000)}/`;
   await until('the web server', async () => (await fetch(url)).ok, 10000);
 }
 const flags = ['--headless=new', `--user-data-dir=${profile}`, '--no-first-run', '--remote-debugging-port=0'];
