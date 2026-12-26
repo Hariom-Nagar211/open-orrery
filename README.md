@@ -54,7 +54,7 @@ Then open <http://localhost:8765>. There is nothing to install and no build step
 
 ### One file, no internet
 
-Everything also comes as [one file](https://github.com/Hariom-Nagar211/open-orrery/releases/latest) of about 45 MB, which `npm install` and then `npm run build` make as `dist/open-orrery.html`. Double-click it to open it, even offline. Only the sharper maps, the daily pictures of Earth, the newest sunspots and the Space Station need a connection.
+Everything also comes as [one file](https://github.com/Hariom-Nagar211/open-orrery/releases/latest) of about 47 MB, which `npm install` and then `npm run build` make as `dist/open-orrery.html`. Double-click it to open it, even offline. Only the sharper maps, the daily pictures of Earth, the newest sunspots and the Space Station need a connection.
 
 ## How accurate is it?
 

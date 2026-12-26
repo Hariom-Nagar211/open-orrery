@@ -1,6 +1,6 @@
 {
   "name": "open-orrery",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "An accurate, interactive 3D model of the solar system in the browser, built on NASA and JPL data.",
   "type": "module",
   "private": true,
