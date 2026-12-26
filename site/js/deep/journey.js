@@ -33,7 +33,9 @@ import { stationsAt, viewpoint } from './stations.js';
 const PC = PC_KM * KM_TRUE, // a parsec in units of the scene
   SKY = 4.9e6, // where things in the sky are drawn, just in front of the stars
   LEAVING = 100 * AU_TRUE,
-  CLOSE = 18; // pixels: things nearer to each other than this share one label
+  CLOSE = 18, // pixels: things nearer to each other than this share one label
+  APART = 90, // pixels from the middle of one name to the next, side by side
+  APART_HOME = 62; // the word Home is short: next to it a name fits closer, as on an upright phone
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 export const journey = {
@@ -416,7 +418,8 @@ function nameStars(now) {
         _p.copy(p).applyQuaternion(_turned).applyMatrix4(camera.projectionMatrix);
         return [(_p.x * window.innerWidth) / 2, (_p.y * window.innerHeight) / 2, _p.z];
       };
-    taken.push(place(home.position));
+    const [homeX, homeY] = place(home.position);
+    taken.push([homeX, homeY, APART_HOME]);
     for (const n of names) {
       n.pc = n.at.distanceTo(_cam);
       n.seen = n.region
@@ -437,8 +440,8 @@ function nameStars(now) {
       if (n.seen > (n.pc < 1 ? 6 : 1.7) + (has ? 0.3 : 0) || taken.length > 18) continue;
       n.label.position.copy(n.at).sub(_cam).setLength(SKY);
       const [x, y, z] = place(n.label.position);
-      if (z > 1 || taken.some((t) => Math.abs(t[0] - x) < 90 && Math.abs(t[1] - y) < (has ? 16 : 20))) continue;
-      taken.push([x, y]);
+      if (z > 1 || taken.some((t) => Math.abs(t[0] - x) < t[2] && Math.abs(t[1] - y) < (has ? 16 : 20))) continue;
+      taken.push([x, y, APART]);
       n.label.visible = true;
     }
   }

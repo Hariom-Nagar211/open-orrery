@@ -602,6 +602,15 @@ export async function checkSmall({ run, send, expect }) {
     await J.settle(J.still);
     await pause(600);
     out.current = now()?.dataset.station === 'proxima' && inside(now());
+    // The star just passed is close to home in a narrow picture, but there is room for both names.
+    const named = (star) =>
+      [...document.querySelectorAll('.star-name')].some((x) => x.style.display !== 'none' && x.textContent === star);
+    out.names = [named('Proxima Centauri')];
+    o.travelTo('sirius');
+    await pause(100);
+    await J.settle(J.still);
+    await pause(600);
+    out.names.push(named('Sirius'));
     $('btn-more').click();
     await pause(300);
     $('btn-journey').click();
@@ -613,6 +622,7 @@ export async function checkSmall({ run, send, expect }) {
     return out;
   })()`);
   await send('Emulation.clearDeviceMetricsOverride');
+  expect(r.names.every(Boolean), `names of the nearest stars on a phone: ${r.names}`);
   expect(!r.drawer && !r.again, 'the drawer stays open over the journey');
   expect(r.first === 'neptune', `on a phone the first station is ${r.first}`);
   expect(r.home && r.last && r.current, `the row of stations does not scroll: ${JSON.stringify(r)}`);
