@@ -371,8 +371,10 @@ export async function checkSources({ run, send, expect }) {
       const panel = document.getElementById('journey'), about = document.getElementById('journey-about');
       const box = (e) => e.getBoundingClientRect(), hit = (e) => {
         const b = box(e), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2;
-        return e.contains(document.elementFromPoint(x, y)) || document.elementFromPoint(x, y)?.contains(e);
+        const top = document.elementFromPoint(x, y);
+        return e.contains(top) || top?.contains(e) || 'covered by ' + (top?.closest('[id]')?.id ?? 'nothing');
       };
+      document.getElementById('bodies').classList.remove('show'); // open from the start on tablets, not on phones
       await pause(500);
       about.open = true;
       await pause(500);
@@ -387,23 +389,43 @@ export async function checkSources({ run, send, expect }) {
       about.open = false;
       return out;
     })()`);
-    expect(Object.values(r).every(Boolean), `sources at ${width}x${height}: ${JSON.stringify(r)}`);
+    expect(
+      Object.values(r).every((x) => x === true),
+      `sources at ${width}x${height}: ${JSON.stringify(r)}`,
+    );
   }
   await send('Emulation.clearDeviceMetricsOverride');
-  await run(`document.querySelector('#journey-about summary').focus(); 1`);
+  await run(`(async () => {
+    J.key('Escape');
+    await pause(100);
+    await J.settle(J.still);
+  })()`);
+}
+
+// Space belongs to the sources while they have the focus. A real key press also starts the music, so this comes after
+// the checks of the sound.
+export async function checkSourcesKey({ run, send, expect }) {
+  await helpers(run);
+  const before = await run(`(async () => {
+    orrery.travelTo('milkyway');
+    await pause(100);
+    await J.settle(J.still);
+    await J.settle(() => !document.getElementById('journey-about').hidden);
+    document.querySelector('#journey-about summary').focus();
+    return orrery.state.playing;
+  })()`);
   const press = (type, extra) =>
     send('Input.dispatchKeyEvent', { type, key: ' ', code: 'Space', windowsVirtualKeyCode: 32, ...extra });
-  const before = await run('orrery.state.playing');
   await press('keyDown', { text: ' ' });
   await press('keyUp');
   const r = await run(`(async () => {
     await pause(200);
-    const about = document.getElementById('journey-about'), open = about.open;
+    const about = document.getElementById('journey-about'), open = about.open, playing = orrery.state.playing;
     about.open = false;
     J.key('Escape');
     await pause(100);
     await J.settle(J.still);
-    return { open, playing: orrery.state.playing };
+    return { open, playing };
   })()`);
   expect(r.open && r.playing === before, `Space on the sources: ${JSON.stringify(r)}`);
 }

@@ -16,6 +16,7 @@ import {
   checkSky,
   checkSmall,
   checkSources,
+  checkSourcesKey,
 } from './journey-steps.js';
 import { checkStops } from './stand-steps.js';
 
@@ -364,6 +365,7 @@ try {
   };
   for (const [when, what] of Object.entries(right))
     if (heard[when] !== what) problems.push(`sound, ${when}: ${heard[when]} instead of ${what}`);
+  await checkSourcesKey({ run, send, expect: (fine, text) => fine || problems.push(text) });
 
   // The same page on a phone, used with emulated fingers.
   const phoneStart = Date.now();
