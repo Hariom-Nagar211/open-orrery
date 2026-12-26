@@ -1,8 +1,14 @@
 # Open Orrery
 
-An accurate, interactive 3D model of the solar system that runs in your browser, built on NASA and JPL data.
+The real solar system in your browser, and the way out to the Milky Way. Built on maps and orbits from NASA and JPL.
 
-![The solar system seen from above, with the planets on their orbits and the asteroid belt](docs/images/overview.jpg)
+### [Open it now](https://hariom-nagar211.github.io/open-orrery/) · [Download it as one file](https://github.com/Hariom-Nagar211/open-orrery/releases/latest) · [Help build it](CONTRIBUTING.md)
+
+[![A flight from Earth past the planets and the stars until the whole Milky Way is in view](docs/images/flight.webp)](https://hariom-nagar211.github.io/open-orrery/)
+
+*From Earth to the Milky Way, without a cut. It is the same scene all the way.*
+
+It runs on computers, tablets and phones. There is nothing to install, no account and no advertising.
 
 - **Fly to any world.** The Sun, all eight planets, Pluto, Ceres, Eris and Vesta, 21 moons, 22,800 real asteroids and Kuiper belt objects, six comets from Halley to NEOWISE, and the first three visitors known to come from other stars.
 - **Come down to the ground.** Zoom in on 23 worlds and sharper maps stream in from NASA and USGS, down to about 80 m per pixel on the Moon.
@@ -34,7 +40,9 @@ An accurate, interactive 3D model of the solar system that runs in your browser,
 
 ## Run it
 
-The page needs a browser with WebGL 2 (on an iPhone or iPad, iOS 16.4 or newer). To run it from the source, you need [Node.js](https://nodejs.org) 22 or newer.
+The easiest way is the [website](https://hariom-nagar211.github.io/open-orrery/). On a phone, *Add to Home Screen* in the browser's menu gives it an icon of its own.
+
+It needs a browser with WebGL 2 (on an iPhone or iPad, iOS 16.4 or newer). To run it from the source, you need [Node.js](https://nodejs.org) 22 or newer.
 
 ```
 git clone https://github.com/Hariom-Nagar211/open-orrery.git
@@ -46,7 +54,7 @@ Then open <http://localhost:8765>. There is nothing to install and no build step
 
 ### One file, no internet
 
-`npm install` and then `npm run build` pack everything into `dist/open-orrery.html` (about 45 MB). Double-click it to open it, even offline. Only the sharper maps, the daily pictures of Earth, the newest sunspots and the Space Station need a connection.
+Everything also comes as [one file](https://github.com/Hariom-Nagar211/open-orrery/releases/latest) of about 45 MB, which `npm install` and then `npm run build` make as `dist/open-orrery.html`. Double-click it to open it, even offline. Only the sharper maps, the daily pictures of Earth, the newest sunspots and the Space Station need a connection.
 
 ## How accurate is it?
 
@@ -93,7 +101,14 @@ When you come close to a world, your browser asks the public map servers of NASA
 
 ## Contributing
 
-Bug reports, corrections and ideas are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how the code is laid out.
+Everyone can help, not only programmers:
+
+- **Try it on your phone or an old laptop** and [tell us](https://github.com/Hariom-Nagar211/open-orrery/issues/new/choose) how it runs.
+- **Find a mistake.** Do you know a crater, a mission or a moon better than we do? Corrections with a source are the most welcome of all.
+- **Suggest an event or a place** that everyone should see.
+- **Write code.** It is plain JavaScript without a build step, and [CONTRIBUTING.md](CONTRIBUTING.md) lists good places to start.
+
+If you like it, a star helps other people find it.
 
 ## License
 

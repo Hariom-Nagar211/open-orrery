@@ -15,6 +15,7 @@ const TYPES = {
   '.png': 'image/png',
   '.mp3': 'audio/mpeg',
   '.svg': 'image/svg+xml',
+  '.webmanifest': 'application/manifest+json',
 };
 
 createServer(async (req, res) => {

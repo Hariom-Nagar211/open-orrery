@@ -56,6 +56,7 @@ const swap = (text, from, to) => {
 let page = await read('index.html');
 for (const [tag, path] of [...page.matchAll(/<link rel="stylesheet" href="(css\/[\w-]+\.css)">/g)])
   page = swap(page, tag, `<style>\n${await read(path)}</style>`);
+page = page.replace(/<!-- only on the website -->[\s\S]*?<!-- \/only on the website -->\n/, '');
 page = page.replace(/<script type="importmap">[\s\S]*?<\/script>\n/, '');
 page = swap(
   page,

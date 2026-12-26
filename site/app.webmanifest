@@ -1,0 +1,13 @@
+{
+  "name": "Open Orrery",
+  "short_name": "Orrery",
+  "description": "The real solar system, and the way out to the Milky Way, in your browser.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

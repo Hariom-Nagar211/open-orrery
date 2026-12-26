@@ -1,0 +1,15 @@
+name: Something is not true
+description: A wrong position, date, name, number or explanation
+labels: [accuracy]
+body:
+  - type: textarea
+    attributes:
+      label: What is wrong, and where did you see it?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What is right, and what is your source?
+      description: A paper, a table from JPL, NASA, ESA or the IAU, or another published source.
+    validations:
+      required: true

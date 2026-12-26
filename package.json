@@ -5,6 +5,8 @@
   "type": "module",
   "private": true,
   "license": "MIT",
+  "homepage": "https://hariom-nagar211.github.io/open-orrery/",
+  "repository": "github:Hariom-Nagar211/open-orrery",
   "scripts": {
     "start": "node tools/serve.js",
     "test": "node --test tests/*.test.js",
