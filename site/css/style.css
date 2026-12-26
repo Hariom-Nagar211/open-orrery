@@ -814,6 +814,17 @@ body.on-journey #info {
 #journey-text {
   margin: 2px 0 0;
 }
+#journey-about {
+  margin-top: 10px;
+  color: var(--muted);
+}
+#journey-about summary {
+  color: #7cc4ff;
+  cursor: pointer;
+}
+#journey-about p {
+  margin: 6px 0 0;
+}
 /* Home comes first in the page and stands at the bottom, as the place one starts from. */
 .journey-line {
   display: flex;
@@ -908,6 +919,14 @@ body.on-journey #info {
   color: #b9c6dc;
   font-size: 11px;
   text-shadow: 0 0 5px #000;
+}
+/* Names in the galaxy also have to stand out against its bright middle. */
+.star-name.region {
+  color: #fff;
+  text-shadow:
+    0 0 2px #000,
+    0 0 4px #000,
+    0 0 9px #000;
 }
 
 @media (min-width: 1181px) {

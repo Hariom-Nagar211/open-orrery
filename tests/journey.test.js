@@ -13,7 +13,7 @@ const get = (id, list = now) => list.find((s) => s.id === id);
 test('stations stand in the right order, at published distances', () => {
   assert.deepEqual(
     now.map((s) => s.id),
-    ['moon', 'sun', 'neptune', 'voyager1', 'proxima', 'radio'],
+    ['moon', 'sun', 'neptune', 'voyager1', 'proxima', 'radio', 'milkyway'],
   );
   assert.ok(now.every((s, i) => !i || s.km > now[i - 1].km));
   assert.ok(get('moon').km > 356000 && get('moon').km < 407000);
@@ -30,11 +30,11 @@ test('Voyager 1 reaches one light-day from Earth in November 2026, as NASA expec
 
 test('only what existed by then is a station', () => {
   const ids = (text) => stationsAt(day(text)).map((s) => s.id);
-  assert.deepEqual(ids('1900-01-01T00:00Z'), ['moon', 'sun', 'neptune', 'proxima']);
+  assert.deepEqual(ids('1900-01-01T00:00Z'), ['moon', 'sun', 'neptune', 'proxima', 'milkyway']);
   assert.ok(ids('1950-01-01T00:00Z').includes('radio') && !ids('1950-01-01T00:00Z').includes('voyager1'));
   const radio = get('radio', stationsAt(day('2020-11-02T00:00Z')));
   assert.ok(Math.abs(radio.km / LY_KM - 100) < 0.05);
-  assert.ok(!ids('+002921-01-01T00:00Z').includes('radio')); // too large by then to see it from outside
+  assert.ok(ids('+009000-01-01T00:00Z').includes('radio')); // a large bubble by then, but still inside the galaxy
   // The list stays in order of distance: in 1922 the first broadcast had not yet passed Proxima.
   const early = stationsAt(day('1922-11-02T00:00Z')).map((s) => s.id);
   assert.ok(early.indexOf('radio') < early.indexOf('proxima'));

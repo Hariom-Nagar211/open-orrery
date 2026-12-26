@@ -73,7 +73,7 @@ export async function checkJourney({ run, expect, cut, forgive, offline }) {
     await J.wheel(40);
     await pause(2600);
     scale.push(orrery.state.scaleT);
-    await J.settle(() => (J.wheel(1), orrery.journey.km > 9.4e15), 14000);
+    await J.settle(() => (J.wheel(1), orrery.journey.km > 3.74e18), 20000);
     await J.settle(() => orrery.journey.shown === 1, 5000);
     const r = { scale, ly: orrery.journey.km / 9.4607e12, shown: orrery.journey.shown, card: J.card(), ring: J.ring(), near: orrery.camera.near };
     J.key('Escape');
@@ -84,7 +84,7 @@ export async function checkJourney({ run, expect, cut, forgive, offline }) {
   })()`);
   expect(out.scale[0] === 0 && out.scale[1] === 1, `zooming out left the scale at ${out.scale}`);
   expect(
-    out.ly > 990 && out.ly < 1010 && out.shown === 1 && out.card && out.ring,
+    out.ly > 390000 && out.ly < 400000 && out.shown === 1 && out.card && out.ring,
     `at the far end: ${JSON.stringify(out)}`,
   );
   const { after } = out;
@@ -96,7 +96,7 @@ export async function checkJourney({ run, expect, cut, forgive, offline }) {
   // Every station: the camera stands where it should, and home and the station are both in the picture.
   const seen = await run(`(async () => {
     const out = {};
-    for (const id of ['moon', 'neptune', 'voyager1', 'proxima', 'radio']) {
+    for (const id of ['moon', 'neptune', 'voyager1', 'proxima', 'radio', 'milkyway']) {
       orrery.travelTo(id);
       await pause(100);
       await J.settle(J.still);
@@ -236,6 +236,103 @@ export async function checkSky({ run, expect }) {
   );
   expect(sky.alike > 0.95, `the sky changes its pattern: ${sky.alike}`);
   return sky;
+}
+
+// The reconstruction of the Milky Way takes over from the photographed band, and is gone again at home.
+export async function checkMilkyWay({ run, expect }) {
+  await helpers(run);
+  const r = await run(`(async () => {
+    const o = orrery, out = {}, j = o.journey, c = o.camera, e = o.bodies.earth.pos, LY = 9.4607e8;
+    const names = () => [...document.querySelectorAll('.star-name.region')].filter((x) => x.style.display !== 'none').map((x) => x.textContent);
+    const about = () => !document.getElementById('journey-about').hidden;
+    o.travelTo('proxima');
+    await pause(100);
+    await J.settle(J.still);
+    out.near = [j.outside, about()];
+    o.travelTo('milkyway');
+    await pause(100);
+    await J.settle(J.still);
+    await J.settle(() => j.outside === 1);
+    await pause(400);
+    out.there = [j.outside, about(), J.ring()];
+    out.names = names();
+    o.state.show.labels = false;
+    await pause(400);
+    out.unnamed = names().length;
+    o.state.show.labels = true;
+
+    // Nothing trembles, although the numbers are as large as 1e14.
+    const g = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    Object.assign(g.canvas, { width: 320, height: 180 });
+    const look = () => {
+      o.tick();
+      g.drawImage(o.renderer.domElement, 0, 0, 320, 180);
+      return g.getImageData(0, 0, 320, 180).data;
+    };
+    const light = (d) => d.reduce((x, y, i) => (i % 4 === 1 ? x + y : x), 0) / (d.length / 4);
+    const speed = o.state.playing;
+    o.state.playing = false;
+    await pause(1500);
+    const a = look();
+    await pause(200);
+    const b = look();
+    out.still = a.reduce((x, y, i) => x + Math.abs(y - b[i]), 0) / a.length;
+    out.bright = light(b);
+
+    // On the way back there is no jump in brightness anywhere.
+    const dir = c.position.clone().sub(e).normalize();
+    out.jump = 0;
+    let last = null;
+    for (let ly = 60000; ly > 500; ly /= 1.12) {
+      c.position.copy(e).addScaledVector(dir, ly * LY);
+      await pause(120);
+      const now = light(look());
+      if (last !== null) out.jump = Math.max(out.jump, Math.abs(now - last));
+      last = now;
+    }
+    o.state.playing = speed;
+    await J.settle(() => j.outside === 0, 2000);
+    out.inside = [j.outside, about()];
+
+    // With the Milky Way switched off, there is still a galaxy to be seen from outside.
+    o.state.show.sky = false;
+    o.travelTo('milkyway');
+    await pause(100);
+    await J.settle(J.still);
+    await pause(700);
+    out.off = light(look());
+    o.state.show.sky = true;
+
+    // A link leads to the same place.
+    const link = o.viewLink(), p = c.position.clone().sub(e);
+    J.key('Escape');
+    await pause(100);
+    await J.settle(J.still);
+    await pause(300);
+    out.home = [j.outside, J.card(), names().length];
+    location.hash = link.slice(link.indexOf('#'));
+    await J.settle(() => j.outside === 1);
+    await J.settle(J.still);
+    const q = c.position.clone().sub(e);
+    out.link = [(p.angleTo(q) * 180) / Math.PI, q.length() / p.length()];
+    J.key('Escape');
+    await pause(100);
+    await J.settle(J.still);
+    return out;
+  })()`);
+  const same = (list, ...want) => JSON.stringify(list) === JSON.stringify(want);
+  expect(same(r.near, 0, false), `among the stars the reconstruction shows: ${r.near}`);
+  expect(same(r.there, 1, true, true), `outside: galaxy, sources, ring ${r.there}`);
+  expect(
+    r.names.includes('Galactic center') && r.names.length > 3 && !r.unnamed,
+    `names: ${r.names}, off ${r.unnamed}`,
+  );
+  expect(r.bright > 4 && r.off > 4, `the galaxy is dark: ${r.bright}, ${r.off}`);
+  expect(r.still < 0.3, `the picture trembles by ${r.still}`);
+  expect(r.jump < 8, `the brightness jumps by ${r.jump}`);
+  expect(same(r.inside, 0, false) && same(r.home, 0, false, 0), `back: ${r.inside}, home: ${r.home}`);
+  expect(r.link[0] < 0.05 && Math.abs(r.link[1] - 1) < 1e-4, `the link leads elsewhere: ${r.link}`);
+  return r;
 }
 
 // Whatever ends the journey puts scale, speed and cards back. Starts in the compressed scale at one day per second.
@@ -395,7 +492,7 @@ export async function checkSmall({ run, send, expect }) {
     row.scrollLeft = 0;
     out.home = inside($('journey-home'));
     row.scrollLeft = 5000;
-    out.last = inside(document.querySelector('[data-station=radio]'));
+    out.last = inside(document.querySelector('[data-station=milkyway]'));
     row.scrollLeft = 0;
     o.travelTo('proxima');
     await pause(100);

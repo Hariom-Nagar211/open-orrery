@@ -4,11 +4,11 @@
    only: kilometers and unit vectors in ecliptic J2000. To add a station, add an entry to STATIONS.
    ===================================================================== */
 import { LY_KM } from '../astro/cosmos.js';
+import { galacticPlace } from '../astro/galaxy.js';
 import { bodyKm, craftKm } from '../astro/orbits.js';
 import { DEG, J2000_MS, DAY_MS, eqToEcl } from '../core/constants.js';
 
-const FIRST_BROADCAST = (Date.UTC(1920, 10, 2) - J2000_MS) / DAY_MS,
-  LAST_SEEN = FIRST_BROADCAST + 850 * 365.25; // later the bubble does not fit into the 1,000 light-years one can go
+const FIRST_BROADCAST = (Date.UTC(1920, 10, 2) - J2000_MS) / DAY_MS;
 
 const fromEarth = (p, d) => {
   const e = bodyKm('earth', d);
@@ -22,6 +22,8 @@ const star = (raHours, dec, ly) => {
 
 /* at(days): place seen from Earth in km, or null when it did not exist yet; or radius(days) for a shell around home.
    slow: fastest time at which it stays in the picture, as an index into SPEEDS.
+   reached: heading of its text, instead of "Past ...".
+   whole: the picture has to be complete, so narrow screens go farther out.
    view: how far the camera goes, in distances of the station. above: degrees above the plane of the planets. */
 const STATIONS = [
   {
@@ -65,9 +67,20 @@ const STATIONS = [
   {
     id: 'radio',
     name: 'Our first broadcasts',
-    radius: (d) => (d < LAST_SEEN ? ((d - FIRST_BROADCAST) / 365.25) * LY_KM : 0),
+    radius: (d) => ((d - FIRST_BROADCAST) / 365.25) * LY_KM,
     view: 3.3,
     text: 'Regular radio broadcasts began in 1920. The faint bubble shows how far they have spread since, at the speed of light. By now they are far too weak for receivers like ours. Nearly all of our galaxy lies outside. And from more than 70 light-years away, the Sun is too faint to see.',
+  },
+  {
+    id: 'milkyway',
+    name: 'The Milky Way',
+    // North of its plane and turned so that the disk lies level in the picture, although it is tilted by 60 degrees
+    // against the orbits of the planets.
+    at: () => galacticPlace(276.4, 40, 1e5 * LY_KM),
+    whole: true,
+    reached: 'Outside the Milky Way',
+    view: 1.35,
+    text: 'Our home galaxy: a disk of more than a hundred billion stars, some 100,000 light-years across, that thins out without a sharp edge. The Sun is one of them. No spacecraft has ever been out here, so nobody has seen this view. It is a reconstruction.',
   },
 ];
 

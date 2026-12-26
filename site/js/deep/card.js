@@ -64,6 +64,7 @@ export function journeyCard(show, now) {
       }),
     );
   }
+  $('journey-about').hidden = journey.outside < 0.05;
   const passed = lastPassed(list, journey.km * 1.0001);
   for (const s of list) {
     const b = $('journey-stations').querySelector(`[data-station="${s.id}"]`);
@@ -77,7 +78,7 @@ export function journeyCard(show, now) {
       $('journey-stations').querySelector('[aria-current]')?.scrollIntoView({ inline: 'center', block: 'nearest' });
     told = passed?.id ?? '';
     $('journey-name').textContent = passed
-      ? `Past ${passed.name.replace(/^(The|Our) /, (x) => x.toLowerCase())}`
+      ? (passed.reached ?? `Past ${passed.name.replace(/^(The|Our) /, (x) => x.toLowerCase())}`)
       : 'On the way out';
     $('journey-text').textContent = passed
       ? passed.text

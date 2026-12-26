@@ -33,6 +33,24 @@ export function inGalaxy([x, y, z]) {
     [toCenter, ahead, north] = GALACTIC.map((g) => (g[0] * eq[0] + g[1] * eq[1] + g[2] * eq[2]) / 1000);
   return [ahead, SUN_R - toCenter, SUN_Z + north];
 }
+// The other way: a place in the galaxy as seen from the Sun, in parsecs, ecliptic J2000.
+export function fromGalaxy([X, Y, Z]) {
+  const c = Math.cos(OBLIQUITY),
+    s = Math.sin(OBLIQUITY),
+    g = [SUN_R - Y, X, Z - SUN_Z],
+    [x, y, z] = [0, 1, 2].map((k) => 1000 * (g[0] * GALACTIC[0][k] + g[1] * GALACTIC[1][k] + g[2] * GALACTIC[2][k]));
+  return [x, c * y + s * z, -s * y + c * z];
+}
+// A place given by galactic longitude and latitude in degrees, at any distance.
+export function galacticPlace(l, b, distance) {
+  const flat = Math.cos(b * DEG) * distance,
+    [x, y, z] = fromGalaxy([
+      flat * Math.sin(l * DEG),
+      SUN_R - flat * Math.cos(l * DEG),
+      distance * Math.sin(b * DEG) + SUN_Z,
+    ]);
+  return [x / 1000, y / 1000, z / 1000];
+}
 
 // ---------- Arms ----------
 /* Table 2 of Reid et al.: logarithmic spirals that may change their pitch at a "kink". Measured between `from` and `to`.
@@ -53,11 +71,12 @@ const point = (x, y, laps = 0) => [((Math.atan2(x, y) / DEG + 360) % 360) - 360 
 
 /* path: [beta, R] from the inner to the outer end, joined by logarithmic spirals. Beyond the measured stretch it follows
    the drawing in Fig. 1 of the paper, which rests on gas clouds and on the arms being as regular as elsewhere.
-   young: share of young stars, old: how much old stars gather in it. */
+   young: share of young stars, old: how much old stars gather in it. label: angle at which its name stands. */
 export const ARMS = [
   {
     id: 'norma-outer',
     name: 'Outer Arm',
+    label: -335,
     path: [...on(NORMA, 54, 18, -62), ...lap(on(OUTER, 71, 18, -30))],
     young: 0.8,
     old: 0.12,
@@ -65,6 +84,7 @@ export const ARMS = [
   {
     id: 'scutum-centaurus',
     name: 'Scutum–Centaurus Arm',
+    label: -290,
     path: [...on(SCUTUM, 104, 23, -52), point(5.7, 15.7, 1)],
     young: 1,
     old: 0.35,
@@ -72,6 +92,7 @@ export const ARMS = [
   {
     id: 'sagittarius-carina',
     name: 'Sagittarius Arm',
+    label: -75,
     path: [point(-3, -3), ...on(SAGITTARIUS, 97, 24, -33), point(-2.2, -12.3, 1)],
     young: 1,
     old: 0.12,
@@ -79,11 +100,12 @@ export const ARMS = [
   {
     id: 'perseus',
     name: 'Perseus Arm',
+    label: 75,
     path: [point(-3.5, -0.5), ...on(PERSEUS, 115, 40, -33)],
     young: 0.9,
     old: 0.35,
   },
-  { id: 'local', name: 'Local Arm', path: on(LOCAL, 34, 9, -30), young: 0.6, old: 0.05 },
+  { id: 'local', name: 'Local Arm', label: 20, path: on(LOCAL, 34, 9, -30), young: 0.6, old: 0.05 },
 ];
 // Radius of an arm at an angle (not reduced to one turn), or null beyond its ends.
 export function armRadius({ path }, beta) {
@@ -117,9 +139,10 @@ function makeNoise(seed) {
   return (x, y, sizes) => {
     let sum = 0,
       all = 0;
-    for (let k = 0, a = 1; k < sizes; k++, a *= 0.55, x = 2.03 * x + 17.1, y = 2.03 * y + 5.3) {
+    for (let k = 0, a = 1; k < sizes; k++, a *= 0.55) {
       sum += a * smoothNoise(x, y);
       all += a;
+      [x, y] = [1.62 * x - 1.22 * y + 17.1, 1.22 * x + 1.62 * y + 5.3]; // finer, and turned, so that no grid shows
     }
     return sum / all;
   };
@@ -153,14 +176,15 @@ export function* galaxyMap(size = 1024) {
         lnR = Math.log(R),
         width = armWidth(R);
       // Winding the plane up like the arms turns round clumps into feathers and spurs.
-      const turn = -lnR / Math.tan(14 * DEG),
+      const turn = -lnR / Math.tan(24 * DEG),
         c = Math.cos(turn),
         s = Math.sin(turn),
         u = x * c - y * s,
         v = x * s + y * c;
-      const feathers = noise(u * 1.1 + 40, v * 1.1 + 40, 5),
-        clumps = noise(x * 2.3 + 90, y * 2.3 + 90, 5),
-        wander = (noise(x * 0.45 + 30, y * 0.45 + 30, 3) - 0.5) * 2.2 * width; // arms are not drawn with a ruler
+      const feathers = noise(u * 0.75 + 40, v * 0.75 + 40, 6),
+        clumps = noise(x * 1.5 + 90, y * 1.5 + 90, 6),
+        threads = 1 - Math.abs(2 * noise(u * 0.9 + 140, v * 0.9 + 20, 6) - 1) * 2.4,
+        wander = (noise(x * 0.4 + 30, y * 0.4 + 30, 4) - 0.5) * 3 * width; // arms are not drawn with a ruler
       let young = 0,
         dust = 0,
         old = 0;
@@ -168,23 +192,26 @@ export function* galaxyMap(size = 1024) {
         for (let b = beta - 720; b <= 360; b += 360) {
           const over = Math.max(b - p.b0, p.b1 - b);
           if (over > 0 && !((p.first && b > p.b0) || (p.last && b < p.b1))) continue;
-          if (over > 25) continue;
-          const fade = over > 0 ? Math.exp(-((over / 9) ** 2)) : 1, // ends fade out
+          if (over > 40) continue;
+          const fade = over > 0 ? Math.exp(-((over / 16) ** 2)) : 1, // ends fade out
             off = R - Math.exp(p.l0 + p.slope * (b - p.b0)) + wander,
             near = (o, w) => Math.exp((-0.5 * o * o) / (w * w));
-          young = Math.max(young, p.a.young * fade * near(off, width));
-          old = Math.max(old, p.a.old * fade * near(off, 1.6 * width));
-          dust = Math.max(dust, p.a.young * fade * near(off + 0.7 * width, 0.75 * width));
+          // The youngest stars keep to the measured width; those a little older have wandered off to both sides.
+          young = Math.max(young, p.a.young * fade * (0.6 * near(off, width) + 0.4 * near(off, 2.4 * width)));
+          old = Math.max(old, p.a.old * fade * near(off, 2 * width));
+          dust = Math.max(dust, p.a.young * fade * near(off + 0.8 * width, 0.7 * width));
         }
-      const inner = smooth(2.6, 4.2, R), // the bar has swept the middle clean
-        light = young * (0.35 + 1.5 * smooth(0.36, 0.68, 0.5 * feathers + 0.5 * clumps)) + 0.16 * feathers,
-        lanes = dust * (0.4 + 1.3 * smooth(0.35, 0.65, feathers)) + 0.5 * smooth(0.5, 0.75, feathers) * (0.3 + young),
-        gas = young * smooth(0.63, 0.8, clumps) * smooth(0.45, 0.6, feathers),
+      const inner = smooth(2.4, 4.4, R), // the bar has swept the middle clean
+        rough = smooth(0.3, 0.7, 0.5 * feathers + 0.5 * clumps),
+        thread = clamp(threads, 0, 1) ** 2,
+        light = young * (0.25 + 1.7 * rough * rough + 0.5 * thread * rough) + 0.13 * rough,
+        lanes = dust * (0.35 + 1.1 * thread) + 0.55 * thread * (0.35 + young) * smooth(0.35, 0.6, feathers),
+        gas = young * smooth(0.6, 0.78, clumps) * smooth(0.45, 0.62, feathers),
         k = 4 * (j * size + i);
       data[k] = 255 * clamp(0.6 * light * inner, 0, 1);
-      data[k + 1] = 255 * clamp(0.55 * lanes * (0.25 + 0.75 * inner), 0, 1);
+      data[k + 1] = 255 * clamp(0.6 * lanes * (0.3 + 0.7 * inner), 0, 1);
       data[k + 2] = 255 * clamp(gas * inner, 0, 1);
-      data[k + 3] = clamp(128 * (1 + old * inner - 0.12 + 0.24 * feathers), 0, 255);
+      data[k + 3] = clamp(128 * (1 + old * inner + 0.3 * (feathers - 0.5)), 0, 255);
     }
     if (j % 8 === 7) yield j / size;
   }

@@ -5,7 +5,7 @@
    ===================================================================== */
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { PC_KM, apparent } from '../astro/cosmos.js';
+import { LY_KM, PC_KM, apparent } from '../astro/cosmos.js';
 import { AU_TRUE, DEG, KM_TRUE, clamp, eclToThree, smooth } from '../core/constants.js';
 import { loadJSON } from '../core/files.js';
 import { $ } from '../core/format.js';
@@ -21,7 +21,8 @@ import { choiceMade } from '../ui/sheet.js';
 import { focusOn, leaveGround, setScaleMode, startFlight } from '../view/camera.js';
 import { updateSystem } from '../view/update.js';
 import { journeyCard } from './card.js';
-import { LY, PLANETS_END, range } from './range.js';
+import { LY, PLANETS_END, farthest, range } from './range.js';
+import { buildGalaxy } from './galaxy.js';
 import { buildStars } from './stars.js';
 import { stationsAt, viewpoint } from './stations.js';
 
@@ -36,6 +37,8 @@ export const journey = {
   away: false, // closed by hand, until the next time out
   leaving: false, // on the way to somewhere else
   stars: null,
+  galaxy: null,
+  outside: 0, // how much of the photographed Milky Way the reconstruction has replaced
   loading: null,
   shown: 0, // how much of the flat sky the real stars have replaced
   km: 0, // from the camera to Earth
@@ -63,13 +66,13 @@ function load() {
     .then(([stars, list]) => {
       journey.stars = stars;
       sky.add(stars.root);
-      names = list
-        .map(([name, i]) => ({
+      names.push(
+        ...list.map(([name, i]) => ({
           label: label('star-name', name),
           at: stars.place(i, new THREE.Vector3()),
           mag: stars.magnitude(i),
-        }))
-        .sort((a, b) => a.mag - b.mag);
+        })),
+      );
       return true;
     })
     .catch((err) => {
@@ -170,8 +173,11 @@ function depart(id, black = false) {
     km = station.km * station.view,
     // An upright phone sees less to the sides: go farther where the whole picture matters, but not past the next station.
     room = next ? Math.max(1, (0.9 * next.km) / km) : Infinity,
-    wide = station.dir && !station.above ? 1 : Math.min(room, Math.max(1, 0.85 / camera.aspect)),
-    dist = Math.min(km * wide * KM_TRUE, 990 * LY);
+    wide =
+      station.dir && !station.above && !station.whole
+        ? 1
+        : Math.min(room, Math.max(1, (station.whole ? 1.35 : 0.85) / camera.aspect)),
+    dist = Math.min(km * wide * KM_TRUE, farthest() * 0.99);
   if (station.slow !== undefined) runSlowly(station.slow);
   if (black) {
     setScaleNow(1);
@@ -233,7 +239,8 @@ export function updateJourney(now, dt) {
   if (!app.scope) flat.visible = journey.shown < 1;
   flat.material.uniforms.uOpacity.value = 1 - journey.shown;
   _cam.copy(cam).divideScalar(PC);
-  journey.stars?.update(_cam, journey.shown);
+  journey.stars?.update(_cam, journey.shown * (1 - smooth(3000, 10000, far / LY))); // by then all are too faint to see
+  showGalaxy(far / LY, dt);
 
   // Thousands of dots drawn over each other would add up to a glow that is not there.
   const planets = wanted ? 1 - smooth(5 * LEAVING, 20 * LEAVING, far) : 1; // too small to tell apart beyond this
@@ -252,6 +259,24 @@ export function updateJourney(now, dt) {
   nameStars(now);
   drawShell(far);
   journeyCard(journeyShown(), now);
+}
+// The photographed band of the Milky Way gives way to the reconstruction, which can be seen from everywhere.
+let making = false;
+function showGalaxy(ly, dt) {
+  if (deep() && ly > 50 && !making) {
+    making = true;
+    buildGalaxy(touch()).then((g) => {
+      journey.galaxy = g;
+      sky.add(g.root);
+      for (const { text, at } of g.names) names.push({ label: label('star-name region', text), at, region: true });
+    }, console.error);
+  }
+  const goal = deep() && journey.galaxy ? smooth(Math.log(1000), Math.log(6000), Math.log(ly)) : 0,
+    on = app.scope ? 0 : journey.outside + clamp(goal - journey.outside, -dt / 0.5, dt / 0.5); // late or not, it fades in
+  journey.outside = on;
+  if (!app.scope) sky.userData.mw.material.color.setScalar(0.5 * (1 - on));
+  // Switched off, the band stays away, but outside of it there is a galaxy to be seen.
+  journey.galaxy?.update(_cam, state.show.sky ? on : on * smooth(5000, 20000, ly));
 }
 // With numbers as large as out here, the usual nearest distance of 100 meters would drown in rounding: things would come
 // and go at random. Nothing is near then, so it can be much larger.
@@ -301,7 +326,7 @@ function nameStars(now) {
     taken.push(place(home.position));
     for (const n of names) {
       n.pc = n.at.distanceTo(_cam);
-      n.seen = apparent(n.mag, n.pc);
+      n.seen = !n.region ? apparent(n.mag, n.pc) : journey.km > 15000 * LY_KM ? -9 : 99;
     }
     names.sort((a, b) => a.seen - b.seen);
     for (const n of names) {
@@ -344,5 +369,5 @@ function drawShell(far) {
   shell.scale.setScalar(SKY * Math.tan(Math.asin(R / far)));
   shell.position.copy(byId.earth.pos).sub(camera.position).setLength(SKY).add(camera.position);
   shell.lookAt(camera.position);
-  shell.material.uniforms.uOpacity.value = 0.4 * smooth(1.02, 1.5, far / R);
+  shell.material.uniforms.uOpacity.value = 0.4 * smooth(1.02, 1.5, far / R) * smooth(12, 30, pixels(R / far));
 }

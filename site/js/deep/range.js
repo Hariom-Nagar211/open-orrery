@@ -7,7 +7,7 @@ export const PLANETS_END = 3e6; // 200 AU: as far as one gets without the stars 
 export const SWITCH = 1200; // in the compressed scale: from here on, zooming out changes to true scale
 export const SHRUNK = 1000; // how far away one is when changing back from among the stars
 export const PLANETS_VIEW = 3900; // the farthest view left when changing back from among the planets
-const LIMIT = 1000 * LY;
+const LIMIT = 400000 * LY;
 
 export const range = { open: true }; // false after the stars could not be loaded
 export const farthest = () => (range.open ? LIMIT : PLANETS_END);

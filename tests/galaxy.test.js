@@ -1,7 +1,17 @@
 // The model of the Milky Way, against the published measurements it is built from.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ARMS, BAR, SUN_R, armRadius, galaxyMap, inGalaxy, warp } from '../site/js/astro/galaxy.js';
+import {
+  ARMS,
+  BAR,
+  SUN_R,
+  armRadius,
+  fromGalaxy,
+  galacticPlace,
+  galaxyMap,
+  inGalaxy,
+  warp,
+} from '../site/js/astro/galaxy.js';
 import { DEG, eqToEcl } from '../site/js/core/constants.js';
 
 const near = (a, b, off, text) => assert.ok(Math.abs(a - b) <= off, `${text ?? ''} ${a} is not within ${off} of ${b}`);
@@ -84,6 +94,9 @@ test('places in the sky become places in the galaxy', () => {
   const d = inGalaxy(direction(310.358, 45.2803).map((x) => x * 1000));
   assert.ok(d[0] > 0.98 && Math.abs(d[2]) < 0.06, `Deneb ${d}`);
   near(inGalaxy(direction(192.85948, 27.12825).map((x) => x * 1000))[2], 1, 0.01);
+  // And back again.
+  fromGalaxy(d).forEach((x, i) => near(x, direction(310.358, 45.2803)[i] * 1000, 1e-3));
+  galacticPlace(359.944, -0.046, 1).forEach((x, i) => near(x, direction(266.41684, -29.00781)[i], 1e-3));
 });
 
 test('the map has bright arms with dust on their inner side, and a bar at the measured angle', () => {
