@@ -148,7 +148,7 @@ export async function checkRide({ run, send, expect }) {
     `the ride: ${JSON.stringify(ride)}`,
   );
   expect(
-    /voyager1,proxima,radio,milkyway,andromeda,virgo,web,edge/.test(ride.seen) &&
+    /voyager1,proxima,sirius,radio,milkyway,andromeda,virgo,web,edge/.test(ride.seen) &&
       /edge,web.*milkyway.*moon/.test(ride.seen),
     `stations of the ride: ${ride.seen}`,
   );

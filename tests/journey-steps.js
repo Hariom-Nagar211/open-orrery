@@ -99,7 +99,7 @@ export async function checkJourney({ run, expect, cut, forgive, offline }) {
   // Every station: the camera stands where it should, and home and the station are both in the picture.
   const seen = await run(`(async () => {
     const out = {};
-    for (const id of ['moon', 'neptune', 'voyager1', 'proxima', 'radio', 'milkyway']) {
+    for (const id of ['moon', 'neptune', 'voyager1', 'proxima', 'sirius', 'radio', 'milkyway']) {
       orrery.travelTo(id);
       await pause(100);
       await J.settle(J.still);

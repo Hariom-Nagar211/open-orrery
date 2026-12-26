@@ -70,6 +70,14 @@ const STATIONS = [
     text: 'The nearest star, a red dwarf too faint to see from Earth without a telescope. From here the Sun is just one star among the others.',
   },
   {
+    id: 'sirius',
+    name: 'Sirius',
+    // Hipparcos parallax 379.21 mas (van Leeuwen 2007); J2000 position from Fabricius et al. 2002
+    at: () => star(6.752477, -16.71612, 8.6),
+    view: 1.05,
+    text: 'The brightest star in our night sky, and a close neighbor. The light that leaves it tonight reaches home in under nine years. From here the Sun is just one star among the others.',
+  },
+  {
     id: 'radio',
     name: 'Our first broadcasts',
     radius: (d) => ((d - FIRST_BROADCAST) / 365.25) * LY_KM,

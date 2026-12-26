@@ -13,13 +13,27 @@ const get = (id, list = now) => list.find((s) => s.id === id);
 test('stations stand in the right order, at published distances', () => {
   assert.deepEqual(
     now.map((s) => s.id),
-    ['moon', 'sun', 'neptune', 'voyager1', 'proxima', 'radio', 'milkyway', 'andromeda', 'virgo', 'web', 'edge'],
+    [
+      'moon',
+      'sun',
+      'neptune',
+      'voyager1',
+      'proxima',
+      'sirius',
+      'radio',
+      'milkyway',
+      'andromeda',
+      'virgo',
+      'web',
+      'edge',
+    ],
   );
   assert.ok(now.every((s, i) => !i || s.km > now[i - 1].km));
   assert.ok(get('moon').km > 356000 && get('moon').km < 407000);
   assert.ok(Math.abs(get('sun').km / AU_KM - 1) < 0.018);
   assert.ok(Math.abs(get('neptune').km / AU_KM - 29.9) < 1.1);
   assert.ok(Math.abs(get('proxima').km / LY_KM - 4.2465) < 0.001);
+  assert.ok(Math.abs(get('sirius').km / LY_KM - 8.6) < 0.01);
 });
 
 test('Voyager 1 reaches one light-day from Earth in November 2026, as NASA expects', () => {
@@ -35,6 +49,7 @@ test('only what existed by then is a station', () => {
     'sun',
     'neptune',
     'proxima',
+    'sirius',
     'milkyway',
     'andromeda',
     'virgo',
