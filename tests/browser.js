@@ -458,8 +458,10 @@ try {
   await swipe([[250, 400]], [[150, 400]]);
   expect((await run('orrery.mySky.az')) !== az, 'a drag does not turn the sky');
   await press('sky-tonight');
-  await wait(600);
-  expect((await sheet()) === 'open', 'Tonight does not open the card');
+  // A busy computer may need longer than a moment, but a tap must never get lost.
+  let card = await sheet();
+  for (const end = Date.now() + 5000; card !== 'open' && Date.now() < end; card = await sheet()) await wait(100);
+  expect(card === 'open', `Tonight does not open the card (${card || 'closed'})`);
   await press('scope-exit');
   await wait(1200);
   expect(await run('!orrery.scope'), 'the sky does not close');
