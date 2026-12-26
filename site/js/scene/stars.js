@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GALACTIC } from '../astro/galaxy.js';
 import { TAU, base64Bytes, clamp, eclToThree, eqToEcl } from '../core/constants.js';
 import { loadText } from '../core/files.js';
 import { TEX } from '../render/maps.js';
@@ -7,18 +8,12 @@ import { POINT_FS, STAR_VS } from '../render/shaders.js';
 
 // Galactic → three.js rotation (J2000 IAU galactic frame).
 function galacticQuaternion() {
-  const rows = [
-    [-0.0548755604, -0.8734370902, -0.4838350155],
-    [0.4941094279, -0.44482963, 0.7469822445],
-    [-0.867666149, -0.1980763734, 0.4559837762],
-  ];
   const toThree = (v) => {
     const e = eqToEcl(v);
     return eclToThree(e[0], e[1], e[2], new THREE.Vector3()).normalize();
   };
-  const gx = toThree(rows[0]),
-    gy = toThree(rows[1]),
-    gz = toThree(rows[2]);
+  const gx = toThree(GALACTIC[0]),
+    gz = toThree(GALACTIC[2]);
   // Local sphere frame: +X → galactic center, +Y → north galactic pole, +Z = X × Y (= −gy).
   const m = new THREE.Matrix4().makeBasis(gx, gz, new THREE.Vector3().crossVectors(gx, gz));
   return new THREE.Quaternion().setFromRotationMatrix(m);

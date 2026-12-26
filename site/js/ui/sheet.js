@@ -280,6 +280,6 @@ export function wireSheet() {
   });
   new MutationObserver(layoutSheet).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   const sizes = new ResizeObserver(layoutSheet);
-  for (const id of ['topbar', 'timebar', 'scope']) sizes.observe($(id));
+  for (const id of ['topbar', 'timebar', 'scope', 'journey']) sizes.observe($(id));
   window.visualViewport?.addEventListener('resize', () => compact() && layoutSheet());
 }

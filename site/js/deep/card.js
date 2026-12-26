@@ -25,6 +25,8 @@ export function wireJourney() {
   $('btn-journey').addEventListener('click', openJourney);
   $('journey-close').addEventListener('click', closeJourney);
   $('journey-home').addEventListener('click', goHome);
+  const about = $('journey-about');
+  about.addEventListener('toggle', () => about.open && about.scrollIntoView({ block: 'nearest' }));
 }
 
 let wasFolded = false,

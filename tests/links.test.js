@@ -38,6 +38,7 @@ const views = {
   'true scale, backwards, paused': { ...plain, where: 'io', look: [180, -90, 5], scale: 1, dir: -1, playing: false },
   'the usual speed, backwards': { ...plain, dir: -1 },
   'a place on the ground': { ...plain, where: 'moon', over: [-43.31, -11.36, 68.4], speed: 0 },
+  'the whole galaxy, from a small moon': { ...plain, where: 'phobos', look: [10, 5, 3.4e17], scale: 1 },
   'a camera let go somewhere': { ...plain, to: [1.23456789, -0.004, 0], look: [10, 5, 0.00012], scale: 1 },
   switches: { ...plain, where: 'venus', show: { orbits: false, clouds: false, axes: true } },
   'an event': { ...plain, where: null, event: 'v1-jupiter', scale: null, look: [12, 3, 9], speed: 3 },
@@ -156,7 +157,7 @@ test('nonsense values are left out', () => {
 });
 
 test('values out of range are brought back into it', () => {
-  assert.deepEqual(decodeLink('#1/mars?view=725,400,9999999999999999', known).look, [5, 90, 1e15]);
+  assert.deepEqual(decodeLink('#1/mars?view=725,400,999999999999999999999', known).look, [5, 90, 1e20]);
   assert.deepEqual(decodeLink('#1/mars?over=-100,190,99999999', known).over, [-90, -170, 1e6]);
   assert.deepEqual(decodeLink('#1/sky?look=-90,120&fov=400', known).sky, [270, 89.4]);
   assert.equal(decodeLink('#1/sky?fov=400', known).fov, 100);

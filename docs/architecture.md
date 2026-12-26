@@ -70,6 +70,6 @@ Everything follows from one number, `state.days`: days since 2000-01-01 12:00 UT
 
 **Add something else beyond the planets.** Give it a file of its own in `deep/` with the same three parts as `deep/stars.js`: build, `update` with the camera's place and an opacity, and `dispose`. Call it from `deep/journey.js`.
 
-**Change the Milky Way.** `astro/galaxy.js` holds the measured numbers and turns them into a map of the disk; `tests/galaxy.test.js` compares it with the published papers. `GALAXY_FS` in `render/shaders.js` follows each line of sight through that disk, adds up starlight and takes away what dust absorbs. Keep apart what is measured and what is invented, and say so in the panel.
+**Change the Milky Way.** `astro/galaxy.js` holds the measured numbers and turns them into a map of the disk; `tests/galaxy.test.js` compares it with the published papers. `render/galaxy-shaders.js` follows each line of sight through that disk, adds up starlight and takes away what dust absorbs. Keep apart what is measured and what is invented, and say so in the panel.
 
 **Add data.** Write a script in `tools/data/` that makes the packed file from the original, and say at the top where the original comes from. Check its license and list it in [CREDITS.md](../CREDITS.md). Data limited to non-commercial use cannot go in, because everyone may use this project for anything.

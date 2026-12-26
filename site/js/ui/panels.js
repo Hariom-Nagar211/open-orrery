@@ -286,7 +286,12 @@ export function wireUI() {
     const k = e.key;
     if (k === ' ') {
       // Reached with the Tab key, a button or switch keeps Space for itself. After a mouse click it pauses.
-      if (e.target.matches('button:focus-visible, a:focus-visible, input[type=checkbox]:focus-visible')) return;
+      if (
+        e.target.matches(
+          'button:focus-visible, a:focus-visible, summary:focus-visible, input[type=checkbox]:focus-visible',
+        )
+      )
+        return;
       e.preventDefault();
       setPlaying(!state.playing);
     } else if (k === 'r' || k === 'R') setReverse(state.dir > 0);

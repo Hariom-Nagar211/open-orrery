@@ -122,11 +122,13 @@ input {
   padding: 8px;
 }
 #bodies::-webkit-scrollbar,
-#info::-webkit-scrollbar {
+#info::-webkit-scrollbar,
+#journey::-webkit-scrollbar {
   width: 6px;
 }
 #bodies::-webkit-scrollbar-thumb,
-#info::-webkit-scrollbar-thumb {
+#info::-webkit-scrollbar-thumb,
+#journey::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.14);
   border-radius: 3px;
 }
@@ -791,18 +793,23 @@ body.ui-hidden #hearing {
   top: 14px;
   right: 14px;
   width: 300px;
+  max-height: calc(100% - 80px); /* above the folded View panel */
+  overflow-y: auto;
+  scroll-padding: 14px;
   padding: 16px 18px 14px;
 }
 #journey .close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
+  position: sticky; /* stays in reach when the panel scrolls */
+  z-index: 1;
+  top: 0;
+  float: right;
+  margin: -6px -8px 0 8px;
+  background: #10141f;
 }
 body.on-journey #info {
   display: none;
 }
 #journey-far {
-  padding-right: 28px;
   font-size: 19px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -1576,10 +1583,8 @@ body.ui-hidden #ui-show {
     right: max(var(--right), var(--middle));
     bottom: var(--above-timebar);
     width: auto;
+    max-height: min(58%, calc(100% - var(--below-topbar) - var(--above-timebar)));
     padding: 12px 14px;
-  }
-  #journey-then {
-    padding-right: 44px;
   }
   .journey-line {
     flex-direction: row;
@@ -1617,6 +1622,7 @@ body.ui-hidden #ui-show {
     left: auto;
     right: var(--right);
     width: min(320px, 42vw);
+    max-height: calc(100% - 8px - var(--above-timebar));
   }
 }
 @media (max-width: 1180px) and (max-height: 500px) {

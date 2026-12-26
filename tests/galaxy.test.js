@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   ARMS,
   BAR,
+  DISK,
   SUN_R,
   armRadius,
   fromGalaxy,
@@ -13,6 +14,7 @@ import {
   warp,
 } from '../site/js/astro/galaxy.js';
 import { DEG, eqToEcl } from '../site/js/core/constants.js';
+import { GALAXY_FS } from '../site/js/render/galaxy-shaders.js';
 
 const near = (a, b, off, text) => assert.ok(Math.abs(a - b) <= off, `${text ?? ''} ${a} is not within ${off} of ${b}`);
 const arm = (id) => ARMS.find((a) => a.id === id);
@@ -115,12 +117,24 @@ test('the map has bright arms with dust on their inner side, and a bar at the me
   assert.ok(patch(0, spot(1, 100)) < 20); // hardly any young stars around the middle
 });
 
+test('near the Sun the thick disk has 4% as many stars as the thin one', () => {
+  const share = (density, length) => density * Math.exp(-SUN_R / length);
+  near(share(DISK.thick, DISK.thickLength) / share(DISK.thin, DISK.length), 0.04, 0.004);
+});
+
+test('the picture is drawn with the numbers of the model', () => {
+  // Along the bar in the shader, from the middle toward its end on our side.
+  const [, x, y] = GALAXY_FS.match(/vec2 s = vec2\(p\.x \* ([\d.]+) \+ p\.y \* ([\d.]+)/).map(Number);
+  near(Math.atan2(x, y) / DEG, BAR.angle, 0.01);
+  assert.ok(GALAXY_FS.includes(`exp(-R / ${DISK.length})`) && !/undefined|NaN/.test(GALAXY_FS));
+});
+
 test('the map is the same every time and comes in small pieces', () => {
   const again = galaxyMap(64);
   let steps = 0,
     r;
   while (!(r = again.next()).done) steps++;
-  assert.ok(steps >= 8);
+  assert.ok(steps >= 32); // or the flight stutters while it is made
   const other = galaxyMap(64);
   let q;
   while (!(q = other.next()).done);

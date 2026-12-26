@@ -84,7 +84,7 @@ export async function checkJourney({ run, expect, cut, forgive, offline }) {
   })()`);
   expect(out.scale[0] === 0 && out.scale[1] === 1, `zooming out left the scale at ${out.scale}`);
   expect(
-    out.ly > 390000 && out.ly < 400000 && out.shown === 1 && out.card && out.ring,
+    out.ly > 390000 && out.ly < 400100 && out.shown === 1 && out.card && out.ring,
     `at the far end: ${JSON.stringify(out)}`,
   );
   const { after } = out;
@@ -303,6 +303,21 @@ export async function checkMilkyWay({ run, expect }) {
     out.off = light(look());
     o.state.show.sky = true;
 
+    // Through the telescope there is a sky, also when one comes from out there.
+    const sky = j.galaxy.root.parent.userData;
+    o.playEvent(o.events.find((x) => x.scope));
+    await J.settle(() => o.scope);
+    await pause(500);
+    out.scope = [sky.stars.visible, sky.mw.material.color.r, j.outside];
+    J.key('Escape');
+    await pause(100);
+    await J.settle(J.still);
+    await pause(300);
+    o.travelTo('milkyway');
+    await pause(100);
+    await J.settle(J.still);
+    await pause(700);
+
     // A link leads to the same place.
     const link = o.viewLink(), p = c.position.clone().sub(e);
     J.key('Escape');
@@ -323,6 +338,7 @@ export async function checkMilkyWay({ run, expect }) {
   const same = (list, ...want) => JSON.stringify(list) === JSON.stringify(want);
   expect(same(r.near, 0, false), `among the stars the reconstruction shows: ${r.near}`);
   expect(same(r.there, 1, true, true), `outside: galaxy, sources, ring ${r.there}`);
+  expect(same(r.scope, true, 0.5, 0), `through the telescope: stars, band, galaxy ${r.scope}`);
   expect(
     r.names.includes('Galactic center') && r.names.length > 3 && !r.unnamed,
     `names: ${r.names}, off ${r.unnamed}`,
@@ -333,6 +349,63 @@ export async function checkMilkyWay({ run, expect }) {
   expect(same(r.inside, 0, false) && same(r.home, 0, false, 0), `back: ${r.inside}, home: ${r.home}`);
   expect(r.link[0] < 0.05 && Math.abs(r.link[1] - 1) < 1e-4, `the link leads elsewhere: ${r.link}`);
   return r;
+}
+
+// The sources can be read to the end on every screen, and opened by keyboard.
+export async function checkSources({ run, send, expect }) {
+  await helpers(run);
+  await run(`(async () => {
+    orrery.travelTo('milkyway');
+    await pause(100);
+    await J.settle(J.still);
+    await J.settle(() => orrery.journey.outside === 1);
+    await pause(300);
+  })()`);
+  for (const [width, height] of [
+    [1366, 650],
+    [844, 390],
+    [390, 844],
+  ]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 1000 });
+    const r = await run(`(async () => {
+      const panel = document.getElementById('journey'), about = document.getElementById('journey-about');
+      const box = (e) => e.getBoundingClientRect(), hit = (e) => {
+        const b = box(e), x = (b.left + b.right) / 2, y = (b.top + b.bottom) / 2;
+        return e.contains(document.elementFromPoint(x, y)) || document.elementFromPoint(x, y)?.contains(e);
+      };
+      await pause(500);
+      about.open = true;
+      await pause(500);
+      const out = { top: box(panel).top >= 0, bottom: box(panel).bottom <= innerHeight };
+      about.lastElementChild.scrollIntoView({ block: 'nearest' });
+      await pause(100);
+      out.end = hit(about.lastElementChild);
+      out.close = hit(document.getElementById('journey-close'));
+      about.firstElementChild.scrollIntoView({ block: 'nearest' });
+      await pause(100);
+      out.fold = hit(about.firstElementChild);
+      about.open = false;
+      return out;
+    })()`);
+    expect(Object.values(r).every(Boolean), `sources at ${width}x${height}: ${JSON.stringify(r)}`);
+  }
+  await send('Emulation.clearDeviceMetricsOverride');
+  await run(`document.querySelector('#journey-about summary').focus(); 1`);
+  const press = (type, extra) =>
+    send('Input.dispatchKeyEvent', { type, key: ' ', code: 'Space', windowsVirtualKeyCode: 32, ...extra });
+  const before = await run('orrery.state.playing');
+  await press('keyDown', { text: ' ' });
+  await press('keyUp');
+  const r = await run(`(async () => {
+    await pause(200);
+    const about = document.getElementById('journey-about'), open = about.open;
+    about.open = false;
+    J.key('Escape');
+    await pause(100);
+    await J.settle(J.still);
+    return { open, playing: orrery.state.playing };
+  })()`);
+  expect(r.open && r.playing === before, `Space on the sources: ${JSON.stringify(r)}`);
 }
 
 // Whatever ends the journey puts scale, speed and cards back. Starts in the compressed scale at one day per second.

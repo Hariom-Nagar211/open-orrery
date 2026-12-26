@@ -8,7 +8,15 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { checkJourney, checkLeaving, checkMilkyWay, checkReturns, checkSky, checkSmall } from './journey-steps.js';
+import {
+  checkJourney,
+  checkLeaving,
+  checkMilkyWay,
+  checkReturns,
+  checkSky,
+  checkSmall,
+  checkSources,
+} from './journey-steps.js';
 import { checkStops } from './stand-steps.js';
 
 const [target, screenshot] = process.argv.slice(2);
@@ -301,6 +309,7 @@ try {
     await checkLeaving({ run, expect });
     await checkSky({ run, expect });
     await checkMilkyWay({ run, expect });
+    await checkSources({ run, send, expect });
     await checkReturns({ run, expect });
     await checkSmall({ run, send, expect });
   }

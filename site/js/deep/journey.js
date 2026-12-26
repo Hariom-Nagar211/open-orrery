@@ -38,7 +38,7 @@ export const journey = {
   leaving: false, // on the way to somewhere else
   stars: null,
   galaxy: null,
-  outside: 0, // how much of the photographed Milky Way the reconstruction has replaced
+  outside: 0, // how much of the reconstruction shows, 0 to 1
   loading: null,
   shown: 0, // how much of the flat sky the real stars have replaced
   km: 0, // from the camera to Earth
@@ -236,11 +236,13 @@ export function updateJourney(now, dt) {
   journey.shown += clamp(goal - journey.shown, -dt / 0.4, dt / 0.4);
   if (app.scope) journey.shown = 0;
   const flat = sky.userData.stars;
-  if (!app.scope) flat.visible = journey.shown < 1;
+  // The city sky and the stops on the ground have a sky of their own.
+  const ownSky = app.scope?.sky || app.scope?.stand;
+  if (!ownSky) flat.visible = journey.shown < 1;
   flat.material.uniforms.uOpacity.value = 1 - journey.shown;
   _cam.copy(cam).divideScalar(PC);
-  journey.stars?.update(_cam, journey.shown * (1 - smooth(3000, 10000, far / LY))); // by then all are too faint to see
-  showGalaxy(far / LY, dt);
+  journey.stars?.update(_cam, journey.shown * (1 - smooth(3000, 10000, far / LY))); // by then nearly all are too faint to see
+  showGalaxy(far / LY, dt, ownSky);
 
   // Thousands of dots drawn over each other would add up to a glow that is not there.
   const planets = wanted ? 1 - smooth(5 * LEAVING, 20 * LEAVING, far) : 1; // too small to tell apart beyond this
@@ -261,22 +263,31 @@ export function updateJourney(now, dt) {
   journeyCard(journeyShown(), now);
 }
 // The photographed band of the Milky Way gives way to the reconstruction, which can be seen from everywhere.
-let making = false;
-function showGalaxy(ly, dt) {
-  if (deep() && ly > 50 && !making) {
+let making = false,
+  tries = 0,
+  outside = 0;
+function showGalaxy(ly, dt, ownSky) {
+  if (deep() && ly > 50 && !making && !journey.galaxy && tries < 3) {
     making = true;
-    buildGalaxy(touch()).then((g) => {
-      journey.galaxy = g;
-      sky.add(g.root);
-      for (const { text, at } of g.names) names.push({ label: label('star-name region', text), at, region: true });
-    }, console.error);
+    buildGalaxy(touch())
+      .then((g) => {
+        journey.galaxy = g;
+        sky.add(g.root);
+        for (const { text, at } of g.names) names.push({ label: label('star-name region', text), at, region: true });
+      })
+      .catch((err) => {
+        console.error(err);
+        if (++tries === 3) toast('The Milky Way could not be drawn on this device.');
+      })
+      .finally(() => (making = false));
   }
-  const goal = deep() && journey.galaxy ? smooth(Math.log(1000), Math.log(6000), Math.log(ly)) : 0,
-    on = app.scope ? 0 : journey.outside + clamp(goal - journey.outside, -dt / 0.5, dt / 0.5); // late or not, it fades in
-  journey.outside = on;
-  if (!app.scope) sky.userData.mw.material.color.setScalar(0.5 * (1 - on));
+  const goal = deep() && journey.galaxy ? smooth(Math.log(1000), Math.log(6000), Math.log(ly)) : 0;
+  // Late or not, it fades in. After a cut to a place nearby it is gone at once.
+  outside = app.scope || !deep() || ly < 50 ? 0 : outside + clamp(goal - outside, -dt / 0.5, dt / 0.5);
+  if (!ownSky) sky.userData.mw.material.color.setScalar(0.5 * (1 - outside));
   // Switched off, the band stays away, but outside of it there is a galaxy to be seen.
-  journey.galaxy?.update(_cam, state.show.sky ? on : on * smooth(5000, 20000, ly));
+  journey.outside = state.show.sky ? outside : outside * smooth(5000, 20000, ly);
+  journey.galaxy?.update(_cam, journey.outside);
 }
 // With numbers as large as out here, the usual nearest distance of 100 meters would drown in rounding: things would come
 // and go at random. Nothing is near then, so it can be much larger.

@@ -4,8 +4,9 @@
 import * as THREE from 'three';
 import { ARMS, armRadius, fromGalaxy, galaxyMap, inGalaxy, warp } from '../astro/galaxy.js';
 import { DEG, eclToThree, geo, mulberry32, smooth } from '../core/constants.js';
-import { camera, renderer } from '../render/renderer.js';
-import { GALAXY_FS, GALAXY_POINT_VS, GALAXY_VS, POINT_FS } from '../render/shaders.js';
+import { camera, composer, renderer, scene } from '../render/renderer.js';
+import { GALAXY_FS, GALAXY_POINT_VS, GALAXY_VS } from '../render/galaxy-shaders.js';
+import { POINT_FS } from '../render/shaders.js';
 
 // Exposure. Inside: as bright as the photographed band seen from home, without any lifting. Outside: a long exposure
 // that shows the faint arms next to the bright middle.
@@ -17,7 +18,7 @@ const pause = () => new Promise((r) => setTimeout(r));
 export const toScene = (p, out) => eclToThree(...fromGalaxy(p), out);
 
 // Points of light, as dense as the stars of the map: positions in kiloparsecs from the Sun.
-function sprinkle(map, count) {
+function* sprinkle(map, count) {
   const random = mulberry32(11),
     at = new Float32Array(3 * count),
     tint = new Float32Array(3 * count),
@@ -37,21 +38,24 @@ function sprinkle(map, count) {
       .divideScalar(1000)
       .toArray(at, 3 * i);
     tint.set(isYoung ? [0.62, 0.8, 1] : [1, 0.82, 0.6], 3 * i);
-    i++;
+    if (++i % 500 === 0) yield;
   }
   return { at, tint };
 }
 
-// small: fewer steps, points and pixels, for phones.
-export async function buildGalaxy(small = false) {
-  const job = galaxyMap(small ? 640 : 1024);
+async function inSlices(job) {
   let step = job.next();
   for (let t0 = performance.now(); !step.done; step = job.next())
     if (performance.now() - t0 > SLICE) {
       await pause();
       t0 = performance.now();
     }
-  const map = step.value,
+  return step.value;
+}
+
+// small: fewer steps, points and pixels, for phones.
+export async function buildGalaxy(small = false) {
+  const map = await inSlices(galaxyMap(small ? 640 : 1024)),
     texture = new THREE.DataTexture(map.data, map.size, map.size, THREE.RGBAFormat);
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
@@ -81,7 +85,7 @@ export async function buildGalaxy(small = false) {
       },
     }),
   );
-  const { at, tint } = sprinkle(map, small ? 20000 : 50000),
+  const { at, tint } = await inSlices(sprinkle(map, small ? 20000 : 50000)),
     north = toScene([0, 0, 1], new THREE.Vector3())
       .sub(toScene([0, 0, 0], new THREE.Vector3()))
       .normalize(),
@@ -108,6 +112,11 @@ export async function buildGalaxy(small = false) {
   glow.frustumCulled = points.frustumCulled = false;
   const root = new THREE.Group();
   root.add(glow, points);
+  // Before it is first drawn, for the buffer it will be drawn to, or the flight would stop for a moment.
+  renderer.setRenderTarget(composer.readBuffer);
+  const compiled = renderer.compileAsync(root, camera, scene);
+  renderer.setRenderTarget(null);
+  await compiled;
 
   // From the axes of the scene to those of the galaxy.
   const o = inGalaxy([0, 0, 0]),

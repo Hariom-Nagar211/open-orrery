@@ -7,15 +7,19 @@
    Bland-Hawthorn & Gerhard 2016 (ARA&A 54, 529): disk of old stars, bulge
    Wegg, Gerhard & Portail 2015 (MNRAS 450, 4050): long bar
    Skowron et al. 2019 (Science 365, 478): how the disk bends
-   Not measured, only made to look like other spiral galaxies: clumps and gaps within the arms, and the dust.
+   Not measured, only made to look like other spiral galaxies: clumps and gaps within the arms, and where the dust lies.
    ===================================================================== */
 import { DEG, clamp, mulberry32, smooth } from '../core/constants.js';
 
 export const SUN_R = 8.15;
 const SUN_Z = 0.0055;
-export const DISK = { length: 2.6, height: 0.3, thickLength: 2.0, thickHeight: 0.9, thickShare: 0.04 };
-export const BULGE = [0.7, 0.44, 0.18]; // along the bar, across it, up
-export const BAR = { angle: 28, half: 5, height: 0.18 };
+export const REACH = 20; // the model ends here
+/* Sizes, and stars per cubic kiloparsec in the middle of each part, in ten thousand million suns. The densities follow
+   from the masses and the sizes: thin disk 3.5, thick disk 0.6, bulge 1.5, long bar 0.7 of the same unit. */
+export const DISK = { length: 2.6, height: 0.3, thin: 0.137, thickLength: 2, thickHeight: 0.9, thick: 0.0133 };
+export const BULGE = { along: 0.7, across: 0.44, height: 0.18, density: 1.08 };
+export const BAR = { angle: 28, half: 5, height: 0.18, density: 0.158 }; // the bulge points the same way
+export const WARP = { from: 8, rise: 0.0152, node: 28 };
 
 // ---------- Where things are ----------
 // Galactic axes in equatorial J2000 coordinates: toward the center, toward longitude 90 degrees, toward the north.
@@ -53,19 +57,17 @@ export function galacticPlace(l, b, distance) {
 }
 
 // ---------- Arms ----------
-/* Table 2 of Reid et al.: logarithmic spirals that may change their pitch at a "kink". Measured between `from` and `to`.
-   below, above: pitch in degrees on either side of the kink. */
-const fit = (from, to, kink, R, below, above) => {
-  const at = (beta) => R * Math.exp(-(beta - kink) * DEG * Math.tan((beta > kink ? above : below) * DEG));
-  return { from, to, kink, at };
-};
-const NORMA = fit(5, 54, 18, 4.46, -1.0, 19.5),
-  SCUTUM = fit(0, 104, 23, 4.91, 14.1, 12.1),
-  SAGITTARIUS = fit(2, 97, 24, 6.04, 17.1, 1.0),
-  LOCAL = fit(-8, 34, 9, 8.26, 11.4, 11.4),
-  PERSEUS = fit(-23, 115, 40, 8.87, 10.3, 8.7),
-  OUTER = fit(-16, 71, 18, 12.24, 3.0, 9.4);
-const on = (f, ...betas) => betas.map((beta) => [beta, f.at(beta)]);
+/* Table 2 of Reid et al.: logarithmic spirals that may change their pitch at a "kink": its angle, its radius, and the
+   pitch in degrees below and above it. The comments say between which angles distances have been measured. */
+const fit = (kink, R, below, above) => (beta) =>
+  R * Math.exp(-(beta - kink) * DEG * Math.tan((beta > kink ? above : below) * DEG));
+const NORMA = fit(18, 4.46, -1.0, 19.5), // 5 to 54
+  SCUTUM = fit(23, 4.91, 14.1, 12.1), // 0 to 104
+  SAGITTARIUS = fit(24, 6.04, 17.1, 1.0), // 2 to 97
+  LOCAL = fit(9, 8.26, 11.4, 11.4), // -8 to 34
+  PERSEUS = fit(40, 8.87, 10.3, 8.7), // -23 to 115
+  OUTER = fit(18, 12.24, 3.0, 9.4); // -16 to 71
+const on = (arm, ...betas) => betas.map((beta) => [beta, arm(beta)]);
 const lap = (knots) => knots.map(([beta, R]) => [beta - 360, R]);
 const point = (x, y, laps = 0) => [((Math.atan2(x, y) / DEG + 360) % 360) - 360 * laps, Math.hypot(x, y)];
 
@@ -119,7 +121,8 @@ export function armRadius({ path }, beta) {
 const armWidth = (R) => 0.336 + 0.036 * (R - 8.15); // 1 sigma
 
 // Height of the bent disk. The paper counts the angle against the rotation.
-export const warp = (R, beta) => (R > 8 ? 0.0152 * (R - 8) ** 2 * Math.sin((beta - 28) * DEG) : 0);
+export const warp = (R, beta) =>
+  R > WARP.from ? WARP.rise * (R - WARP.from) ** 2 * Math.sin((beta - WARP.node) * DEG) : 0;
 
 // ---------- Seen from above ----------
 function makeNoise(seed) {
@@ -151,7 +154,7 @@ function makeNoise(seed) {
    smooth disk). It holds only what the arms change; the shader adds the smooth disk, bar and bulge. Runs in slices, so
    that nothing stands still meanwhile: call next() until done. */
 export function* galaxyMap(size = 1024) {
-  const reach = 20,
+  const reach = REACH,
     data = new Uint8Array(4 * size * size),
     noise = makeNoise(4);
   // Arms as lists of straight pieces in (beta, ln R).
@@ -213,7 +216,7 @@ export function* galaxyMap(size = 1024) {
       data[k + 2] = 255 * clamp(gas * inner, 0, 1);
       data[k + 3] = clamp(128 * (1 + old * inner + 0.3 * (feathers - 0.5)), 0, 255);
     }
-    if (j % 8 === 7) yield j / size;
+    yield;
   }
   return { size, reach, data };
 }
