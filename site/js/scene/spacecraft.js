@@ -970,3 +970,8 @@ export function updateCraftLook(cam) {
   g.attributes.position.needsUpdate = col.needsUpdate = true;
   dots.material.uniforms.uSize.value = 5.5 * renderer.getPixelRatio();
 }
+// Far out among the stars the dots of the planets fade away, for this frame.
+export function fadeDots(share) {
+  const col = dots.geometry.attributes.aColor;
+  for (let i = 0; i < col.count; i++) col.setW(i, col.getW(i) * share);
+}

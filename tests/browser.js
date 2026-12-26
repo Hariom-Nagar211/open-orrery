@@ -8,7 +8,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { checkJourney, checkLeaving, checkSky } from './journey-steps.js';
+import { checkJourney, checkLeaving, checkReturns, checkSky, checkSmall } from './journey-steps.js';
 import { checkStops } from './stand-steps.js';
 
 const [target, screenshot] = process.argv.slice(2);
@@ -300,6 +300,8 @@ try {
     const expect = (fine, text) => fine || problems.push(text);
     await checkLeaving({ run, expect });
     await checkSky({ run, expect });
+    await checkReturns({ run, expect });
+    await checkSmall({ run, send, expect });
   }
 
   // SKIP_STOPS=1 leaves this part out, to run it at the same time elsewhere.

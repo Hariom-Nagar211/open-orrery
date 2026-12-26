@@ -18,6 +18,7 @@ import {
   updateLive,
 } from './panels.js';
 import { soundSources } from './sound.js';
+import { endJourney } from '../deep/journey.js';
 import { choiceMade, toTop } from './sheet.js';
 import { focusOn, leaveGround, overview, refLength, setScaleMode } from '../view/camera.js';
 import { jumpToCraft, notLoaded, rideDirection } from '../view/ride.js';
@@ -34,6 +35,7 @@ export function setScaleNow(s) {
 export function endEvent() {
   forgetWait();
   leaveScope();
+  endJourney();
   if (!app.activeEvent) return;
   app.activeEvent = null;
   app.selected = null;
@@ -66,7 +68,8 @@ export const eventCrafts = (e) => [e.ride, e.select, e.focus, e.scope?.from, e.s
 // What an event or the sky puts back in the end.
 export function settings() {
   leaveGround();
-  return app.saved || { scale: state.scaleTo, speed: state.speedIdx, playing: state.playing };
+  const before = endJourney(); // always, or its panel would stay
+  return app.saved || before || { scale: state.scaleTo, speed: state.speedIdx, playing: state.playing };
 }
 export function playEvent(e, then) {
   whenLoaded(eventCrafts(e), () => startEvent(e, then), notLoaded);

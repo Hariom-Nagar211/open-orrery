@@ -72,6 +72,7 @@ test('light needs the time it needs', () => {
   assert.deepEqual(lightTime(149597870.7), { value: 8.3, unit: 'minute' });
   assert.deepEqual(lightTime(30.07 * 149597870.7), { value: 4.2, unit: 'hour' });
   assert.deepEqual(lightTime(9.4607e12 * 4.2465), { value: 4.2, unit: 'year' });
+  assert.deepEqual(lightTime(9.4607e12 * 106.15), { value: 106, unit: 'year' });
   assert.deepEqual(lightTime(9.4607e12 * 2.5e6), { value: 2500000, unit: 'year' });
 });
 

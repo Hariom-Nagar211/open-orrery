@@ -814,10 +814,15 @@ body.on-journey #info {
 #journey-text {
   margin: 2px 0 0;
 }
+/* Home comes first in the page and stands at the bottom, as the place one starts from. */
 .journey-line {
+  display: flex;
+  flex-direction: column-reverse;
   margin: 12px 0;
 }
 #journey-stations {
+  display: flex;
+  flex-direction: column-reverse;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1558,9 +1563,7 @@ body.ui-hidden #ui-show {
     padding-right: 44px;
   }
   .journey-line {
-    display: flex;
-    flex-direction: row-reverse;
-    justify-content: flex-end;
+    flex-direction: row;
     gap: 6px;
     margin: 8px -14px;
     padding: 0 14px;
@@ -1569,8 +1572,7 @@ body.ui-hidden #ui-show {
     scrollbar-width: none;
   }
   #journey-stations {
-    display: flex;
-    flex-direction: row-reverse;
+    flex-direction: row;
     gap: 6px;
   }
   .journey-line button {
@@ -1579,6 +1581,7 @@ body.ui-hidden #ui-show {
     align-items: flex-start;
     gap: 0;
     width: auto;
+    flex: none;
     min-height: 44px;
     padding: 4px 12px;
     border: 1px solid var(--border);

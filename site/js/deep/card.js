@@ -53,7 +53,7 @@ export function journeyCard(show, now) {
   if (ids !== drawn) {
     drawn = ids;
     $('journey-stations').replaceChildren(
-      ...list.toReversed().map((s) => {
+      ...list.map((s) => {
         const li = document.createElement('li'),
           b = document.createElement('button');
         b.dataset.station = s.id;

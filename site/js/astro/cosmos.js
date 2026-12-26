@@ -12,7 +12,7 @@ export const SUN_MAG = 4.83; // absolute visual magnitude of the Sun
 // How bright something of this absolute magnitude looks from so many parsecs away. Dust in between is left out.
 export const apparent = (absolute, pc) => absolute + 5 * Math.log10(pc / 10);
 
-// How long light needs for a distance, in the unit people would use, rounded to two digits.
+// How long light needs for a distance, in the unit people would use, rounded to two digits, or three from 100 years on.
 export function lightTime(km) {
   const s = km / C_KM_S,
     two = (x) => Number(x.toPrecision(2));
@@ -23,7 +23,8 @@ export function lightTime(km) {
     ['day', 86400, 365.25 * 86400],
   ])
     if (s < until) return { value: two(s / seconds), unit };
-  return { value: two(s / (365.25 * 86400)), unit: 'year' };
+  const years = s / (365.25 * 86400);
+  return { value: years < 99.5 ? two(years) : Number(years.toPrecision(3)), unit: 'year' };
 }
 
 // The star file: for N stars, first all longitudes (uint16, 0 to 360°), then all latitudes (int16, ±90°), distances

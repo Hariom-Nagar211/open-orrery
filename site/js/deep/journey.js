@@ -8,15 +8,18 @@ import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { PC_KM, apparent } from '../astro/cosmos.js';
 import { AU_TRUE, DEG, KM_TRUE, clamp, eclToThree, smooth } from '../core/constants.js';
 import { loadJSON } from '../core/files.js';
+import { $ } from '../core/format.js';
 import { touch } from '../core/layout.js';
 import { app, bodies, byId, state } from '../core/state.js';
 import { camera, controls, scene } from '../render/renderer.js';
 import { SHELL_FS } from '../render/shaders.js';
-import { crafts } from '../scene/spacecraft.js';
+import { crafts, fadeDots, startWait } from '../scene/spacecraft.js';
 import { sky } from '../scene/stars.js';
 import { cutTo, endEvent, setScaleNow, throughBlack, toast } from '../ui/events.js';
 import { setSpeed } from '../ui/panels.js';
+import { choiceMade } from '../ui/sheet.js';
 import { focusOn, leaveGround, setScaleMode, startFlight } from '../view/camera.js';
+import { updateSystem } from '../view/update.js';
 import { journeyCard } from './card.js';
 import { LY, PLANETS_END, range } from './range.js';
 import { buildStars } from './stars.js';
@@ -31,10 +34,14 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const journey = {
   card: false, // opened by hand
   away: false, // closed by hand, until the next time out
+  leaving: false, // on the way to somewhere else
   stars: null,
   loading: null,
   shown: 0, // how much of the flat sky the real stars have replaced
   km: 0, // from the camera to Earth
+  keep: null, // scale, speed and playing from before
+  slowed: null, // the speed the journey chose, or null
+  back: false, // the compressed scale returns as soon as the stars are left behind
 };
 const _cam = new THREE.Vector3(),
   _p = new THREE.Vector3();
@@ -51,7 +58,8 @@ const deep = () =>
   camera.position.distanceTo(controls.target) > 0.3 * LEAVING;
 
 function load() {
-  journey.loading ??= Promise.all([buildStars(touch()), loadJSON('deep-names.json')])
+  range.open = true;
+  journey.loading ??= Promise.race([Promise.all([buildStars(touch()), loadJSON('deep-names.json')]), tooLong()])
     .then(([stars, list]) => {
       journey.stars = stars;
       sky.add(stars.root);
@@ -62,7 +70,6 @@ function load() {
           mag: stars.magnitude(i),
         }))
         .sort((a, b) => a.mag - b.mag);
-      range.open = true;
       return true;
     })
     .catch((err) => {
@@ -70,11 +77,14 @@ function load() {
       journey.loading = null; // so that the next try asks again
       range.open = false;
       toast('The stars could not be loaded. Check your connection and try again.');
-      if (deep()) comeBack();
+      if (deep() || app.camAnim?.out) comeBack();
       return false;
     });
   return journey.loading;
 }
+const PATIENCE = 30000;
+const tooLong = () =>
+  new Promise((_, fail) => setTimeout(() => fail(new Error('The stars took too long to load.')), PATIENCE));
 // Back to the edge of the planets, looking the same way.
 function comeBack() {
   startFlight(app.focus, camera.position.clone().sub(controls.target), PLANETS_END / 6);
@@ -89,38 +99,84 @@ function label(kind, text) {
   return o;
 }
 
+// ---------- Beginning and end ----------
+// A journey needs true scale, and slows time where things would rush past. What it changed goes back in the end.
+export function beginJourney() {
+  journey.keep ??= { scale: state.scaleTo, speed: state.speedIdx, playing: state.playing };
+}
+// Called when the visitor chooses something else. Returns the settings from before the journey, or null.
+export function endJourney() {
+  const { keep, slowed } = journey;
+  journey.card = false;
+  journey.leaving = true;
+  if (!keep) return null;
+  runFreely();
+  journey.keep = null;
+  journey.back = keep.scale === 0 && state.scaleTo === 1; // once the flight home has left the stars, see updateJourney
+  return { ...keep, speed: slowed === null ? state.speedIdx : keep.speed, playing: state.playing };
+}
+function runSlowly(speed) {
+  if (state.speedIdx <= speed) return;
+  setSpeed(speed);
+  journey.slowed = speed;
+  toast('Time slowed down, or this place would rush past');
+}
+function runFreely() {
+  if (journey.slowed !== null && journey.slowed === state.speedIdx) setSpeed(journey.keep.speed);
+  journey.slowed = null;
+}
+
 // ---------- Going to a station ----------
-export async function travelTo(id) {
-  const find = () => stationsAt(state.days).find((s) => s.id === id),
-    station = find(),
-    earth = byId.earth;
+export function travelTo(id) {
+  const station = stationsAt(state.days).find((s) => s.id === id);
   if (!station) return;
+  choiceMade();
+  const wanted = startWait(),
+    outside = !app.scope;
+  if (station.km * KM_TRUE > LEAVING) load();
+  if (outside && !calm.matches) return depart(id);
+  // From the ground or a telescope there is no way to fly, and some people want less motion.
+  throughBlack(() => {
+    if (wanted()) depart(id, true);
+  });
+}
+function depart(id, black = false) {
+  const find = () => stationsAt(state.days).find((s) => s.id === id),
+    list = stationsAt(state.days),
+    station = find(),
+    next = list[list.indexOf(list.find((s) => s.id === id)) + 1],
+    earth = byId.earth,
+    before = journey.keep;
+  if (before) runFreely();
+  journey.keep = null; // so that ending an event does not end the journey
   endEvent();
   leaveGround();
+  journey.keep = before;
+  beginJourney();
+  if (journey.back) journey.keep.scale = 0;
+  journey.back = false;
   app.focus = earth;
   app.selected = null;
+  $('info').classList.remove('open');
   for (const x of [...bodies, ...crafts]) x.navBtn?.classList.remove('active');
   controls.enablePan = false;
   journey.card = true;
-  journey.away = false;
-  if (station.km * KM_TRUE > LEAVING) load();
+  journey.away = journey.leaving = false;
   const look = (out) => {
     const { dir } = viewpoint(find() ?? station, 10 * Math.min(1, camera.aspect));
     return eclToThree(...dir, out).normalize();
   };
   const dir = station.dir ? look(new THREE.Vector3()) : camera.position.clone().sub(earth.pos).normalize(),
-    // An upright phone sees less to the sides: go farther where the whole picture matters.
-    wide = station.dir && !station.above ? 1 : Math.max(1, 0.85 / camera.aspect),
-    dist = Math.min(station.km * station.view * wide * KM_TRUE, 990 * LY);
-  if (id === 'moon' && state.speedIdx > 1) {
-    setSpeed(1);
-    toast('Time slowed down, or the Moon would rush past');
-  }
-  if (calm.matches) {
-    throughBlack(() => {
-      setScaleNow(1);
-      cutTo(earth, dir, dist);
-    });
+    km = station.km * station.view,
+    // An upright phone sees less to the sides: go farther where the whole picture matters, but not past the next station.
+    room = next ? Math.max(1, (0.9 * next.km) / km) : Infinity,
+    wide = station.dir && !station.above ? 1 : Math.min(room, Math.max(1, 0.85 / camera.aspect)),
+    dist = Math.min(km * wide * KM_TRUE, 990 * LY);
+  if (station.slow !== undefined) runSlowly(station.slow);
+  if (black) {
+    setScaleNow(1);
+    updateSystem(state.days);
+    cutTo(earth, dir, dist);
     return;
   }
   const from = Math.max(camera.position.distanceTo(earth.pos), 1);
@@ -130,9 +186,11 @@ export async function travelTo(id) {
     distFactor: dist / earth.rT,
     dur: clamp(2400 + 450 * Math.abs(Math.log(dist / from)), 2400, 9000),
     toward: station.dir ? look : null, // the station moves on during the flight
+    out: dist > LEAVING,
   });
 }
 export function openJourney() {
+  choiceMade(); // on a phone, the menu with the button gives way
   if (journeyShown()) return closeJourney();
   if (!deep()) travelTo('neptune');
   journey.card = true;
@@ -143,7 +201,8 @@ export function closeJourney() {
   journey.away = true;
 }
 export const goHome = () => focusOn(byId.earth);
-export const journeyShown = () => !app.scope && !journey.away && (journey.card || deep());
+export const journeyShown = () =>
+  !app.scope && state.scaleTo === 1 && !journey.away && !journey.leaving && (journey.card || deep());
 
 // ---------- Every frame ----------
 export function updateJourney(now, dt) {
@@ -152,8 +211,18 @@ export function updateJourney(now, dt) {
     wanted = !app.scope && state.scaleT === 1;
   journey.km = far / KM_TRUE;
   keepDepth();
-  if (!deep()) journey.away = journey.away && journey.card;
+  if (!app.camAnim) {
+    journey.leaving = false;
+    if (!deep()) journey.away = false;
+  }
+  if (journey.back && !deep()) {
+    journey.back = false;
+    if (state.scaleTo === 1 && !app.scope && !app.activeEvent) setScaleMode(false);
+  }
+  // Another scale, or another world: the journey is over.
+  if (state.scaleTo === 0 && (journey.keep || journey.card)) endJourney();
   if (journey.card && !deep() && !app.camAnim && app.focus !== byId.earth) journey.card = false;
+  if (!app.focus && !app.scope && controls.enabled) controls.enablePan = !deep(); // or home would be hard to find again
   if (deep() && !journey.stars && !journey.loading && !app.camAnim) load();
 
   // The flat sky gives way to the real stars before they could be seen to move against each other.
@@ -167,14 +236,15 @@ export function updateJourney(now, dt) {
   journey.stars?.update(_cam, journey.shown);
 
   // Thousands of dots drawn over each other would add up to a glow that is not there.
-  if (app.belts && wanted) {
-    const thin = (from, to) => 1 - 0.97 * smooth(from * AU_TRUE, to * AU_TRUE, far),
+  const planets = wanted ? 1 - smooth(5 * LEAVING, 20 * LEAVING, far) : 1; // too small to tell apart beyond this
+  if (app.belts) {
+    const thin = (from, to) => (wanted ? planets * (1 - 0.97 * smooth(from * AU_TRUE, to * AU_TRUE, far)) : 1),
       set = (p, x) => (p.material.uniforms.uOpacity.value = x);
     for (const id of ['main', 'neo', 'trojans']) set(app.belts[id], thin(20, 120));
     set(app.belts.kuiper, thin(300, 1200));
   }
-  const planets = 1 - smooth(5 * LEAVING, 20 * LEAVING, far); // too small to tell apart beyond this
-  if (planets < 1 && wanted) {
+  if (planets < 1) {
+    fadeDots(planets);
     for (const b of bodies) if (b.orbitLine) b.orbitLine.material.uniforms.uOpacity.value *= planets;
     if (app.belts && !planets) for (const p of Object.values(app.belts)) if (p.isObject3D) p.visible = false;
   }

@@ -42,6 +42,27 @@ export async function checkJourney({ run, expect, cut, forgive, offline }) {
     forgive(/deep-stars|ERR_BLOCKED|Failed to fetch|Failed to load/);
   }
 
+  // Trying again over a slow connection: the flight goes on, without a stop or a jump.
+  if (!offline) {
+    const slow = await run(`(async () => {
+      const real = window.fetch;
+      window.fetch = async (...a) => {
+        if (/deep-stars/.test(a[0])) await pause(9000);
+        return real(...a);
+      };
+      orrery.travelTo('proxima');
+      let last = null, jump = 1;
+      for (const end = performance.now() + 14000; performance.now() < end && !orrery.journey.stars; ) {
+        await new Promise(requestAnimationFrame);
+        if (last) jump = Math.max(jump, orrery.journey.km / last);
+        last = orrery.journey.km;
+      }
+      window.fetch = real;
+      return { jump, ly: orrery.journey.km / 9.4607e12, stars: !!orrery.journey.stars };
+    })()`);
+    expect(slow.stars && slow.ly > 4 && slow.jump < 1.6, `over a slow connection: ${JSON.stringify(slow)}`);
+  }
+
   // From the start view by wheel alone, all the way out and back.
   const out = await run(`(async () => {
     J.key('Escape');
@@ -167,6 +188,7 @@ export async function checkLeaving({ run, expect }) {
 export async function checkSky({ run, expect }) {
   await helpers(run);
   const sky = await run(`(async () => {
+    orrery.state.days = 9855; // late in 2026: earlier checks may leave a date before Voyager 1
     orrery.travelTo('voyager1');
     await J.settle(() => orrery.journey.stars);
     await J.settle(J.still);
@@ -193,6 +215,9 @@ export async function checkSky({ run, expect }) {
     Object.assign(s.show, before);
     s.playing = true;
     for (const w of worlds) w.visible = true;
+    J.key('Escape');
+    await pause(100);
+    await J.settle(J.still);
     const alike = (p, q) => {
       const n = (t) => Math.sqrt(t.reduce((x, y) => x + y * y, 0));
       return p.tiles.reduce((x, y, i) => x + y * q.tiles[i], 0) / n(p.tiles) / n(q.tiles);
@@ -211,4 +236,228 @@ export async function checkSky({ run, expect }) {
   );
   expect(sky.alike > 0.95, `the sky changes its pattern: ${sky.alike}`);
   return sky;
+}
+
+// Whatever ends the journey puts scale, speed and cards back. Starts in the compressed scale at one day per second.
+export async function checkReturns({ run, expect }) {
+  await helpers(run);
+  const r = await run(`(async () => {
+    const o = orrery, s = o.state, out = {}, $ = (id) => document.getElementById(id);
+    const shows = (id) => getComputedStyle($(id)).display !== 'none' && $(id).classList.contains('open');
+    const arrive = async () => {
+      await pause(100);
+      await J.settle(J.still);
+      await pause(150);
+    };
+    const home = async () => {
+      J.key('Escape');
+      await arrive();
+      await J.settle(() => s.scaleAnimStart < 0);
+      o.setScaleMode(false);
+      await J.settle(() => s.scaleT === 0);
+    };
+    const go = async (id) => {
+      o.travelTo(id);
+      await arrive();
+      await J.settle(() => s.scaleT === 1);
+    };
+    const belts = () => o.belts().map((p) => p.material.uniforms.uOpacity.value);
+    await home();
+    const usual = s.speedIdx;
+
+    // An old card does not come back, and Esc brings back the scale and the speed.
+    o.focusOn(o.bodies.mars);
+    await arrive();
+    await go('moon');
+    const slow = s.speedIdx;
+    $('journey-close').click();
+    await pause(200);
+    out.oldCard = shows('info');
+    J.key('Escape');
+    await arrive();
+    await J.settle(() => s.scaleT === 0, 4000);
+    out.esc = [s.scaleT, slow < usual, s.speedIdx === usual];
+
+    // At later stations time runs as before.
+    await go('moon');
+    await go('neptune');
+    out.later = s.speedIdx === usual;
+
+    // The other scale ends it.
+    J.key('t');
+    await J.settle(() => s.scaleT === 0, 4000);
+    await pause(300);
+    out.scale = [J.card(), ...belts()];
+
+    // Earth and an event at Earth show their own cards.
+    await go('voyager1');
+    o.focusOn(o.bodies.earth);
+    await arrive();
+    await pause(200);
+    out.earth = [J.card(), shows('info')];
+    await go('voyager1');
+    o.playEvent(o.events.find((e) => e.id === 'webb-launch'));
+    await J.settle(() => $('info').textContent.includes('Webb'));
+    await pause(500);
+    out.event = [J.card(), shows('info'), ...belts()];
+    await home();
+
+    // The Sun stays in view at its station.
+    await go('sun');
+    await pause(7000);
+    const p = o.bodies.sun.pos.clone().project(o.camera);
+    out.sun = Math.abs(p.x) < 0.7 && Math.abs(p.y) < 0.7 && p.z < 1;
+
+    // Closed during the flight it stays closed.
+    o.travelTo('voyager1');
+    await pause(500);
+    $('journey-close').click();
+    await arrive();
+    out.closed = J.card();
+
+    // Home stays in the middle: no panning out here.
+    J.key('Escape');
+    await arrive();
+    o.travelTo('voyager1');
+    await arrive();
+    o.focusNothing();
+    o.controls.enablePan = true; // as in the overview
+    await pause(200);
+    out.pan = o.controls.enablePan;
+    await home();
+
+    // To the other scale and back, the overview is where it was.
+    o.setScaleMode(true);
+    await J.settle(() => s.scaleT === 1);
+    o.camera.position.setLength(40 * 14959.787);
+    await pause(200);
+    o.setScaleMode(false);
+    await J.settle(() => s.scaleT === 0);
+    o.setScaleMode(true);
+    await J.settle(() => s.scaleT === 1);
+    await pause(100);
+    out.backAndForth = J.far() / 14959.787;
+    // It also stays in the compressed scale until one zooms out further.
+    o.setScaleMode(false);
+    await pause(3500);
+    out.stays = s.scaleTo === 0;
+    await J.wheel(3);
+    await pause(500);
+    out.goesOn = s.scaleTo === 1;
+    await pause(2500);
+    await home();
+
+    // Ten turns of the wheel at once.
+    for (let i = 0; i < 4; i++) {
+      for (let k = 0; k < 14; k++) o.renderer.domElement.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true }));
+      await pause(50);
+    }
+    out.fast = s.scaleTo;
+    await pause(2500);
+    await home();
+    return out;
+  })()`);
+  const all = (list, ...want) => list.length === want.length && want.every((x, i) => Math.abs(list[i] - x) < 1e-6);
+  expect(!r.oldCard, 'the card of Mars comes back after the journey');
+  expect(all(r.esc, 0, true, true), `Esc leaves scale, slowed, speed at ${r.esc}`);
+  expect(r.later, 'time stays slow after the Moon');
+  expect(all(r.scale, false, 1, 1, 1, 1), `in the compressed scale: panel, belts ${r.scale}`);
+  expect(all(r.earth, false, true), `at Earth: panel, card ${r.earth}`);
+  expect(all(r.event, false, true, 1, 1, 1, 1), `during an event: panel, card, belts ${r.event}`);
+  expect(r.sun, 'the Sun leaves the picture at its station');
+  expect(!r.closed, 'the closed panel opens again');
+  expect(!r.pan, 'the view can be moved away from home among the stars');
+  expect(Math.abs(r.backAndForth - 40) < 0.5, `40 AU become ${r.backAndForth}`);
+  expect(r.stays && r.goesOn, `a wide view after changing back: stays ${r.stays}, goes on ${r.goesOn}`);
+  expect(r.fast === 1, 'a fast wheel does not lead to true scale');
+}
+
+// On a phone held upright, and for people who want less motion.
+export async function checkSmall({ run, send, expect }) {
+  await helpers(run);
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  const r = await run(`(async () => {
+    const o = orrery, out = {}, $ = (id) => document.getElementById(id);
+    await pause(400);
+    $('btn-more').click();
+    await pause(300);
+    $('btn-journey').click();
+    await pause(400);
+    out.drawer = $('view').classList.contains('show');
+    await J.settle(J.still);
+    await pause(300);
+    const now = () => document.querySelector('#journey [aria-current]');
+    out.first = now()?.dataset.station;
+    const row = document.querySelector('.journey-line'), inside = (e) => {
+      const a = e.getBoundingClientRect(), b = $('journey').getBoundingClientRect();
+      return a.left >= b.left && a.right <= b.right;
+    };
+    row.scrollLeft = 0;
+    out.home = inside($('journey-home'));
+    row.scrollLeft = 5000;
+    out.last = inside(document.querySelector('[data-station=radio]'));
+    row.scrollLeft = 0;
+    o.travelTo('proxima');
+    await pause(100);
+    await J.settle(J.still);
+    await pause(600);
+    out.current = now()?.dataset.station === 'proxima' && inside(now());
+    $('btn-more').click();
+    await pause(300);
+    $('btn-journey').click();
+    await pause(300);
+    out.again = $('view').classList.contains('show');
+    J.key('Escape');
+    await pause(100);
+    await J.settle(J.still);
+    return out;
+  })()`);
+  await send('Emulation.clearDeviceMetricsOverride');
+  expect(!r.drawer && !r.again, 'the drawer stays open over the journey');
+  expect(r.first === 'neptune', `on a phone the first station is ${r.first}`);
+  expect(r.home && r.last && r.current, `the row of stations does not scroll: ${JSON.stringify(r)}`);
+
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  const calm = await run(`(async () => {
+    const o = orrery, out = {};
+    await pause(300);
+    await J.settle(() => o.state.scaleAnimStart < 0); // the scale from before the journey is on its way back
+    const before = o.camera.position.length();
+    o.travelTo('radio');
+    await pause(80);
+    out.waits = Math.abs(o.camera.position.length() / before - 1) < 0.05;
+    o.focusOn(o.bodies.mars);
+    await pause(900);
+    await J.settle(J.still);
+    out.mars = o.journey.km < 5e8;
+    o.travelTo('proxima');
+    await J.settle(() => o.journey.km > 3e13);
+    out.there = o.journey.km > 3e13 && J.card();
+    J.key('Escape');
+    await pause(100);
+    await J.settle(J.still);
+    return out;
+  })()`);
+  await send('Emulation.setEmulatedMedia', { features: [] });
+  expect(calm.waits && calm.mars && calm.there, `with less motion: ${JSON.stringify(calm)}`);
+
+  // From a stop, the way out leads through black.
+  const stop = await run(`(async () => {
+    const o = orrery;
+    o.enterStand('apollo17');
+    await J.settle(() => o.scope?.stand);
+    await pause(500);
+    J.key('j');
+    await pause(60);
+    const waits = !!o.scope && document.getElementById('fade').classList.contains('on');
+    await J.settle(() => !o.scope);
+    await pause(100);
+    await J.settle(J.still);
+    const card = J.card();
+    J.key('Escape');
+    await pause(100);
+    await J.settle(J.still);
+    return { waits, card };
+  })()`);
+  expect(stop.waits && stop.card, `from a stop: ${JSON.stringify(stop)}`);
 }

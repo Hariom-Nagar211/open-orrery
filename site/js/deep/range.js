@@ -5,7 +5,8 @@ import { AU_TRUE, KM_TRUE, smooth } from '../core/constants.js';
 export const LY = LY_KM * KM_TRUE;
 export const PLANETS_END = 3e6; // 200 AU: as far as one gets without the stars around the Sun
 export const SWITCH = 1200; // in the compressed scale: from here on, zooming out changes to true scale
-export const SHRUNK = 1000; // the farthest view left when changing back
+export const SHRUNK = 1000; // how far away one is when changing back from among the stars
+export const PLANETS_VIEW = 3900; // the farthest view left when changing back from among the planets
 const LIMIT = 1000 * LY;
 
 export const range = { open: true }; // false after the stars could not be loaded

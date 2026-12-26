@@ -7,7 +7,8 @@ import { LY_KM } from '../astro/cosmos.js';
 import { bodyKm, craftKm } from '../astro/orbits.js';
 import { DEG, J2000_MS, DAY_MS, eqToEcl } from '../core/constants.js';
 
-const FIRST_BROADCAST = (Date.UTC(1920, 10, 2) - J2000_MS) / DAY_MS;
+const FIRST_BROADCAST = (Date.UTC(1920, 10, 2) - J2000_MS) / DAY_MS,
+  LAST_SEEN = FIRST_BROADCAST + 850 * 365.25; // later the bubble does not fit into the 1,000 light-years one can go
 
 const fromEarth = (p, d) => {
   const e = bodyKm('earth', d);
@@ -20,19 +21,22 @@ const star = (raHours, dec, ly) => {
 };
 
 /* at(days): place seen from Earth in km, or null when it did not exist yet; or radius(days) for a shell around home.
+   slow: fastest time at which it stays in the picture, as an index into SPEEDS.
    view: how far the camera goes, in distances of the station. above: degrees above the plane of the planets. */
 const STATIONS = [
   {
     id: 'moon',
     name: 'The Moon',
     at: (d) => fromEarth(bodyKm('moon', d), d),
+    slow: 1,
     view: 1.15,
-    text: 'The farthest any human has traveled. Everyone who ever lived, apart from a few dozen astronauts, never left the small world behind it.',
+    text: 'The farthest any human has traveled. Fewer than thirty people have ever been this far. Everyone else who ever lived stayed on or close to the small world behind it.',
   },
   {
     id: 'sun',
     name: 'The Sun',
     at: (d) => fromEarth([0, 0, 0], d),
+    slow: 2,
     view: 1.15,
     text: 'You never see the Sun as it is, only as it was about eight minutes ago.',
   },
@@ -49,7 +53,7 @@ const STATIONS = [
     name: 'Voyager 1',
     at: (d) => fromEarth(craftKm('voyager1', d), d),
     view: 1.02,
-    text: 'The farthest thing people have ever made. It left in 1977 and is still traveling, at 17 kilometers every second. At that speed the nearest star is more than 70,000 years away.',
+    text: 'The farthest thing people have made, since it overtook Pioneer 10 in February 1998. It left in 1977 and travels 17 kilometers every second. At that speed the nearest star is more than 70,000 years away.',
   },
   {
     id: 'proxima',
@@ -61,9 +65,9 @@ const STATIONS = [
   {
     id: 'radio',
     name: 'Our first broadcasts',
-    radius: (d) => ((d - FIRST_BROADCAST) / 365.25) * LY_KM,
+    radius: (d) => (d < LAST_SEEN ? ((d - FIRST_BROADCAST) / 365.25) * LY_KM : 0),
     view: 3.3,
-    text: 'Regular radio broadcasts began in 1920. The faint bubble shows how far they have spread since, at the speed of light. By now they are far too weak for receivers like ours. Nearly all of our galaxy lies outside, and the Sun is already too faint to see.',
+    text: 'Regular radio broadcasts began in 1920. The faint bubble shows how far they have spread since, at the speed of light. By now they are far too weak for receivers like ours. Nearly all of our galaxy lies outside. And from more than 70 light-years away, the Sun is too faint to see.',
   },
 ];
 

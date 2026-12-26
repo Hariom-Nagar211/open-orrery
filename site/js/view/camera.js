@@ -13,7 +13,8 @@ import { endEvent, toast } from '../ui/events.js';
 import { selectBody, setSpeed } from '../ui/panels.js';
 import { fitScreen } from '../ui/sheet.js';
 import { focusCraft, rideTurn } from './ride.js';
-import { SHRUNK, SWITCH, farthest, zoomPace } from '../deep/range.js';
+import { beginJourney } from '../deep/journey.js';
+import { PLANETS_VIEW, SHRUNK, SWITCH, farthest, zoomPace } from '../deep/range.js';
 import { updateScope } from './telescope.js';
 import { reach } from './tracks.js';
 import { _q, _v, _v2, displayRadius, planetDistScale } from './update.js';
@@ -168,7 +169,8 @@ export function updateCamera(now) {
     }
   } else if (app.focus) {
     const off = _v.copy(camera.position).sub(controls.target);
-    if (k !== 1) off.multiplyScalar(fromAfar(off.length()) ?? k);
+    const f = fromAfar() ?? k;
+    if (f !== 1) off.multiplyScalar(f);
     const wide = planetDistScale(1);
     if (app.focus.comet && app.lastWide && wide !== app.lastWide && off.length() > 0.3)
       off.multiplyScalar(wide / app.lastWide); // keep the tail in frame while the scale changes
@@ -177,8 +179,8 @@ export function updateCamera(now) {
     else followGround(app.focus, off);
     controls.target.copy(app.focus.pos);
     camera.position.copy(app.focus.pos).add(off);
-  } else if (k !== 1) {
-    const f = fromAfar(camera.position.distanceTo(controls.target)) ?? k;
+  } else if (k !== 1 || fromAfar() !== null) {
+    const f = fromAfar() ?? k;
     camera.position.multiplyScalar(f);
     controls.target.multiplyScalar(f);
   }
@@ -198,29 +200,27 @@ export function updateCamera(now) {
   }
   const shrinking = state.scaleTo === 0 && state.scaleAnimStart >= 0,
     dist = camera.position.distanceTo(controls.target);
-  controls.maxDistance = geo(shrinking ? SHRUNK : 4000, farthest(), state.scaleT);
+  controls.maxDistance = geo(shrinking ? room : 4000, farthest(), state.scaleT);
   controls.zoomSpeed *= zoomPace(dist);
   // Zooming out past the planets leads on to the stars, which only have real distances.
-  if (
-    state.scaleTo === 0 &&
-    !shrinking &&
-    !app.camAnim &&
-    lastDist < SWITCH &&
-    dist >= SWITCH &&
-    dist < lastDist * 1.6
-  ) {
+  if (state.scaleAnimStart < 0) wholeSystem = false;
+  // Someone who has just changed back from a view this wide stays until they zoom out further.
+  if (shrinking) edge = Math.max(SWITCH, dist * 1.02);
+  else if (dist < SWITCH) edge = SWITCH;
+  if (state.scaleTo === 0 && !shrinking && !app.camAnim && dist >= edge) {
+    beginJourney();
     setScaleMode(true);
+    wholeSystem = true;
     toast('True scale from here on: every distance is real');
   }
-  lastDist = dist;
   lastSpan = planetDistScale(30);
 }
-let lastDist = Infinity,
+let edge = SWITCH,
+  room = PLANETS_VIEW,
+  wholeSystem = false,
   lastSpan = 0;
-// While the scale changes, a view of the whole system keeps the outer planets in place, not the body in its middle.
-function fromAfar(dist) {
-  return app.lastRef && dist > 10 * planetDistScale(1) ? planetDistScale(30) / lastSpan : null;
-}
+// During this change of scale the outer planets keep their place in the picture, whatever stands in its middle.
+const fromAfar = () => (wholeSystem && lastSpan ? planetDistScale(30) / lastSpan : null);
 
 export function setScaleMode(trueScale) {
   const to = trueScale ? 1 : 0;
@@ -230,6 +230,7 @@ export function setScaleMode(trueScale) {
     return;
   }
   if (app.saved) app.saved.scale = null; // chosen by hand during an event, so keep it afterwards
+  if (!trueScale) room = camera.position.distanceTo(controls.target) > 90 * AU_TRUE ? SHRUNK : PLANETS_VIEW;
   state.scaleFrom = state.scaleT;
   state.scaleTo = to;
   state.scaleAnimStart = performance.now();

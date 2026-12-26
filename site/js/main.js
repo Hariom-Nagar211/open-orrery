@@ -227,6 +227,8 @@ async function init() {
     openJourney,
     closeJourney,
     travelTo,
+    belts: () => [app.belts.main, app.belts.neo, app.belts.trojans, app.belts.kuiper],
+    focusNothing: () => (app.focus = null),
   };
 }
 

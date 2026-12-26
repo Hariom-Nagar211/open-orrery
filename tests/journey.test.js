@@ -34,6 +34,7 @@ test('only what existed by then is a station', () => {
   assert.ok(ids('1950-01-01T00:00Z').includes('radio') && !ids('1950-01-01T00:00Z').includes('voyager1'));
   const radio = get('radio', stationsAt(day('2020-11-02T00:00Z')));
   assert.ok(Math.abs(radio.km / LY_KM - 100) < 0.05);
+  assert.ok(!ids('+002921-01-01T00:00Z').includes('radio')); // too large by then to see it from outside
   // The list stays in order of distance: in 1922 the first broadcast had not yet passed Proxima.
   const early = stationsAt(day('1922-11-02T00:00Z')).map((s) => s.id);
   assert.ok(early.indexOf('radio') < early.indexOf('proxima'));
