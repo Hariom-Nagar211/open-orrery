@@ -9,6 +9,7 @@ import { inSky, mySky } from '../ground/state.js';
 import { toast } from './events.js';
 import { endTour } from './tour.js';
 import { focusCard, hideCard, showCard } from './visit-card.js';
+import { stopRide } from '../deep/play.js';
 import { known, openView, takeView } from '../view/snapshot.js';
 
 const onDisk = location.protocol === 'file:';
@@ -108,6 +109,7 @@ export async function openLink(now = false) {
     return false;
   }
   endTour({ restore: false });
+  stopRide();
   hideCard();
   // Name and time zone come from this page's own list of towns, never from the link.
   const place = view.place && (await placeAt(...view.place).catch(() => null));

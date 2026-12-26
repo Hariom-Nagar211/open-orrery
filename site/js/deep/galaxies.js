@@ -129,15 +129,9 @@ function buildPart(positions, { color }) {
   return points;
 }
 
-let file = null; // read once, kept for the next journey
-
 // small: half the points and fewer steps, for phones. Throws when the file cannot be loaded.
 export async function buildGalaxies(small = false) {
-  file ??= loadText('deep-galaxies.b64').catch((err) => {
-    file = null; // so that the next try asks again
-    throw err;
-  });
-  const text = await file,
+  const text = await loadText('deep-galaxies.b64'),
     parts = await inSlices(
       (function* () {
         const found = yield* unpacking(base64Bytes(text), small);

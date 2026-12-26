@@ -16,11 +16,15 @@ const AT_HOME = 60000; // km: closer than this you are home
 const count = (t) => `${amount(t.value)} ${t.unit}${t.value === 1 ? '' : 's'}`;
 const lightDistance = (t) => `${amount(t.value)} light-${t.unit}${t.value === 1 ? '' : 's'}`;
 // Among the galaxies the distance and the time light took are two different numbers, because space went on stretching.
+// From 30 million light-years on they are kept apart, from a billion on the difference is worth a sentence.
 const APART = 1e9 * LY_KM;
 const distance = (t, km) =>
-  km > APART ? `${amount(Number((km / LY_KM).toPrecision(3)))} light-years` : lightDistance(t);
+  km > 3e7 * LY_KM ? `${amount(Number((km / LY_KM).toPrecision(3)))} light-years` : lightDistance(t);
+const SUN = 4.6e9; // years since it began to shine
 function leftIn(t, km) {
   if (t.value === Infinity) return 'Light from home has not had the time to come this far since the universe began.';
+  if (km > APART && t.value > SUN)
+    return `The light arriving here from there set out ${count(t)} ago, before there was a Sun or an Earth. Space has stretched since then, so the way is longer now.`;
   if (km > APART)
     return `The light you see from home left it ${count(t)} ago. Space has stretched since then, so the way is longer now.`;
   const then = new Date(J2000_MS + state.days * DAY_MS - (km / 299792.458) * 1000),
@@ -75,6 +79,8 @@ export function journeyCard(show, now) {
       }),
     );
   }
+  // The fall home passes a station every second or two, too many to read out.
+  $('journey-name').parentElement.setAttribute('aria-live', ride.home ? 'off' : 'polite');
   $('journey-play').textContent = ride.on ? 'Stop' : atTheEnd() ? 'Fall back home' : 'Play the journey';
   const about =
     journey.oldest > 0.05 ? 'edge' : journey.beyond > 0.05 ? 'galaxies' : journey.outside > 0.05 ? 'galaxy' : '';

@@ -139,7 +139,7 @@ uniform vec3 uCam, uRight, uUp, uAhead;
 uniform float uOpacity;
 vec3 light(vec3 p) {
   float lon = atan(-p.z, p.x) / 6.2831853, lat = asin(clamp(p.y, -1.0, 1.0)) / 3.14159265; // ecliptic, see eclToThree
-  float t = clamp((textureLod(uMap, vec2(fract(lon), 0.5 - lat), 0.0).r - 0.5) * 3.4, -1.0, 1.0);
+  float t = clamp((textureLod(uMap, vec2(fract(lon), 0.5 + lat), 0.0).r - 0.5) * 3.4, -1.0, 1.0);
   // Colder is blue, warmer is orange. The colors are chosen; in truth all of it glows alike, in microwaves.
   vec3 middle = vec3(0.10, 0.075, 0.13);
   return t < 0.0 ? mix(middle, vec3(0.06, 0.15, 0.42), pow(-t, 0.9)) : mix(middle, vec3(0.72, 0.36, 0.16), pow(t, 1.1));

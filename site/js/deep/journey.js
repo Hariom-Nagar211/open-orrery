@@ -22,7 +22,7 @@ import { choiceMade } from '../ui/sheet.js';
 import { focusOn, leaveGround, setScaleMode, startFlight } from '../view/camera.js';
 import { updateSystem } from '../view/update.js';
 import { journeyCard } from './card.js';
-import { ride, stopRide, updateRide } from './play.js';
+import { ride, stopRide } from './play.js';
 import { LY, PLANETS_END, farthest, range } from './range.js';
 import { buildEdge } from './edge.js';
 import { buildGalaxies } from './galaxies.js';
@@ -98,7 +98,7 @@ function load() {
 }
 const PATIENCE = 30000;
 const tooLong = () =>
-  new Promise((_, fail) => setTimeout(() => fail(new Error('The stars took too long to load.')), PATIENCE));
+  new Promise((_, fail) => setTimeout(() => fail(new Error('This took too long to load.')), PATIENCE));
 // Back to the edge of the planets, looking the same way.
 function comeBack() {
   startFlight(app.focus, camera.position.clone().sub(controls.target), PLANETS_END / 6);
@@ -219,6 +219,13 @@ export function closeJourney() {
   journey.card = false;
   journey.away = true;
 }
+// The flight home was broken off: the journey goes on from here.
+export function stayOut() {
+  beginJourney();
+  if (journey.back) journey.keep.scale = 0;
+  journey.back = journey.leaving = journey.away = false;
+  journey.card = true;
+}
 export const goHome = () => focusOn(byId.earth);
 export const journeyShown = () =>
   !app.scope && (ride.on || (state.scaleTo === 1 && !journey.away && !journey.leaving && (journey.card || deep())));
@@ -229,13 +236,13 @@ export function updateJourney(now, dt) {
     far = cam.distanceTo(byId.earth.pos),
     wanted = !app.scope && state.scaleT === 1;
   journey.km = far / KM_TRUE;
-  updateRide(dt);
   keepDepth();
   if (!app.camAnim) {
     journey.leaving = false;
     if (!deep()) journey.away = false;
   }
-  if (journey.back && !deep()) {
+  // The fall home stays in true scale until it arrives.
+  if (journey.back && !deep() && !ride.home) {
     journey.back = false;
     if (state.scaleTo === 1 && !app.scope && !app.activeEvent) setScaleMode(false);
   }
@@ -286,13 +293,16 @@ function later(build, ready, sorry, most = Infinity) {
   return () => {
     if (busy || made || tries === most || performance.now() < next) return;
     busy = true;
-    build(touch())
-      .then((thing) => {
-        made = true;
-        sky.add(thing.root);
-        ready(thing);
-      })
+    const thing = build(touch()).then((thing) => {
+      if (made) return thing.dispose(); // an earlier try came through after all
+      made = true;
+      sky.add(thing.root);
+      ready(thing);
+    });
+    // A download that hangs is given up after a while, but welcome if it still arrives.
+    Promise.race(most === Infinity ? [thing, tooLong()] : [thing])
       .catch((err) => {
+        if (made) return;
         console.error(err);
         next = performance.now() + Math.min(2000 * 2 ** tries, 60000);
         if (++tries === 1) toast(sorry);
@@ -323,12 +333,14 @@ const wantGalaxy = later(
     (e) => (journey.edge = e),
     'The map of the oldest light could not be loaded. Check your connection.',
   );
-// Before the journey plays by itself: ask for everything now.
+// Before the journey plays by itself: ask for everything now, what comes first first.
 export function prepare() {
-  if (range.open || !journey.stars) load();
   wantGalaxy();
-  wantGalaxies();
-  wantEdge();
+  load().then((there) => {
+    if (!there) return;
+    wantGalaxies();
+    wantEdge();
+  });
 }
 // Fades something in or out between two distances (light-years), and lets it catch up when it arrives late.
 const between = (from, to, ly) => smooth(Math.log(from), Math.log(to), Math.log(ly));

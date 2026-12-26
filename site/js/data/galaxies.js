@@ -7,6 +7,10 @@
      The Magellanic Clouds: 49.59 kpc (Pietrzyński et al. 2019) and 62.44 kpc (Graczyk et al. 2020).
      M32: the first catalog has it at 0.49 Mpc, in front of Andromeda. Other measurements put it next to Andromeda, where
      its pull on that galaxy shows: 0.763 Mpc (Jensen et al. 2003, Karachentsev et al. 2004).
+     Whirlpool: from above it looks longer than it is, because a companion pulls at it. Its turn and tilt come from the
+     motion of its gas (Colombo et al. 2014, ApJ 784, 4).
+     Sombrero: its wide halo of stars hides how flat the disk is. We see the disk from six degrees beside its plane
+     (NASA, https://science.nasa.gov/asset/hubble/the-majestic-sombrero-galaxy-m104/).
      Members of the Virgo cluster: all at its middle distance, 16.5 Mpc (Mei et al. 2007, ApJ 655, 144); their brightness
      follows from it, their tilt from their axes.
    To add a galaxy, add a line. Its entry in the web of galaxies then has to go: run tools/data/pack-galaxies.js.
@@ -53,11 +57,11 @@ const LIST = [
   ['NGC 4631', 190.5321, 32.5411, 7.38, 15.5, 0.17, 86, 86, 7, 0.55, -20.3],
   ['M106', 184.7413, 47.3044, 7.83, 18.6, 0.39, 150, 71, 4, 0.55, -21.2],
   ['NGC 6744', 287.4392, -63.8561, 8.3, 20, 0.65, 15, 51, 4, null, -21],
-  ['Whirlpool Galaxy', 202.4721, 47.1967, 8.4, 11.2, 0.62, 163, 53, 4, 0.53, -21.4],
+  ['Whirlpool Galaxy', 202.4721, 47.1967, 8.4, 11.2, 0.62, 173, 22, 4, 0.53, -21.4],
   ['NGC 1291', 49.3233, -41.1078, 8.8, 9.8, 0.83, null, 25, 0, 0.91, -20.4],
   ['NGC 2903', 143.0404, 21.5006, 8.87, 12.6, 0.48, 17, 64, 4, 0.55, -20.9],
   ['Sunflower Galaxy', 198.9554, 42.035, 8.99, 12.6, 0.58, 105, 58, 4, 0.64, -21],
-  ['Sombrero Galaxy', 189.9975, -11.6228, 9.3, 8.7, 0.41, 90, 66, 1, 0.84, -21.8],
+  ['Sombrero Galaxy', 189.9975, -11.6228, 9.3, 8.7, 0.41, 90, 84, 1, 0.84, -21.8],
   ['NGC 3115', 151.3088, -7.7186, 9.68, 7.2, 0.34, 40, 90, -3, 0.94, -20.8],
   ['M66', 170.0625, 12.9914, 10.28, 9.1, 0.46, 173, 66, 3, 0.6, -21.1],
   ['M96', 161.6883, 11.8211, 10.42, 7.6, 0.69, 5, 49, 2, 0.79, -20.4],

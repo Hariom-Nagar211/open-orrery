@@ -127,6 +127,7 @@ export async function checkRide({ run, send, expect }) {
   await run('U.home()');
   const ride = await run(`(async () => {
     const o = orrery, before = U.settings(), seen = [];
+    let shrunk = false;
     o.ride.pace = 9;
     o.openJourney();
     await pause(100);
@@ -136,13 +137,14 @@ export async function checkRide({ run, send, expect }) {
     await U.settle(() => {
       const s = document.querySelector('#journey [aria-current]')?.dataset.station;
       if (s && s !== seen.at(-1)) seen.push(s);
+      if (o.ride.on && o.ride.home && o.state.scaleTo !== 1) shrunk = true;
       return !o.ride.on;
     }, 40000);
     await U.settle(() => o.state.scaleAnimStart < 0 && U.settings() === before, 6000);
-    return { label, seen: seen.join(), home: o.journey.km < 1e6, same: U.settings() === before, on: document.body.classList.contains('on-ride'), card: !U.$('journey').hidden };
+    return { label, shrunk, seen: seen.join(), home: o.journey.km < 1e6, same: U.settings() === before, on: document.body.classList.contains('on-ride'), card: !U.$('journey').hidden };
   })()`);
   expect(
-    ride.label === 'Stop' && ride.home && ride.same && !ride.on && !ride.card,
+    ride.label === 'Stop' && !ride.shrunk && ride.home && ride.same && !ride.on && !ride.card,
     `the ride: ${JSON.stringify(ride)}`,
   );
   expect(
@@ -205,4 +207,89 @@ export async function checkRide({ run, send, expect }) {
   await send('Emulation.setEmulatedMedia', { features: [] });
   expect(calm.done && calm.home && !calm.flew, `the ride with less motion: ${JSON.stringify(calm)}`);
   await run('orrery.ride.pace = 1; U.home()');
+}
+
+// How the ride begins, what may interrupt it, and what it does without its data.
+export async function checkRideStarts({ run, send, expect }) {
+  await helpers(run);
+  // Pressed while the way to the first station is still being flown, it rides on from there. While staying at a station, home
+  // and the names stay with the view. A link takes over, and the ride does not pull the camera away from there.
+  const began = await run(`(async () => {
+    const o = orrery, out = {};
+    o.ride.pace = 1;
+    o.openJourney();
+    await pause(400);
+    U.$('journey-play').click();
+    await pause(500);
+    out.on = o.ride.on;
+    U.$('journey-play').click();
+    for (const id of ['radio', 'andromeda']) {
+      await U.go(id);
+      const ring = () => { const r = document.querySelector('.home-mark').getBoundingClientRect(); return [r.x + r.width / 2 - innerWidth / 2, r.y + r.height / 2 - innerHeight / 2]; };
+      const first = ring();
+      o.ride.pace = 1;
+      U.$('journey-play').click();
+      o.ride.flight = {}; // as if it had just arrived here
+      o.ride.stay = 9;
+      let most = 0;
+      for (let i = 0; i < 40; i++) {
+        await new Promise(requestAnimationFrame);
+        const p = ring();
+        most = Math.max(most, Math.hypot(p[0] - first[0], p[1] - first[1]));
+      }
+      out[id] = [o.ride.on, +most.toFixed(1), document.querySelector('.home-mark').style.display !== 'none'].join();
+      U.$('journey-play').click();
+    }
+    U.$('journey-play').click();
+    location.hash = '#1/mars';
+    await pause(1500);
+    out.link = [o.ride.on, document.body.classList.contains('on-ride')].join();
+    await U.settle(U.still);
+    await U.home();
+    return out;
+  })()`);
+  expect(began.on, 'Play does nothing while the first flight is under way');
+  for (const id of ['radio', 'andromeda']) {
+    const [on, moved, there] = began[id].split(',');
+    expect(on === 'true' && moved < 2 && there === 'true', `home while staying at ${id}: ${began[id]}`);
+  }
+  expect(began.link === 'false,false', `the ride goes on after a link: ${began.link}`);
+
+  // Clicked with a real mouse, the button does not keep the keys: Escape ends the ride and nothing else.
+  const [x, y] = await run(`(async () => {
+    await U.go('radio');
+    orrery.ride.pace = 1;
+    const r = U.$('journey-play').getBoundingClientRect();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  })()`);
+  for (const type of ['mousePressed', 'mouseReleased'])
+    await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+  await run('pause(600)');
+  const rode = await run(`[orrery.ride.on, U.$('bodies').inert].join()`);
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'F11' });
+  const still = await run('orrery.ride.on');
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape' });
+  const after = await run(`(async () => {
+    await pause(500);
+    return [orrery.ride.on, U.$('bodies').inert, orrery.controls.enabled, orrery.journey.km > 9e14, !U.$('journey').hidden].join();
+  })()`);
+  expect(
+    rode === 'true,true' && still && after === 'false,false,true,true,true',
+    `clicked, then Escape: ${rode} ${still} ${after}`,
+  );
+
+  // Without the galaxies it says so and goes home, instead of showing an empty place.
+  const bare = await run(`(async () => {
+    const o = orrery, { galaxies } = o.journey, real = window.fetch;
+    await U.go('milkyway');
+    o.journey.galaxies = null;
+    o.ride.pace = 9;
+    U.$('journey-play').click();
+    const told = await U.settle(() => /could not be loaded/.test(U.$('toast').textContent), 9000), far = o.journey.km;
+    await U.settle(() => !o.ride.on, 9000);
+    o.journey.galaxies = galaxies;
+    o.ride.pace = 1;
+    return { told, stayed: far < 2e19, home: o.journey.km < 1e6 };
+  })()`);
+  expect(bare.told && bare.stayed && bare.home, `the ride without galaxies: ${JSON.stringify(bare)}`);
 }

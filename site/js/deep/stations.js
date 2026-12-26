@@ -102,7 +102,7 @@ const STATIONS = [
     at: () => galaxy(VIRGO),
     view: 1.12,
     needs: 'galaxies',
-    text: 'More than a thousand galaxies, held together by their own gravity. Around it, every point of light is a galaxy like ours, standing where it was measured.',
+    text: 'More than a thousand galaxies, held together by their own gravity. Around it, every point of light is a whole galaxy, at its measured distance or our best estimate of it.',
   },
   {
     id: 'web',
@@ -111,7 +111,7 @@ const STATIONS = [
     reached: 'The web of galaxies',
     needs: 'galaxies',
     view: 1.05,
-    text: 'Galaxies are not scattered evenly. They gather in threads and walls around great empty spaces. The sharp edges are not real: that is where our maps end. In the dark wedges our own galaxy hides the view, or nobody has looked yet.',
+    text: 'Galaxies are not scattered evenly. They gather in threads and walls around great empty spaces. The sharp edges are not real: that is where our maps end. In the dark wedges our own galaxy hides the view, or these surveys have not looked yet.',
   },
   {
     id: 'edge',

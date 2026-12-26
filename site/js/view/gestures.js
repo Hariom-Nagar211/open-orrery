@@ -9,6 +9,7 @@ import { inSky } from '../ground/state.js';
 import { standing } from '../stand/state.js';
 import { controls } from '../render/renderer.js';
 import { closeDrawers } from '../ui/sheet.js';
+import { ride } from '../deep/play.js';
 import { tapAt } from './labels.js';
 import { turnScope, zoomScope } from './telescope.js';
 
@@ -36,7 +37,7 @@ stage.addEventListener(
     }
     taps.press(e.pointerId, e.clientX, e.clientY, e.timeStamp, fingers.used);
     down.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (closeDrawers()) taps.reset(); // this tap only puts the drawer away
+    if (closeDrawers() || ride.endedBy === e) taps.reset(); // this tap only puts the drawer away, or takes the controls
     if (fingers.used && !app.scope && !controls.enabled) deaf = true;
     if (deaf) e.stopPropagation();
   },
