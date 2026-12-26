@@ -1,12 +1,12 @@
 # Open Orrery
 
-The real solar system in your browser, and the way out to the Milky Way. Built on maps and orbits from NASA and JPL.
+The real solar system in your browser, and the way out to the edge of what can be seen. Built on maps and orbits from NASA and JPL, and on galaxies where they were measured.
 
 ### [Open it now](https://hariom-nagar211.github.io/open-orrery/) · [Download it as one file](https://github.com/Hariom-Nagar211/open-orrery/releases/latest) · [Help build it](CONTRIBUTING.md)
 
-[![A flight from Earth past the planets and the stars until the whole Milky Way is in view](docs/images/flight.webp)](https://hariom-nagar211.github.io/open-orrery/)
+[![A flight from Earth past the planets, the stars, the Milky Way and Andromeda to the oldest light, and back to Earth](docs/images/flight.webp)](https://hariom-nagar211.github.io/open-orrery/)
 
-*From Earth to the Milky Way, without a cut. It is the same scene all the way.*
+*From Earth to the oldest light and back: the journey you get when you press **Play the journey**, shortened here. It is the same scene all the way.*
 
 It runs on computers, tablets and phones. There is nothing to install, no account and no advertising.
 
@@ -33,6 +33,8 @@ It runs on computers, tablets and phones. There is nothing to install, no accoun
 | ![A flat-topped mountain under a black sky with Earth above it](docs/images/moon-stand.jpg) | ![Pale cliffs under an orange sky](docs/images/mars-delta.jpg) | ![The Sun with a blue glow just above the crater rim](docs/images/mars-sunset.jpg) |
 | **The planets from far above** | **Looking home from the nearest star** | **How far our radio has spread** |
 | ![Orbits of the outer planets around a small bright center, with Neptune in front](docs/images/journey-planets.jpg) | ![A ring marked Home around one faint star in front of the Milky Way](docs/images/journey-proxima.jpg) | ![A blue bubble around home among the stars](docs/images/journey-radio.jpg) |
+| **Andromeda, with home behind it** | **The web of galaxies** | **The oldest light** |
+| ![A tilted spiral galaxy beside a small ring marked Home](docs/images/journey-andromeda.jpg) | ![Thousands of points in threads and clumps around home](docs/images/journey-web.jpg) | ![A ball of blue and orange patches around two fans of galaxies](docs/images/journey-edge.jpg) |
 
 ![A spiral galaxy with a bright bar in the middle, blue arms and a small ring around home, halfway out](docs/images/milkyway.jpg)
 
