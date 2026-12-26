@@ -433,10 +433,10 @@ void main() {
   vec3 col = vec3(0.0);
   float alpha = 0.0;
 #ifdef HAS_PROFILE
-  vec4 main_ = ringProfile(r, over);
-  float depth = ringDepth(main_.a), cover_ = ringCover(r, over);
-  alpha = cover_ * (1.0 - exp(-depth / eye));
-  col = main_.rgb * (cover_ * 0.25 * ice * scattered(depth, sun, eye, through) * light + glow * alpha);
+  vec4 ring = ringProfile(r, over);
+  float depth = ringDepth(ring.a), share = ringCover(r, over);
+  alpha = share * (1.0 - exp(-depth / eye));
+  col = ring.rgb * (share * 0.25 * ice * scattered(depth, sun, eye, through) * light + glow * alpha);
 #endif
   for (int k = 0; k < THIN; k++) {
     float lean = dot(uLean[k].xy, u), at = uThin[k].x - lean, wide = uThin[k].y - lean * uLean[k].z;

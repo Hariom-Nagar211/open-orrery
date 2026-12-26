@@ -26,7 +26,7 @@ It runs on computers, tablets and phones. There is nothing to install, no accoun
 
 | Earth on 20 December 2026 | Saturn | Mars from close by |
 | --- | --- | --- |
-| ![Africa, Arabia and the Indian Ocean under the clouds of that day](docs/images/earth.jpg) | ![Saturn and its rings with two moons](docs/images/saturn.jpg) | ![Ridges, valleys and craters on Mars](docs/images/mars.jpg) |
+| ![Africa, Arabia and the Indian Ocean under the clouds of that day](docs/images/earth.jpg) | ![Saturn and its rings in front of the Milky Way, with some of its moons](docs/images/saturn.jpg) | ![Ridges, valleys and craters on Mars](docs/images/mars.jpg) |
 | **Vesta in its real shape** | **Where Apollo 17 drove** | **The evening sky from Delhi** |
 | ![The lumpy asteroid Vesta with grooves and craters in low sunlight](docs/images/vesta.jpg) | ![Three dashed paths across a valley between mountains on the Moon](docs/images/apollo17.jpg) | ![Constellations, the Moon and Saturn over the western horizon](docs/images/night.jpg) |
 | **Standing where Apollo 17 landed** | **The delta Perseverance explored** | **Sunset on Mars** |
