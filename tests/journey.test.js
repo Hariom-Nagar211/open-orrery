@@ -75,6 +75,8 @@ test('a link remembers a view from among the stars', () => {
   for (const look of [
     [12.5, 30, 1.48456e12], // 1,000 light-years, in radii of Earth
     [-90, -10, 6.32411e7],
+    [12.5, 30, 5.7e20], // the farthest one can go, 380 billion light-years
+    [12.5, 30, 3.3e23], // the same in radii of little Phobos
   ]) {
     const v = { ...decodeLink('#1/earth?scale=true', known), look };
     assert.deepEqual(decodeLink(encodeLink(v), known).look, look);

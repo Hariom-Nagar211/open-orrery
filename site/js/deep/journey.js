@@ -277,13 +277,14 @@ export function updateJourney(now, dt) {
   drawShell(far);
   journeyCard(journeyShown(), now);
 }
-// What is only seen from far away is made on the way there. Without a connection it is tried three times.
-function later(build, ready, sorry) {
+// What is only seen from far away is made on the way there. If that fails it is tried again, less and less often.
+function later(build, ready, sorry, most = Infinity) {
   let busy = false,
     tries = 0,
+    next = 0, // when to try again, performance.now()
     made = false;
   return () => {
-    if (busy || made || tries === 3) return;
+    if (busy || made || tries === most || performance.now() < next) return;
     busy = true;
     build(touch())
       .then((thing) => {
@@ -293,7 +294,8 @@ function later(build, ready, sorry) {
       })
       .catch((err) => {
         console.error(err);
-        if (++tries === 3) toast(sorry);
+        next = performance.now() + Math.min(2000 * 2 ** tries, 60000);
+        if (++tries === 1) toast(sorry);
       })
       .finally(() => (busy = false));
   };
@@ -305,6 +307,7 @@ const wantGalaxy = later(
       for (const { text, at } of g.names) names.push({ label: label('star-name region', text), at, region: true });
     },
     'The Milky Way could not be drawn on this device.',
+    1,
   ),
   wantGalaxies = later(
     buildGalaxies,

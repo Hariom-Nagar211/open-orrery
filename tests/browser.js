@@ -19,6 +19,7 @@ import {
   checkSourcesKey,
 } from './journey-steps.js';
 import { checkStops } from './stand-steps.js';
+import { checkRide, checkUniverse } from './universe-steps.js';
 
 const [target, screenshot] = process.argv.slice(2);
 const exe = [
@@ -313,6 +314,18 @@ try {
     await checkSources({ run, send, expect });
     await checkReturns({ run, expect });
     await checkSmall({ run, send, expect });
+  }
+
+  // SKIP_UNIVERSE=1 leaves this part out, to run it at the same time elsewhere.
+  if (!process.env.SKIP_UNIVERSE) {
+    const expect = (fine, text) => fine || problems.push(text);
+    await checkUniverse({
+      run,
+      expect,
+      forgive: (what) => problems.splice(0, problems.length, ...problems.filter((p) => !what.test(p))),
+      offline: !!target && target !== 'site',
+    });
+    await checkRide({ run, send, expect });
   }
 
   // SKIP_STOPS=1 leaves this part out, to run it at the same time elsewhere.

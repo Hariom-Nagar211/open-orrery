@@ -11,7 +11,7 @@ flowchart LR
   D[state.days<br>the date] --> A[astro/<br>positions in km]
   A --> U[view/update.js<br>places bodies in the scene]
   U --> C[view/camera.js<br>places the camera]
-  C --> J[deep/journey.js<br>stars beyond the planets]
+  C --> J[deep/journey.js<br>everything beyond the planets]
   J --> R[render/<br>draws]
 ```
 
@@ -39,7 +39,7 @@ Everything follows from one number, `state.days`: days since 2000-01-01 12:00 UT
 | `view/`   | Camera, labels, picking, what changes every frame       | all              |
 | `ground/` | The sky from your city                                  | all              |
 | `stand/`  | Standing on the Moon and Mars                           | all              |
-| `deep/`   | The journey outward, to the stars and the Milky Way     | all              |
+| `deep/`   | The journey outward, to the edge of what can be seen    | all              |
 | `ui/`     | Panels, events, links, tour, sound                      | all              |
 
 `astro/` draws nothing and needs no browser. That is why the tests can compare it with JPL's numbers in seconds. Keep it that way: put the math there, and what draws it elsewhere. `deep/stations.js` and `core/link-format.js` follow the same rule.
@@ -71,5 +71,9 @@ Everything follows from one number, `state.days`: days since 2000-01-01 12:00 UT
 **Add something else beyond the planets.** Give it a file of its own in `deep/` with the same three parts as `deep/stars.js`: build, `update` with the camera's place and an opacity, and `dispose`. Call it from `deep/journey.js`.
 
 **Change the Milky Way.** `astro/galaxy.js` holds the measured numbers and turns them into a map of the disk; `tests/galaxy.test.js` compares it with the published papers. `render/galaxy-shaders.js` follows each line of sight through that disk, adds up starlight and takes away what dust absorbs. Keep apart what is measured and what is invented, and say so in the panel.
+
+**Add a galaxy with a shape of its own.** Add a line to `NEAR_GALAXIES` in `data/galaxies.js` with its source, then run `tools/data/pack-galaxies.js`, which takes its point out of the web of galaxies. `astro/cosmos.js` turns redshifts into distances and light travel times; `tests/universe.test.js` compares them with published values.
+
+**Change the ride.** `deep/play.js` flies from station to station with the same flights as the buttons and hands over the controls at any touch. New stations are part of it by themselves. Give a station `needs` if it should wait for its data.
 
 **Add data.** Write a script in `tools/data/` that makes the packed file from the original, and say at the top where the original comes from. Check its license and list it in [CREDITS.md](../CREDITS.md). Data limited to non-commercial use cannot go in, because everyone may use this project for anything.

@@ -139,13 +139,13 @@ export function decodeLink(text, known) {
     over = numbers('over', 3),
     to = numbers('to', 3);
   if (over && over[2] >= 0) v.over = [clamp(over[0], -90, 90), half(over[1]), Math.min(over[2], 1e6)];
-  else if (look && look[2] > 0) v.look = [half(look[0]), clamp(look[1], -90, 90), clamp(look[2], 1e-7, 1e20)];
+  else if (look && look[2] > 0) v.look = [half(look[0]), clamp(look[1], -90, 90), clamp(look[2], 1e-7, 1e25)];
   if (to && id === 'system') v.to = to.map((x) => clamp(x, -1e4, 1e4));
   return v;
 }
 
 const round = (x, digits) => String(+x.toFixed(digits) || 0); // || 0 turns -0 into 0
-const short = (x, digits) => String(+x.toPrecision(digits) || 0);
+const short = (x, digits) => String(+x.toPrecision(digits) || 0).replace('e+', 'e'); // in a link + means a space
 const half = (x) => (Math.abs(x) <= 180 ? x : wrapDeg(x)); // as written, without rounding errors
 const turn = (x) => ((x % 360) + 360) % 360;
 function plain(s) {
