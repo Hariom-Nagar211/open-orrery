@@ -91,6 +91,13 @@ All clips were cut, brought to a similar loudness and re-saved by `tools/data/pa
 | `surface-names.json` | Names, positions and sizes from the [Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov) of the International Astronomical Union (IAU) and the USGS Astrogeology Science Center, public domain. Earth's landmarks from [Natural Earth](https://www.naturalearthdata.com), public domain. Reduced and repacked |
 | `rover-tracks.json` | Paths of Curiosity, Perseverance and Ingenuity from the [maps of NASA/JPL-Caltech](https://mars.nasa.gov/mmgis-maps/MSL/Layers/json/MSL_traverse.json). Spirit and Opportunity from the [PDS Geosciences Node](https://an.rsl.wustl.edu/mera/AN/pages/mer/mer_traverse.htm), positions by Tim Parker, JPL. Apollo 15 to 17 worked out from the navigation readings in [NASA TN D-7469](https://ntrs.nasa.gov/citations/19740003321) (Smith and Mastin 1973, public domain) and the lander positions of Wagner et al. 2017. Lunokhod 2: 21 measured places from [Karachevtseva et al. 2017](https://doi.org/10.1016/j.icarus.2016.05.021). No coordinates were found for Lunokhod 1, Zhurong and Yutu 2, so their paths are not drawn. |
 
+The Milky Way from outside (`site/js/astro/galaxy.js`) is calculated while you watch, from numbers published in these papers:
+
+- Arms, and the Sun's place among them: Reid et al. 2019, Astrophysical Journal 885, 131, [doi:10.3847/1538-4357/ab4a11](https://doi.org/10.3847/1538-4357/ab4a11)
+- Disk and bulge: Bland-Hawthorn and Gerhard 2016, Annual Review of Astronomy and Astrophysics 54, 529, [doi:10.1146/annurev-astro-081915-023441](https://doi.org/10.1146/annurev-astro-081915-023441)
+- Bar: Wegg, Gerhard and Portail 2015, Monthly Notices of the Royal Astronomical Society 450, 4050, [doi:10.1093/mnras/stv745](https://doi.org/10.1093/mnras/stv745)
+- Bend of the disk: Skowron et al. 2019, Science 365, 478, [doi:10.1126/science.aau3181](https://doi.org/10.1126/science.aau3181)
+
 The landing sites in `site/js/data/landings.js` name the paper or table behind every position, most of them from the [NASA Space Science Data Coordinated Archive](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_artifact_impacts.html), NASA/JPL-Caltech and journal articles.
 
 Facts and figures on the info cards come mainly from [JPL Solar System Dynamics](https://ssd.jpl.nasa.gov), the [NASA planetary fact sheets](https://nssdc.gsfc.nasa.gov/planetary/planetfact.html) and [NASA Science](https://science.nasa.gov/solar-system/). Poles and rotation follow the IAU working group (Archinal et al. 2018).

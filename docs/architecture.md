@@ -39,7 +39,7 @@ Everything follows from one number, `state.days`: days since 2000-01-01 12:00 UT
 | `view/`   | Camera, labels, picking, what changes every frame       | all              |
 | `ground/` | The sky from your city                                  | all              |
 | `stand/`  | Standing on the Moon and Mars                           | all              |
-| `deep/`   | The journey outward, to the stars                       | all              |
+| `deep/`   | The journey outward, to the stars and the Milky Way     | all              |
 | `ui/`     | Panels, events, links, tour, sound                      | all              |
 
 `astro/` draws nothing and needs no browser. That is why the tests can compare it with JPL's numbers in seconds. Keep it that way: put the math there, and what draws it elsewhere. `deep/stations.js` and `core/link-format.js` follow the same rule.
@@ -69,5 +69,7 @@ Everything follows from one number, `state.days`: days since 2000-01-01 12:00 UT
 **Add a station to the journey outward.** Add it to `STATIONS` in `deep/stations.js`: a function that gives its place on any date, a text, and how far the camera stands. The panel, the keyboard and links follow by themselves. Add its published distance to `tests/journey.test.js`.
 
 **Add something else beyond the planets.** Give it a file of its own in `deep/` with the same three parts as `deep/stars.js`: build, `update` with the camera's place and an opacity, and `dispose`. Call it from `deep/journey.js`.
+
+**Change the Milky Way.** `astro/galaxy.js` holds the measured numbers and turns them into a map of the disk; `tests/galaxy.test.js` compares it with the published papers. `GALAXY_FS` in `render/shaders.js` follows each line of sight through that disk, adds up starlight and takes away what dust absorbs. Keep apart what is measured and what is invented, and say so in the panel.
 
 **Add data.** Write a script in `tools/data/` that makes the packed file from the original, and say at the top where the original comes from. Check its license and list it in [CREDITS.md](../CREDITS.md). Data limited to non-commercial use cannot go in, because everyone may use this project for anything.
