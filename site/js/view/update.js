@@ -34,6 +34,7 @@ import { liftBodies } from '../ground/view.js';
 import { axesFrame, poleFrame } from '../render/frames.js';
 import { LOOKS, topOf } from '../render/looks.js';
 import { bloom, camera, renderer } from '../render/renderer.js';
+import { turnRings } from '../render/rings.js';
 import { updateSpots } from '../render/sun.js';
 import { rebuildMoonOrbit, rebuildPlanetOrbit } from '../scene/bodies.js';
 import { updateCrafts, updateTrails } from '../scene/spacecraft.js';
@@ -161,20 +162,21 @@ function fromSun(x, out) {
     .sub(app.sun.real || app.sun.pos)
     .divideScalar(AU_TRUE);
 }
-function mayShade(o, b) {
+function mayShade(o, b, radius) {
   const at = fromSun(b, _sunward),
     r = at.length(),
     off = fromSun(o, _v).sub(at),
     along = -off.dot(at.divideScalar(r));
   if (along <= 0) return false;
   const miss = off.addScaledVector(_sunward, along).length() * AU_KM;
-  return miss < 1.1 * (b.radius + o.radius + (along * R_SUN_KM) / r);
+  return miss < 1.1 * (radius + o.radius + (along * R_SUN_KM) / r);
 }
-function setOccluders(u, b, list) {
+// `radius` (km): how far from its center the body, or its rings, can catch a shadow.
+function setOccluders(u, b, list, radius = b.radius) {
   let n = 0;
   for (const o of list) {
     if (n >= 4) break;
-    if (!mayShade(o, b)) continue;
+    if (!mayShade(o, b, radius)) continue;
     const p = o.real || o.pos,
       c = b.real || b.pos,
       q = u.uOcc.value[n];
@@ -270,9 +272,12 @@ export function updateUniforms(t) {
       ru.uRingN.value.copy(b.frame.P);
       ru.uPR.value = b.R;
       ru.uSunAng.value = u.uSunAng.value;
+      ru.uSquash.value = 1 - b.flattening;
+      setOccluders(ru, b, b.moons, 2.4 * b.radius);
+      turnRings(b, toTDB(state.days));
       if (u.uRingN) {
         u.uRingN.value.copy(b.frame.P);
-        u.uRingR.value.set(b.ringDef.inner * b.R, b.ringDef.outer * b.R);
+        u.uRingKm.value = b.radius / b.R;
       }
     }
   }

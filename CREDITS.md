@@ -83,6 +83,8 @@ All clips were cut, brought to a similar loudness and re-saved by `tools/data/pa
 | --- | --- |
 | `ephemeris.json`, `spacecraft.json`, `more-paths.json`, `flight-*.json`, `small-bodies.json` | Fitted to [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) and the JPL Small-Body Database. Courtesy NASA/JPL-Caltech |
 | `shapes.json` | Vesta and Ceres, from the Dawn shape models, and Phobos, from Mars Express (as above) |
+| `saturn-rings.b64` | How dense Saturn's rings are, from three passages of the star Beta Centauri behind them, seen by Cassini's ultraviolet spectrograph: Colwell et al. 2010, Astronomical Journal 140, 1569, [doi:10.1088/0004-6256/140/6/1569](https://doi.org/10.1088/0004-6256/140/6/1569), data set CO-SR-UVIS-HSP-2/4-OCC-V3.0, [PDS Ring-Moon Systems Node](https://pds-rings.seti.org/). Combined by `tools/data/pack-rings.js` |
+| `saturn-ring-albedo.b64` | How bright the rings are, calculated by `tools/data/pack-ring-albedo.js` from Cassini photo W1556221531 (NASA/JPL-Caltech/Space Science Institute), calibrated by the [PDS Ring-Moon Systems Node](https://pds-rings.seti.org/) |
 | `mars-sky.json` | Calculated by `tools/data/mars-sky.js` from the dust described in Schneegans et al. 2024, Computer Graphics Forum 43, [doi:10.1111/cgf.15010](https://doi.org/10.1111/cgf.15010), after Ehlers et al. 2014 and Shaposhnikov et al. 2018 |
 | `stars.b64` | [d3-celestial](https://github.com/ofrohn/d3-celestial), BSD license below, compiled from XHIP: Anderson and Francis 2012, VizieR V/137D |
 | `deep-stars.b64`, `deep-names.json` | Stars with distances, adapted from the [HYG database 4.1](https://github.com/astronexus/HYG-Database) by David Nash (newer versions: [codeberg.org/astronexus/hyg](https://codeberg.org/astronexus/hyg)), which combines the Hipparcos, Yale Bright Star and Gliese catalogs. These two files, unlike the code, are under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Changed: fewer columns, ecliptic directions, some distances and colors filled in as described in `tools/data/pack-stars.js` |
@@ -92,6 +94,15 @@ All clips were cut, brought to a similar loudness and re-saved by `tools/data/pa
 | `places.json` | [GeoNames](https://www.geonames.org), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reduced to towns above 15,000 people and repacked |
 | `surface-names.json` | Names, positions and sizes from the [Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov) of the International Astronomical Union (IAU) and the USGS Astrogeology Science Center, public domain. Earth's landmarks from [Natural Earth](https://www.naturalearthdata.com), public domain. Reduced and repacked |
 | `rover-tracks.json` | Paths of [Curiosity](https://planetarydata.jpl.nasa.gov/img/data/msl/msl_places/) and [Perseverance](https://pds-geosciences.wustl.edu/missions/mars2020/places.htm) from the PLACES archives of the NASA Planetary Data System, up to July and October 2026. JPL allows [any use without prior permission](https://pds-geosciences.wustl.edu/jplcopyright.html). Courtesy NASA/JPL-Caltech. The flights of Ingenuity are not in these archives; they come from a [map of NASA/JPL-Caltech](https://mars.nasa.gov/mmgis-maps/M20/Layers/json/m20_heli_flight_path.json), for which we found no separate terms of use. Spirit and Opportunity from the [PDS Geosciences Node](https://an.rsl.wustl.edu/mera/AN/pages/mer/mer_traverse.htm), positions by Tim Parker, JPL. Apollo 15 to 17 worked out from the navigation readings in [NASA TN D-7469](https://ntrs.nasa.gov/citations/19740003321) (Smith and Mastin 1973, public domain) and the lander positions of Wagner et al. 2017. Lunokhod 2: 21 measured places from [Karachevtseva et al. 2017](https://doi.org/10.1016/j.icarus.2016.05.021). No coordinates were found for Lunokhod 1, Zhurong and Yutu 2, so their paths are not drawn. |
+
+The rings (`site/js/astro/ringlight.js`) follow numbers from these papers:
+
+- Colors of Saturn's rings, and how they brighten with the Sun behind you: French et al. 2007, Publications of the Astronomical Society of the Pacific 119, 623
+- How ring particles scatter light: Dones, Cuzzi and Showalter 1993, Icarus 105, 184
+- F ring: Albers et al. 2012, as quoted in Hedman et al. 2016, [arXiv:1608.07844](https://arxiv.org/abs/1608.07844)
+- Uranus: French et al. 2024, Icarus 411, 115957, [arXiv:2401.04634](https://arxiv.org/abs/2401.04634)
+- Neptune: de Pater et al. 2018, [arXiv:1906.11728](https://arxiv.org/abs/1906.11728), and for the arcs Souami et al. 2022, Astronomy & Astrophysics 657, A134, [arXiv:2110.12669](https://arxiv.org/abs/2110.12669)
+- Jupiter, and what is missing above: the [NASA ring fact sheets](https://nssdc.gsfc.nasa.gov/planetary/planetfact.html)
 
 The Milky Way from outside (`site/js/astro/galaxy.js`) is calculated while you watch, from numbers published in these papers:
 

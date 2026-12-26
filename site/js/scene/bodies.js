@@ -17,8 +17,8 @@ import { detailUniforms, hasDetail, reliefUniforms } from '../render/detail.js';
 import { poleFrame } from '../render/frames.js';
 import { LOOKS, topOf } from '../render/looks.js';
 import { TEX } from '../render/maps.js';
-import { RINGS } from '../render/painted.js';
 import { scene } from '../render/renderer.js';
+import { makeRings } from '../render/rings.js';
 import {
   CORONA_FS,
   CORONA_VS,
@@ -28,8 +28,6 @@ import {
   ORBIT_VS,
   PLANET_FS,
   PLANET_VS,
-  RING_FS,
-  RING_VS,
   SUN_FS,
   SUN_VS,
 } from '../render/shaders.js';
@@ -176,8 +174,8 @@ function planetMaterial(opts) {
   }
   if (opts.ringShadow) {
     uniforms.uRingN = { value: new THREE.Vector3() };
-    uniforms.uRingR = { value: new THREE.Vector2() };
-    uniforms.uRingTex = { value: opts.ringTex };
+    uniforms.uRingKm = { value: 1 };
+    uniforms.uProfile = { value: opts.ringTex };
   }
   if (opts.detail) {
     defines.HAS_DETAIL = '';
@@ -233,46 +231,6 @@ function makeHalo(mat, look) {
   );
   mesh.userData.air = look.air;
   mesh.renderOrder = 2;
-  return mesh;
-}
-
-function makeRings(def, tex) {
-  const N = 512,
-    pos = [],
-    idx = [];
-  for (let i = 0; i <= N; i++) {
-    const t = (i / N) * TAU,
-      c = Math.cos(t),
-      s = Math.sin(t);
-    pos.push(c * def.inner, 0, s * def.inner, c * def.outer, 0, s * def.outer);
-  }
-  for (let i = 0; i < N; i++) {
-    const a = 2 * i;
-    idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  const m = new THREE.ShaderMaterial({
-    vertexShader: RING_VS,
-    fragmentShader: RING_FS,
-    side: THREE.DoubleSide,
-    transparent: true,
-    depthWrite: false,
-    uniforms: {
-      uRingTex: { value: tex },
-      uRange: { value: new THREE.Vector2(def.inner, def.outer) },
-      uSunRel: { value: new THREE.Vector3() },
-      uCamRel: { value: new THREE.Vector3() },
-      uRingN: { value: new THREE.Vector3() },
-      uPR: { value: 1 },
-      uSunAng: { value: 0.001 },
-      uGain: { value: def.gain },
-      uDust: { value: def.dust },
-    },
-  });
-  const mesh = new THREE.Mesh(g, m);
-  mesh.renderOrder = 3;
   return mesh;
 }
 
@@ -370,7 +328,7 @@ export function buildPlanet(def) {
     water: t.water,
     night: t.night,
     ringShadow: def.rings === 'saturn',
-    ringTex: def.rings ? TEX.rings[def.rings] : null,
+    ringTex: TEX.ringProfile,
     clouds: t.clouds,
     look: LOOKS[def.id] || {},
   });
@@ -385,9 +343,7 @@ export function buildPlanet(def) {
     b.tilt.add(b.halo);
   }
   if (def.rings) {
-    const rd = RINGS[def.rings];
-    b.rings = makeRings(rd, TEX.rings[def.rings]);
-    b.ringDef = rd;
+    b.rings = makeRings(def.id, def.radius, def.id === 'saturn' ? TEX.ringProfile : null);
     b.tilt.add(b.rings);
   }
   b.axis = makeAxis();

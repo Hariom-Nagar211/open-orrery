@@ -3,7 +3,10 @@
    All shaders work in coordinates relative to the body's center, computed in
    double precision on the CPU, so lighting stays precise at any scale.
    ===================================================================== */
+import { ARC_SPANS, COUNT, DUST_AIM, LEVELS, NORM, POWER, START, SURGE, SURGE_WITHIN } from '../astro/ringlight.js';
 import { GLSL_SNOISE } from './painted.js';
+
+const number = (x) => x.toFixed(6);
 
 const GLSL_OCCLUSION = /* glsl */ `
 uniform vec4 uOcc[4];      // occluders: xyz = center relative to this body, w = radius
@@ -30,6 +33,29 @@ float occlusion(vec3 P, vec3 L) {
   }
   return vis;
 }`;
+
+// Saturn's main rings from the row of numbers made by pyramid() in astro/ringlight.js, at r km from the center and averaged
+// over so many km: color × albedo, and the share of light stopped by the ring seen from straight above.
+const GLSL_RING_PROFILE = /* glsl */ `
+uniform highp sampler2D uProfile;
+vec4 ringLevel(float km, int k) {
+  int n = ${COUNT} >> k, start = ${2 * COUNT} - (${2 * COUNT} >> k);
+  float s = clamp(km / float(1 << k) - 0.5, 0.0, float(n - 1));
+  int a = start + int(s), b = min(a + 1, start + n - 1), w = textureSize(uProfile, 0).x;
+  return mix(texelFetch(uProfile, ivec2(a % w, a / w), 0), texelFetch(uProfile, ivec2(b % w, b / w), 0), fract(s));
+}
+vec4 ringProfile(float r, float over) {
+  float km = r - ${number(START)}, level = clamp(log2(max(over, 1.0)), 0.0, ${number(LEVELS - 1.001)});
+  int k = int(level);
+  vec4 s = mix(ringLevel(km, k), ringLevel(km, k + 1), fract(level));
+  return vec4(s.rgb, s.a * s.a);
+}
+// Share of a stretch around r that lies on the main rings at all
+float ringCover(float r, float over) {
+  float km = r - ${number(START)}, h = 0.5 * max(over, 0.01);
+  return clamp((min(km + h, ${number(COUNT)}) - max(km - h, 0.0)) / (2.0 * h), 0.0, 1.0);
+}
+float ringDepth(float stopped) { return -log(1.0 - min(stopped, 0.997)); }`;
 
 // Sunlight scattered once on its way through the air, plus a rough share for light scattered more often. Lengths are in
 // radii of the world; see looks.js for the numbers. Air thins out as exp(-height / scale height), so its thickness
@@ -159,8 +185,8 @@ vec2 smaller(vec2 uv, float times) { return vec2(uv.x * times, 0.3 + 0.4 * abs(f
 #endif
 #ifdef HAS_RINGSHADOW
 uniform vec3 uRingN;
-uniform vec2 uRingR;
-uniform sampler2D uRingTex;
+uniform float uRingKm;    // km per unit of length
+${GLSL_RING_PROFILE}
 #endif
 varying vec3 vRel;
 varying vec3 vN;
@@ -171,14 +197,13 @@ ${GLSL_AIR}
 #endif
 #ifdef HAS_RINGSHADOW
 float ringShadow(vec3 P, vec3 L) {
-  float dn = dot(L, uRingN);
-  if (abs(dn) < 1e-5) return 1.0;
-  float t = -dot(P, uRingN) / dn;
-  if (t <= 0.0) return 1.0;
-  float r = length(P + L * t);
-  float u = (r - uRingR.x) / (uRingR.y - uRingR.x);
-  if (u < 0.0 || u > 1.0) return 1.0;
-  return 1.0 - 0.92 * texture2D(uRingTex, vec2(u, 0.5)).a;
+  float dn = dot(L, uRingN), steep = max(abs(dn), uSunAng * 0.5);
+  float t = -dot(P, uRingN) / (dn < 0.0 ? -steep : steep);
+  // Behind us there is no shadow; counting on toward the center keeps its edge smooth.
+  float r = (t > 0.0 ? length(P + L * t) : length(P) + t) * uRingKm;
+  // The Sun is not a point: the farther the rings, the softer their shadow.
+  float soft = max(2.0 * abs(t) * uSunAng / steep * uRingKm, fwidth(r));
+  return 1.0 - ringCover(r, soft) * (1.0 - exp(-ringDepth(ringProfile(r, soft).a) / steep));
 }
 #endif
 void main() {
@@ -334,13 +359,15 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
+// Rings: a flat layer of particles. The same laws as in astro/ringlight.js, where they are explained and tested.
 export const RING_VS = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
+uniform float uRadius;    // of the planet, km
 varying vec3 vRel;
-varying float vR;
+varying vec2 vAt;         // place in the plane of the rings, km
 void main() {
-  vR = length(position.xz);
+  vAt = position.xz * uRadius;
   vRel = mat3(modelMatrix) * position;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   #include <logdepthbuf_vertex>
@@ -348,45 +375,86 @@ void main() {
 
 export const RING_FS = /* glsl */ `
 #include <logdepthbuf_pars_fragment>
-uniform sampler2D uRingTex;
-uniform vec2 uRange;          // inner, outer (planet radii)
 uniform vec3 uSunRel;
 uniform vec3 uCamRel;
 uniform vec3 uRingN;
 uniform float uPR;            // planet radius (world units)
-uniform float uSunAng;
+uniform float uRadius;        // the same in km
+uniform float uSquash;        // polar / equatorial radius
+uniform float uPlanetGlow;    // share of sunlight the planet sends back
 uniform float uGain;
-uniform float uDust;          // share of fine dust, which shines when the Sun is behind it
+uniform vec4 uThin[THIN];     // narrow rings: distance, width (km), optical depth, share of dust
+uniform vec3 uLean[THIN];     // how far they lean to one side (km, two directions), and how much wider that makes them
+uniform vec3 uTint;           // color × albedo of narrow rings
+uniform float uEase;          // below 1: rings narrower than a pixel are drawn brighter than they are
+uniform vec2 uArc;            // direction of the arcs of Neptune
+uniform float uArcDepth;
 varying vec3 vRel;
-varying float vR;
+varying vec2 vAt;
+${GLSL_OCCLUSION}
+#ifdef HAS_PROFILE
+${GLSL_RING_PROFILE}
+#endif
+float scattered(float depth, float sun, float eye, bool through) {
+  if (!through) return sun / (sun + eye) * (1.0 - exp(-depth * (1.0 / sun + 1.0 / eye)));
+  if (abs(sun - eye) < 1.0e-3) return depth / sun * exp(-depth / sun);
+  return sun / (sun - eye) * (exp(-depth / sun) - exp(-depth / eye));
+}
+#ifdef HAS_ARCS
+float arcs(vec2 u) {
+  float a = degrees(atan(uArc.y * u.x - uArc.x * u.y, dot(uArc, u))), on = 0.0;   // ahead of the middle of Fraternité
+${ARC_SPANS.map(([at, half]) => `  on = max(on, smoothstep(${number(half + 0.4)}, ${number(half - 0.4)}, abs(a - ${number(at)})));`).join('\n')}
+  return on;
+}
+#endif
 void main() {
   #include <logdepthbuf_fragment>
-  float u = (vR - uRange.x) / (uRange.y - uRange.x);
-  if (u < 0.0 || u > 1.0) discard;
-  vec4 t = texture2D(uRingTex, vec2(u, 0.5));
-  float tau = t.a;
-  if (tau < 0.002) discard;
-  vec3 L = normalize(uSunRel - vRel);
-  vec3 V = normalize(uCamRel - vRel);
+  float r = length(vAt), over = max(length(vec2(dFdx(r), dFdy(r))), 0.05);   // km, and km per pixel
+  vec2 u = vAt / r;
+  vec3 L = normalize(uSunRel - vRel), V = normalize(uCamRel - vRel);
   float sl = dot(uRingN, L), sv = dot(uRingN, V);
-  // Shadow of the planet on the rings (soft edge from the Sun's angular size)
-  float b = dot(-vRel, L);
-  float sh = 1.0;
+  float sun = max(abs(sl), uSunAng * 0.5), eye = max(abs(sv), 0.004);
+  bool through = sl * sv < 0.0;   // we look at the dark side, where light only leaks through
+  float angle = atan(length(cross(L, V)), dot(L, V));   // 0 with the Sun behind us
+  float ice = ${number(NORM)} * pow(${number(Math.PI)} - angle, ${number(POWER)}) * (1.0 + ${number(SURGE)} * exp(-degrees(angle) / ${number(SURGE_WITHIN)}));
+  float dusty = ${number(1 - DUST_AIM ** 2)} / pow(${number(1 + DUST_AIM ** 2)} + ${number(2 * DUST_AIM)} * cos(angle), 1.5);
+
+  // Shadow of the flattened planet, with an edge as soft as the Sun is wide, and shadows of its moons
+  vec3 l = normalize(L + uRingN * sl * (1.0 / uSquash - 1.0));
+  float b = dot(-vRel, l), light = occlusion(vRel, L);
   if (b > 0.0) {
-    float d = length(-vRel - L * b);
-    float w = max(b * uSunAng, uPR * 0.003);
-    sh = smoothstep(uPR - w, uPR + w, d);
+    float w = max(b * uSunAng, uPR * 1.0e-5);
+    light *= smoothstep(uPR - w, uPR + w, length(-vRel - l * b));
   }
-  float inc = smoothstep(0.0, 0.1, abs(sl));
-  bool sameSide = sl * sv > 0.0;
-  // Lit face reflects; the unlit face only glows where sunlight leaks through gaps.
-  float bright = sameSide ? (0.45 + 0.55 * inc) : (1.0 - tau) * 0.75 * inc;
-  float phase = max(dot(-V, L), 0.0);
-  float fwd = pow(phase, 10.0) * tau * (1.0 - tau) * 2.5 * uDust;
-  vec3 col = t.rgb * (bright + fwd) * sh * uGain + t.rgb * 0.012;
-  // Seen obliquely, light crosses more ring material: optical depth grows as 1/|cos|.
-  float alpha = 1.0 - pow(1.0 - min(tau, 0.995), 1.0 / max(abs(sv), 0.03));
-  gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
+  // Half of the planet stands above this side of the rings, and lights it wherever its day side can be seen.
+  float h = max(r / uRadius, 1.001), q = sqrt(h * h - 1.0);
+  float glow = uPlanetGlow * (atan(1.0 / q) - q / (h * h)) * 0.3183 * (0.5 + 0.5 * dot(normalize(vRel), L));
+
+  vec3 col = vec3(0.0);
+  float alpha = 0.0;
+#ifdef HAS_PROFILE
+  vec4 main_ = ringProfile(r, over);
+  float depth = ringDepth(main_.a), cover_ = ringCover(r, over);
+  alpha = cover_ * (1.0 - exp(-depth / eye));
+  col = main_.rgb * (cover_ * 0.25 * ice * scattered(depth, sun, eye, through) * light + glow * alpha);
+#endif
+  for (int k = 0; k < THIN; k++) {
+    float lean = dot(uLean[k].xy, u), at = uThin[k].x - lean, wide = uThin[k].y - lean * uLean[k].z;
+    float cover = (min(r + 0.5 * over, at + 0.5 * wide) - max(r - 0.5 * over, at - 0.5 * wide)) / over;
+    if (cover <= 0.0) continue;
+    cover = pow(min(cover, 1.0), uEase);
+    if (wide > 900.0) cover *= max(0.0, 1.0 - pow(2.0 * (r - at) / wide, 2.0));   // broad ones fade toward both edges
+    float d = uThin[k].z, dust = uThin[k].w;
+#ifdef HAS_ARCS
+    if (k == THIN - 1) d = mix(d, uArcDepth, arcs(u));
+#endif
+    float a = (1.0 - exp(-d / eye)) * cover;
+    float back = 0.25 * mix(ice, dusty, dust) * scattered(d, sun, eye, through) * cover * light + glow * a;
+    col = col * (1.0 - a) + uTint * back;
+    alpha += a * (1.0 - alpha);
+  }
+  if (alpha < 0.0005) discard;
+  gl_FragColor = vec4(col * uGain, alpha);   // already multiplied by its own share
 }`;
 
 // The air beyond the edge of the disk: a shell seen from inside, traced along the line of sight.

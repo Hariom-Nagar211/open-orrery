@@ -20,17 +20,10 @@ import { ride, updateRide } from './deep/play.js';
 import { updateDetail } from './render/detail.js';
 import { updateEarthDay } from './render/earth-day.js';
 import { SAVE_MEMORY, TEX, loadFullMaps, loadMap, loadMapsInView } from './render/maps.js';
-import {
-  RINGS,
-  bakeGiant,
-  bakeRocky,
-  bakeVenus,
-  finishBaking,
-  precompileBakers,
-  ringTexture,
-} from './render/painted.js';
+import { bakeGiant, bakeRocky, bakeVenus, finishBaking, precompileBakers } from './render/painted.js';
 import { qualityNow, updateQuality } from './render/quality.js';
 import { camera, composer, controls, drawFrame, renderer, scene } from './render/renderer.js';
+import { loadRingProfile } from './render/rings.js';
 import { buildBelts } from './scene/belts.js';
 import { buildMoon, buildPlanet, buildSun, loadShapes } from './scene/bodies.js';
 import { buildCrafts, crafts, utcDays } from './scene/spacecraft.js';
@@ -103,9 +96,10 @@ async function init() {
   const maps = Object.fromEntries(MAPS.map((id) => [id, loadMap(id, { srgb: !id.startsWith('earth-') })]));
   const heights = ['moon', 'mars'].map((id) => loadMap(`${id}-height`, { srgb: false, whole: true }));
   const milkyWay = loadMap('milkyway', { repeat: -1 }); // seen from inside, galactic longitude grows to the left
-  const belts = buildBelts();
+  const belts = buildBelts(),
+    rings = loadRingProfile();
   const shapes = loadShapes();
-  for (const p of [...Object.values(maps), ...heights, milkyWay, belts, shapes]) p.catch(() => {}); // reported where awaited
+  for (const p of [...Object.values(maps), ...heights, milkyWay, belts, rings, shapes]) p.catch(() => {}); // reported where awaited
   const steps = [
     ['Preparing the paint', () => precompileBakers()],
     [
@@ -136,8 +130,7 @@ async function init() {
       'Painting the world no one has mapped',
       async () => {
         await bakeRocky('eris', SMALL);
-        TEX.rings = {};
-        for (const k in RINGS) TEX.rings[k] = ringTexture(RINGS[k].inner, RINGS[k].outer, RINGS[k].fn);
+        TEX.ringProfile = await rings;
       },
     ],
   ];

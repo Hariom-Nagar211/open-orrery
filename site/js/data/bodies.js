@@ -957,19 +957,19 @@ export const SURFACES = {
   mars: [true, 'Viking color mosaic (NASA / USGS, color-balanced) with MOLA laser-altimeter relief, true to scale.'],
   jupiter: [
     true,
-    'Hubble map, December 2025 (NASA / ESA / STScI, OPAL program). The storms have drifted since. The thin ring is drawn brighter than it is.',
+    'Hubble map, December 2025 (NASA / ESA / STScI, OPAL program). The storms have drifted since. Its thin ring of dust is drawn much brighter than it is, and shines most with the Sun behind it.',
   ],
   saturn: [
     true,
-    'Hubble maps (NASA / ESA / STScI, OPAL program): the north from 2019, the south from 2026. Colors toned toward what the eye sees. The clouds have changed since. Rings and gaps sit at their measured radii, but the finest ringlets are invented.',
+    'Hubble maps (NASA / ESA / STScI, OPAL program): the north from 2019, the south from 2026. Colors toned toward what the eye sees. The clouds have changed since. The rings are as Cassini measured them, kilometer by kilometer, when a star passed behind them, and as bright as in one of its photos. Missing are the D ring, which is too thin for that measurement, and the braids of the F ring.',
   ],
   uranus: [
     true,
-    'Hubble map, October 2026 (NASA / ESA / STScI, OPAL program), colors toned toward what the eye sees. The south, half of the globe, is turned away from Earth and is filled in. The thin rings are drawn wider and brighter than they are.',
+    'Hubble map, October 2026 (NASA / ESA / STScI, OPAL program), colors toned toward what the eye sees. The south, half of the globe, is turned away from Earth and is filled in. The ten rings have their measured paths, widths and lopsided shapes, but are drawn brighter than they are.',
   ],
   neptune: [
     true,
-    'Hubble map, August 2026 (NASA / ESA / STScI, OPAL program), colors toned toward what the eye sees. The far north (18% of the globe) is turned away from Earth and is filled in. The Great Dark Spot that Voyager 2 saw in 1989 has vanished, and today’s clouds have moved. The thin rings are drawn wider and brighter than they are.',
+    'Hubble map, August 2026 (NASA / ESA / STScI, OPAL program), colors toned toward what the eye sees. The far north (18% of the globe) is turned away from Earth and is filled in. The Great Dark Spot that Voyager 2 saw in 1989 has vanished, and today’s clouds have moved. The rings have their measured places and widths, but are drawn far brighter than they are. So are the short arcs in the outer one, which race around the planet in 10.5 hours.',
   ],
   pluto: [
     true,

@@ -46,7 +46,7 @@ export function focusOn(b, { fly = true } = {}) {
       .add(new THREE.Vector3(0, 0.3, 0))
       .normalize();
   }
-  startFlight(b, dir, R * b.viewFactor * fitScreen(b.ringDef ? 0.95 : 0.75));
+  startFlight(b, dir, R * b.viewFactor * fitScreen(b.rings ? 0.95 : 0.75));
 }
 export function startFlight(body, dirEnd, distEnd) {
   app.lastWide = 0;

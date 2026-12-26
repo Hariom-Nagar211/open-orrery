@@ -70,6 +70,8 @@ Everything follows from one number, `state.days`: days since 2000-01-01 12:00 UT
 
 **Add something else beyond the planets.** Give it a file of its own in `deep/` with the same three parts as `deep/stars.js`: build, `update` with the camera's place and an opacity, and `dispose`. Call it from `deep/journey.js`.
 
+**Change the rings.** `astro/ringlight.js` holds the measured sizes and the laws of light; `tests/rings.test.js` compares them with what Hubble and Voyager saw. `render/rings.js` hands them to `RING_FS` in `render/shaders.js`, which repeats the same laws for every pixel. A new narrow ring is one line in `THIN`.
+
 **Change the Milky Way.** `astro/galaxy.js` holds the measured numbers and turns them into a map of the disk; `tests/galaxy.test.js` compares it with the published papers. `render/galaxy-shaders.js` follows each line of sight through that disk, adds up starlight and takes away what dust absorbs. Keep apart what is measured and what is invented, and say so in the panel.
 
 **Add a galaxy with a shape of its own.** Add a line to `NEAR_GALAXIES` in `data/galaxies.js` with its source, then run `tools/data/pack-galaxies.js`, which takes its point out of the web of galaxies. `astro/cosmos.js` turns redshifts into distances and light travel times; `tests/universe.test.js` compares them with published values.
