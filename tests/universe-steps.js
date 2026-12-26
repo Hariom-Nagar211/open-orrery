@@ -61,7 +61,8 @@ export async function checkUniverse({ run, expect, forgive, offline }) {
     };
     for (const id of ['andromeda', 'virgo', 'web', 'edge']) {
       await U.go(id);
-      await U.settle(() => orrery.journey[id === 'edge' ? 'edge' : 'galaxies'], 8000);
+      // The Milky Way is drawn on the way there too, and may take a few seconds longer than the galaxies.
+      await U.settle(() => orrery.journey.galaxy && orrery.journey[id === 'edge' ? 'edge' : 'galaxies'], 15000);
       await pause(900);
       note(id);
     }
