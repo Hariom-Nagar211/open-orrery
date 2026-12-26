@@ -919,7 +919,12 @@ body.on-ride #journey-about {
   justify-items: center;
   color: var(--accent);
   font-size: 12px;
-  text-shadow: 0 0 6px #000;
+  /* readable against the bright middle of a galaxy or of the web of galaxies */
+  text-shadow:
+    0 0 2px #000,
+    0 0 3px #000,
+    0 0 6px #000,
+    0 0 10px #000;
 }
 .home-mark::before {
   content: '';
@@ -928,6 +933,9 @@ body.on-ride #journey-about {
   margin-top: 17px;
   border: 1px solid var(--accent);
   border-radius: 50%;
+  box-shadow:
+    0 0 3px #000,
+    inset 0 0 3px #000;
   opacity: 0.85;
 }
 .home-mark.bare {

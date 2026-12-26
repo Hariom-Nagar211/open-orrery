@@ -142,7 +142,7 @@ vec3 light(vec3 p) {
   float t = clamp((textureLod(uMap, vec2(fract(lon), 0.5 - lat), 0.0).r - 0.5) * 3.4, -1.0, 1.0);
   // Colder is blue, warmer is orange. The colors are chosen; in truth all of it glows alike, in microwaves.
   vec3 middle = vec3(0.10, 0.075, 0.13);
-  return t < 0.0 ? mix(middle, vec3(0.05, 0.17, 0.62), pow(-t, 0.9)) : mix(middle, vec3(1.0, 0.44, 0.12), pow(t, 1.1));
+  return t < 0.0 ? mix(middle, vec3(0.06, 0.15, 0.42), pow(-t, 0.9)) : mix(middle, vec3(0.72, 0.36, 0.16), pow(t, 1.1));
 }
 void main() {
   vec3 dir = normalize(uAhead + vAt.x * uRight + vAt.y * uUp);
@@ -151,7 +151,7 @@ void main() {
   if (q <= 0.0) discard;
   float s = sqrt(q), near = -b - s, far = -b + s;
   if (far <= 0.0) discard;
-  vec3 c = light(uCam + dir * far) * 0.3;
+  vec3 c = light(uCam + dir * far) * 0.24;
   if (near > 0.0) c = c * 0.8 + light(uCam + dir * near) * (0.07 + 0.4 * pow(1.0 - s, 3.0));
   gl_FragColor = vec4(c * soft * uOpacity, 1.0);
 }`;
