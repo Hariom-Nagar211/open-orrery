@@ -4,7 +4,9 @@
    `km` is the total distance where the file has none by day: NASA's mission pages for Spirit and Opportunity,
    https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo_lrv.html for Apollo, the paper for Lunokhod 2.
    ===================================================================== */
-const JPL = 'https://mars.nasa.gov/mmgis-maps';
+const rover = {
+  how: 'From NASA’s archive of its drives, which is updated a few times a year. The distance is measured along this line and can differ a little from NASA’s own count.',
+};
 const twin = {
   how: 'Worked out from the turns of its wheels, then corrected with pictures from orbit where possible.',
   source: {
@@ -20,13 +22,19 @@ const apollo = {
 export const TRACKS = {
   Curiosity: {
     landed: '2012-08-06T05:17',
-    how: 'From NASA’s own map of its drives.',
-    source: { text: 'NASA / JPL-Caltech', url: `${JPL}/MSL/Layers/json/MSL_traverse.json` },
+    ...rover,
+    source: {
+      text: 'NASA Planetary Data System, PLACES archive of Curiosity',
+      url: 'https://planetarydata.jpl.nasa.gov/img/data/msl/msl_places/',
+    },
   },
   Perseverance: {
     landed: '2021-02-18T20:55',
-    how: 'From NASA’s own map of its drives. The blue line shows the 72 flights of Ingenuity.',
-    source: { text: 'NASA / JPL-Caltech', url: `${JPL}/M20/Layers/json/M20_traverse.json` },
+    how: `${rover.how} The blue line shows the 72 flights of Ingenuity, from a NASA / JPL-Caltech map.`,
+    source: {
+      text: 'NASA Planetary Data System, PLACES archive of Perseverance',
+      url: 'https://pds-geosciences.wustl.edu/missions/mars2020/places.htm',
+    },
   },
   Opportunity: { landed: '2004-01-25T05:05', km: 45.2, ...twin },
   Spirit: { landed: '2004-01-04T04:35', km: 7.7, ...twin },

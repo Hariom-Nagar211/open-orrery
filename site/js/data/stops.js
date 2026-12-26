@@ -8,8 +8,8 @@ const HAASE = {
   url: 'https://doi.org/10.1029/2018EA000408',
 };
 const ROVER = {
-  text: 'NASA / JPL, Perseverance’s own map of its stops',
-  url: 'https://mars.nasa.gov/mmgis-maps/M20/Layers/json/M20_waypoints.json',
+  text: 'NASA Planetary Data System, PLACES archive of Perseverance',
+  url: 'https://pds-geosciences.wustl.edu/missions/mars2020/places.htm',
 };
 export const STOPS = [
   {

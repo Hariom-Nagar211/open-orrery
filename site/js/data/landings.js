@@ -20,12 +20,12 @@ export const LANDING_SOURCES = {
   opportunity: { text: 'Arvidson et al. 2004, Science 306, 1730', url: 'https://doi.org/10.1126/science.1104211' },
   phoenix: { text: 'Smith et al. 2009, Science 325, 58', url: 'https://doi.org/10.1126/science.1172339' },
   curiosity: {
-    text: 'NASA / JPL, Curiosity’s own map of its stops',
-    url: 'https://mars.nasa.gov/mmgis-maps/MSL/Layers/json/MSL_waypoints.json',
+    text: 'NASA Planetary Data System, PLACES archive of Curiosity',
+    url: 'https://planetarydata.jpl.nasa.gov/img/data/msl/msl_places/',
   },
   perseverance: {
-    text: 'NASA / JPL, Perseverance’s own map of its stops',
-    url: 'https://mars.nasa.gov/mmgis-maps/M20/Layers/json/M20_waypoints.json',
+    text: 'NASA Planetary Data System, PLACES archive of Perseverance',
+    url: 'https://pds-geosciences.wustl.edu/missions/mars2020/places.htm',
   },
   insight: {
     text: 'Golombek et al. 2020, Earth and Space Science 7',

@@ -1,7 +1,10 @@
 // Makes site/data/rover-tracks.json: where rovers drove on the Moon and Mars, from published measurements only.
 // Input: a folder with
-//   MSL_traverse.json, MSL_waypoints.json, M20_traverse.json, M20_waypoints.json, m20_heli_flight_path.json
-//     from https://mars.nasa.gov/mmgis-maps/MSL/Layers/json/ and .../M20/Layers/json/ (NASA/JPL-Caltech)
+//   localized_interp.csv (Curiosity), from data_localizations/ in https://planetarydata.jpl.nasa.gov/img/data/msl/msl_places/
+//   best_interp.csv (Perseverance), from data_localizations/ in
+//     https://pds-geosciences.wustl.edu/m2020/urn-nasa-pds-mars2020_rover_places/
+//     Both are the PLACES archives of the NASA Planetary Data System, free for any use. New releases come a few times a year.
+//   m20_heli_flight_path.json, from https://mars.nasa.gov/mmgis-maps/M20/Layers/json/ (NASA/JPL-Caltech)
 //   MERA_TRAVERSE.dbf, MERB_TRAVERSE.dbf, from the two traverse .zip files listed at
 //     https://an.rsl.wustl.edu/mera/AN/pages/mer/mer_traverse.htm (PDS Geosciences Node; positions by T. Parker, JPL)
 // The Apollo rovers come from apollo-rover-log.js, Lunokhod 2 from the table below.
@@ -73,64 +76,28 @@ const flat = (g) => (g.type === 'MultiLineString' ? g.coordinates.flat() : g.coo
 const round = (x, n) => +x.toFixed(n);
 
 // ---------- Curiosity and Perseverance ----------
-// The drives between stops, with stops filled in where a drive is missing from the file.
-// Curiosity's drives carry no date: a point belongs to the day of the next stop that the path reaches.
-function drives(features, stops) {
-  const line = [];
-  let next = 0,
-    waiting = [];
-  const reach = (day) => {
-    for (const p of waiting) p[2] = day;
-    waiting = [];
-  };
-  for (const f of features) {
-    const part = flat(f.geometry).map((c) => [c[1], c[0], null]),
-      last = line.at(-1);
-    if (f.properties.sol != null) for (const p of part) p[2] = round(f.properties.sol * SOL, 1);
-    if (last && apart(last, part[0], MARS_KM) > 5 && part[0][2] != null)
-      line.push(
-        ...stops.filter(
-          (s) => s[2] >= last[2] && s[2] <= part[0][2] && apart(s, last, MARS_KM) > 5 && apart(s, part[0], MARS_KM) > 5,
-        ),
-      );
-    for (const p of part) {
-      line.push(p);
-      if (p[2] != null) continue;
-      waiting.push(p);
-      for (let i = next; i < Math.min(stops.length, next + 12); i++)
-        if (apart(stops[i], p, MARS_KM) < 1) {
-          next = i;
-          reach(stops[i][2]);
-          break;
-        }
-    }
-  }
-  if (waiting.length > 20) throw new Error('Part of the path leads to no stop.');
-  reach(stops.at(-1)[2]);
-  return line;
+// Every place on the way, in the order of the drives. The archive has no total distance, so it is measured along the path on
+// the map; on average that is closer to NASA's own count than a length that includes the measured heights.
+async function rover(file) {
+  const [head, ...rows] = (await readFile(join(folder, file), 'utf8')).trim().split(/\r?\n/),
+    names = head.split(','),
+    [frame, lat, lon, sol] = ['frame', 'planetocentric_latitude', 'longitude', 'sol'].map((n) => names.indexOf(n));
+  const line = rows
+    .map((row) => row.split(','))
+    .filter((c) => c[frame] === 'ROVER')
+    .map((c) => [+c[lat], +c[lon], round(c[sol] * SOL, 1)]);
+  return { ...pack(thinDaily(line, MARS_KM, 3)), km: odometer(line), until: line.at(-1)[2] };
 }
-// Total distance by day, one entry for each 100 m. Stops without a total, or with one larger than those after it, are skipped.
-function odometer(stops) {
-  const out = [];
-  let least = Infinity;
-  for (const [day, km] of stops.reverse()) {
-    if (!km || km > least) continue;
-    least = km;
-    const x = round(km, 1);
-    if (out[1] === x) out[0] = day;
-    else out.unshift(day, x);
+// Total distance by day, one entry for each 100 m.
+function odometer(line) {
+  const out = [0, 0];
+  let sum = 0;
+  for (let i = 1; i < line.length; i++) {
+    sum += apart(line[i - 1], line[i], MARS_KM) / 1000;
+    const x = round(sum, 1);
+    if (x > out.at(-1)) out.push(line[i][2], x);
   }
-  return [0, 0, ...out];
-}
-async function rover(name) {
-  const way = (await json(`${name}_waypoints.json`)).map((f) => f.properties).sort((a, b) => a.sol - b.sol),
-    stops = way.map((p) => [p.lat, p.lon, round(p.sol * SOL, 1)]);
-  const line = drives(await json(`${name}_traverse.json`), stops);
-  return {
-    ...pack(thinDaily(line, MARS_KM, 3)),
-    km: odometer(way.map((p) => [round(p.sol * SOL, 1), p.dist_km])),
-    until: round(way.at(-1).sol * SOL, 1),
-  };
+  return out;
 }
 async function flights() {
   const all = await json('m20_heli_flight_path.json');
@@ -221,8 +188,8 @@ const LUNOKHOD_2 = [
 const out = {
   unit: UNIT,
   tracks: {
-    Curiosity: [await rover('MSL')],
-    Perseverance: [await rover('M20'), { flight: true, ...(await flights()) }],
+    Curiosity: [await rover('localized_interp.csv')],
+    Perseverance: [await rover('best_interp.csv'), { flight: true, ...(await flights()) }],
     Opportunity: [await twin('MERB_TRAVERSE.dbf')],
     Spirit: [await twin('MERA_TRAVERSE.dbf')],
     'Apollo 15': [apollo('Apollo 15', '1971-07-30T00:00')],

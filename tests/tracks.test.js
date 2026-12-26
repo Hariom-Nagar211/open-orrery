@@ -108,6 +108,5 @@ test('the rovers were where the news said', () => {
   assert.equal(drivenBy(log, -1), 0);
   // Perseverance passed Opportunity's 45.16 km on 11 October 2026 (NASA).
   const later = data.tracks.Perseverance[0].km;
-  assert.ok(drivenBy(later, at('Perseverance', '2026-10-10').day) < 45.16);
-  assert.ok(drivenBy(later, at('Perseverance', '2026-10-13').day) > 45.16);
+  assert.ok(Math.abs(drivenBy(later, at('Perseverance', '2026-10-11').day) - 45.16) < 0.2);
 });
