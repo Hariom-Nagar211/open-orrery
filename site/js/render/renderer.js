@@ -9,6 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { touch } from '../core/layout.js';
+import { roundGlow } from './glow.js';
 
 const container = document.getElementById('scene');
 function start() {
@@ -52,6 +53,7 @@ controls.maxDistance = 4000;
 export const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
 export const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.85, 0.55, 1.0);
+roundGlow(bloom);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 // The glow spreads over a fixed number of pixels of its own small buffers. Tying those to the page instead of to
