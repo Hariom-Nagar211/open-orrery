@@ -76,6 +76,9 @@ export async function checkJourney({ run, expect, cut, forgive, offline }) {
     await J.settle(() => (J.wheel(1), orrery.journey.km > 3.74e18), 20000);
     await J.settle(() => orrery.journey.shown === 1, 5000);
     const r = { scale, ly: orrery.journey.km / 9.4607e12, shown: orrery.journey.shown, card: J.card(), ring: J.ring(), near: orrery.camera.near };
+    await J.settle(() => (J.wheel(3), orrery.journey.km > 3.75e24), 25000);
+    await pause(1500);
+    r.end = orrery.journey.km / 9.4607e12;
     J.key('Escape');
     await pause(100);
     await J.settle(J.still);
@@ -84,7 +87,7 @@ export async function checkJourney({ run, expect, cut, forgive, offline }) {
   })()`);
   expect(out.scale[0] === 0 && out.scale[1] === 1, `zooming out left the scale at ${out.scale}`);
   expect(
-    out.ly > 390000 && out.ly < 400100 && out.shown === 1 && out.card && out.ring,
+    out.ly > 390000 && out.end > 3.9e11 && out.end < 4.001e11 && out.shown === 1 && out.card && out.ring,
     `at the far end: ${JSON.stringify(out)}`,
   );
   const { after } = out;
@@ -354,18 +357,22 @@ export async function checkMilkyWay({ run, expect }) {
 // The sources can be read to the end on every screen, and opened by keyboard.
 export async function checkSources({ run, send, expect }) {
   await helpers(run);
-  await run(`(async () => {
-    orrery.travelTo('milkyway');
-    await pause(100);
-    await J.settle(J.still);
-    await J.settle(() => orrery.journey.outside === 1);
-    await pause(300);
-  })()`);
-  for (const [width, height] of [
-    [1366, 650],
-    [844, 390],
-    [390, 844],
+  for (const [station, width, height] of [
+    ['milkyway', 1366, 650],
+    ['milkyway', 844, 390],
+    ['milkyway', 390, 844],
+    ['web', 390, 844],
+    ['web', 844, 390],
+    ['edge', 1366, 650],
+    ['edge', 390, 844],
   ]) {
+    await run(`(async () => {
+      orrery.travelTo('${station}');
+      await pause(100);
+      await J.settle(J.still);
+      await J.settle(() => orrery.journey[{ milkyway: 'outside', web: 'beyond', edge: 'oldest' }['${station}']] === 1);
+      await pause(300);
+    })()`);
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 1000 });
     const r = await run(`(async () => {
       const panel = document.getElementById('journey'), about = document.getElementById('journey-about');
@@ -379,9 +386,10 @@ export async function checkSources({ run, send, expect }) {
       about.open = true;
       await pause(500);
       const out = { top: box(panel).top >= 0, bottom: box(panel).bottom <= innerHeight };
-      about.lastElementChild.scrollIntoView({ block: 'nearest' });
+      const end = about.querySelector('div:not([hidden])').lastElementChild;
+      end.scrollIntoView({ block: 'nearest' });
       await pause(100);
-      out.end = hit(about.lastElementChild);
+      out.end = hit(end);
       out.close = hit(document.getElementById('journey-close'));
       about.firstElementChild.scrollIntoView({ block: 'nearest' });
       await pause(100);
@@ -391,7 +399,7 @@ export async function checkSources({ run, send, expect }) {
     })()`);
     expect(
       Object.values(r).every((x) => x === true),
-      `sources at ${width}x${height}: ${JSON.stringify(r)}`,
+      `sources of ${station} at ${width}x${height}: ${JSON.stringify(r)}`,
     );
   }
   await send('Emulation.clearDeviceMetricsOverride');
@@ -587,7 +595,7 @@ export async function checkSmall({ run, send, expect }) {
     row.scrollLeft = 0;
     out.home = inside($('journey-home'));
     row.scrollLeft = 5000;
-    out.last = inside(document.querySelector('[data-station=milkyway]'));
+    out.last = inside(document.querySelector('[data-station=edge]'));
     row.scrollLeft = 0;
     o.travelTo('proxima');
     await pause(100);
