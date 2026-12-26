@@ -325,7 +325,6 @@ try {
       forgive: (what) => problems.splice(0, problems.length, ...problems.filter((p) => !what.test(p))),
       offline: !!target && target !== 'site',
     });
-    await checkRide({ run, send, expect });
   }
 
   // SKIP_STOPS=1 leaves this part out, to run it at the same time elsewhere.
@@ -378,6 +377,8 @@ try {
   };
   for (const [when, what] of Object.entries(right))
     if (heard[when] !== what) problems.push(`sound, ${when}: ${heard[when]} instead of ${what}`);
+  // Real presses start the music, so these come after the sound.
+  if (!process.env.SKIP_UNIVERSE) await checkRide({ run, send, expect: (fine, text) => fine || problems.push(text) });
   await checkSourcesKey({ run, send, expect: (fine, text) => fine || problems.push(text) });
 
   // The same page on a phone, used with emulated fingers.
