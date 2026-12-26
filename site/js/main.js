@@ -16,6 +16,7 @@ import { stand } from './stand/state.js';
 import { enterStand } from './stand/view.js';
 import { wireJourney } from './deep/card.js';
 import { closeJourney, journey, openJourney, travelTo, updateJourney } from './deep/journey.js';
+import { ride } from './deep/play.js';
 import { updateDetail } from './render/detail.js';
 import { updateEarthDay } from './render/earth-day.js';
 import { SAVE_MEMORY, TEX, loadFullMaps, loadMap, loadMapsInView } from './render/maps.js';
@@ -224,6 +225,7 @@ async function init() {
     soundNow,
     journey,
     openJourney,
+    ride,
     closeJourney,
     travelTo,
     belts: () => [app.belts.main, app.belts.neo, app.belts.trojans, app.belts.kuiper],

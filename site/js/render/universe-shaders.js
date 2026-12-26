@@ -125,3 +125,33 @@ void main() {
   float L = dot(light, vec3(0.3, 0.6, 0.1));
   gl_FragColor = vec4(light * pow(max(L, 1.0e-6), -0.3) * 0.42 * vKind.z * edge * vShow, 1.0);
 }`;
+
+// ---------- The oldest light ----------
+// A ball around home, as large as the part of the universe that can be seen, with the map of that light on it. Lengths in
+// radii of the ball, in the axes of the scene.
+export const EDGE_VS = /* glsl */ `
+varying vec2 vAt;
+void main() { vAt = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+export const EDGE_FS = /* glsl */ `
+varying vec2 vAt;
+uniform sampler2D uMap;
+uniform vec3 uCam, uRight, uUp, uAhead;
+uniform float uOpacity;
+vec3 light(vec3 p) {
+  float lon = atan(-p.z, p.x) / 6.2831853, lat = asin(clamp(p.y, -1.0, 1.0)) / 3.14159265; // ecliptic, see eclToThree
+  float t = clamp((textureLod(uMap, vec2(fract(lon), 0.5 - lat), 0.0).r - 0.5) * 3.4, -1.0, 1.0);
+  // Colder is blue, warmer is orange. The colors are chosen; in truth all of it glows alike, in microwaves.
+  vec3 middle = vec3(0.10, 0.075, 0.13);
+  return t < 0.0 ? mix(middle, vec3(0.05, 0.17, 0.62), pow(-t, 0.9)) : mix(middle, vec3(1.0, 0.44, 0.12), pow(t, 1.1));
+}
+void main() {
+  vec3 dir = normalize(uAhead + vAt.x * uRight + vAt.y * uUp);
+  float b = dot(uCam, dir), q = b * b - dot(uCam, uCam) + 1.0;
+  float soft = clamp(q / max(fwidth(q), 1.0e-6), 0.0, 1.0);
+  if (q <= 0.0) discard;
+  float s = sqrt(q), near = -b - s, far = -b + s;
+  if (far <= 0.0) discard;
+  vec3 c = light(uCam + dir * far) * 0.3;
+  if (near > 0.0) c = c * 0.8 + light(uCam + dir * near) * (0.07 + 0.4 * pow(1.0 - s, 3.0));
+  gl_FragColor = vec4(c * soft * uOpacity, 1.0);
+}`;

@@ -28,6 +28,7 @@ const galaxy = ({ ra, dec, mpc }) => star(ra / 15, dec, (mpc * 1e6 * PC_KM) / LY
    reached: heading of its text, instead of "Past ...".
    whole: the picture has to be complete, so narrow screens go farther out.
    aside: how far to the side of home it appears, in degrees, instead of the usual 10.
+   needs: the part of `journey` that has to be loaded before it is worth flying there by itself.
    view: how far the camera goes, in distances of the station. above: degrees above the plane of the planets. */
 const STATIONS = [
   {
@@ -92,6 +93,7 @@ const STATIONS = [
     at: () => galaxy(NEAR_GALAXIES.find((g) => g.name === 'Andromeda')),
     view: 1.13,
     aside: 14,
+    needs: 'galaxies',
     text: 'The nearest large galaxy, and the farthest thing most people can see with their own eyes. The light that reaches us from it tonight set out long before our species existed. Behind it, small and faint: our own galaxy, with everyone who ever lived.',
   },
   {
@@ -99,6 +101,7 @@ const STATIONS = [
     name: 'The Virgo Cluster',
     at: () => galaxy(VIRGO),
     view: 1.12,
+    needs: 'galaxies',
     text: 'More than a thousand galaxies, held together by their own gravity. Around it, every point of light is a galaxy like ours, standing where it was measured.',
   },
   {
@@ -106,6 +109,7 @@ const STATIONS = [
     name: 'The web of galaxies',
     radius: () => 2.5e9 * LY_KM,
     reached: 'The web of galaxies',
+    needs: 'galaxies',
     view: 1.05,
     text: 'Galaxies are not scattered evenly. They gather in threads and walls around great empty spaces. The sharp edges are not real: that is where our maps end. In the dark wedges our own galaxy hides the view, or nobody has looked yet.',
   },
@@ -115,8 +119,9 @@ const STATIONS = [
     radius: () => OLDEST_LIGHT * 1e6 * PC_KM,
     whole: true,
     reached: 'The edge of what can be seen',
-    view: 2.6,
-    text: 'The oldest light there is, from the time when the universe first became clear. Nothing farther away can be seen from home, because its light has not had the time to arrive. The universe goes on beyond this. Nobody knows how far.',
+    view: 2.9,
+    needs: 'edge',
+    text: 'The oldest light there is. Before it set out, the universe was a glowing fog that no light could cross, so this is as far as anyone can look from home. The universe goes on beyond it. Nobody knows how far.',
   },
 ];
 

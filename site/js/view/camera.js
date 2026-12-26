@@ -151,7 +151,7 @@ export function updateCamera(now) {
   if (app.camAnim) {
     const a = app.camAnim;
     const t = Math.min(1, (now - a.t0) / a.dur),
-      e = easeInOut(t);
+      e = (a.ease ?? easeInOut)(t);
     (a.above ?? a.toward)?.(a.dirEnd);
     const tgtEnd = a.body ? a.body.pos : _v2.set(0, 0, 0);
     const tgt = _v.copy(a.fromTarget).lerp(tgtEnd, e);

@@ -17,7 +17,7 @@ import { inSlices } from './slices.js';
 // begins to show, and at which all of it does: seen from here it would only be a haze. wide: Mpc across which most of it
 // lies, to keep thousands of points from adding up to a glare when they draw together.
 const PARTS = [
-  { color: [1, 0.86, 0.7], reach: 30, light: 1, shown: [0.15, 3], wide: 130 },
+  { color: [1, 0.86, 0.7], reach: 30, light: 0.85, shown: [0.15, 3], wide: 130 },
   { color: [1, 0.8, 0.6], reach: 420, light: 0.8, shown: [60, 400], wide: 1100 },
   { color: [1, 0.55, 0.38], reach: 1500, light: 0.8, shown: [300, 1500], wide: 2600 },
   { color: [0.62, 0.78, 1], reach: 3000, light: 0.9, shown: [600, 3000], wide: 5000 },
@@ -179,7 +179,7 @@ export async function buildGalaxies(small = false) {
         const u = points.material.uniforms,
           { reach, light, shown, wide } = PARTS[i],
           room = (Math.PI * ((wide / Math.max(far, 1e-6)) * pixels) ** 2) / (parts[i].length / 3), // for each point, in pixels
-          crowded = Math.min(1, room / 1.6),
+          crowded = Math.min(1, room / 2.2),
           out = smooth(Math.log(shown[0]), Math.log(shown[1]), Math.log(Math.max(far, 1e-6)));
         points.visible = out > 0;
         u.uCam.value.copy(cam);

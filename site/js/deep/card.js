@@ -8,6 +8,7 @@ import { compact } from '../core/layout.js';
 import { state } from '../core/state.js';
 import { foldView } from '../ui/panels.js';
 import { closeJourney, goHome, journey, openJourney, travelTo } from './journey.js';
+import { atTheEnd, ride, wireRide } from './play.js';
 import { lastPassed, stationsAt } from './stations.js';
 
 const AT_HOME = 60000; // km: closer than this you are home
@@ -32,6 +33,7 @@ export function wireJourney() {
   $('btn-journey').addEventListener('click', openJourney);
   $('journey-close').addEventListener('click', closeJourney);
   $('journey-home').addEventListener('click', goHome);
+  wireRide($('journey-play'));
   const about = $('journey-about');
   about.addEventListener('toggle', () => about.open && about.scrollIntoView({ block: 'nearest' }));
 }
@@ -73,7 +75,11 @@ export function journeyCard(show, now) {
       }),
     );
   }
-  $('journey-about').hidden = journey.outside < 0.05;
+  $('journey-play').textContent = ride.on ? 'Stop' : atTheEnd() ? 'Fall back home' : 'Play the journey';
+  const about =
+    journey.oldest > 0.05 ? 'edge' : journey.beyond > 0.05 ? 'galaxies' : journey.outside > 0.05 ? 'galaxy' : '';
+  $('journey-about').hidden = !about;
+  if (about) for (const part of $('journey-about').querySelectorAll('div')) part.hidden = part.dataset.about !== about;
   const passed = lastPassed(list, journey.km * 1.0001);
   for (const s of list) {
     const b = $('journey-stations').querySelector(`[data-station="${s.id}"]`);

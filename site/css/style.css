@@ -821,6 +821,21 @@ body.on-journey #info {
 #journey-text {
   margin: 2px 0 0;
 }
+#journey-play {
+  margin-top: 10px;
+}
+/* While it plays, only its own text stays. The other panels come back at the first touch. */
+body.on-ride .panel:not(#journey) {
+  opacity: 0;
+  pointer-events: none;
+}
+body.on-ride #journey-play {
+  margin-bottom: 10px;
+}
+body.on-ride #journey .journey-line,
+body.on-ride #journey-about {
+  display: none;
+}
 #journey-about {
   margin-top: 10px;
   color: var(--muted);

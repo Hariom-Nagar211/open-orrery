@@ -22,7 +22,9 @@ import { choiceMade } from '../ui/sheet.js';
 import { focusOn, leaveGround, setScaleMode, startFlight } from '../view/camera.js';
 import { updateSystem } from '../view/update.js';
 import { journeyCard } from './card.js';
+import { ride, stopRide, updateRide } from './play.js';
 import { LY, PLANETS_END, farthest, range } from './range.js';
+import { buildEdge } from './edge.js';
 import { buildGalaxies } from './galaxies.js';
 import { buildGalaxy } from './galaxy.js';
 import { buildStars } from './stars.js';
@@ -41,8 +43,10 @@ export const journey = {
   stars: null,
   galaxy: null,
   galaxies: null, // all the others
+  edge: null, // the oldest light
   outside: 0, // how much of the reconstruction shows, 0 to 1
   beyond: 0, // how much of the other galaxies shows, 0 to 1
+  oldest: 0, // and of the oldest light
   loading: null,
   shown: 0, // how much of the flat sky the real stars have replaced
   km: 0, // from the camera to Earth
@@ -85,6 +89,7 @@ function load() {
       console.error(err);
       journey.loading = null; // so that the next try asks again
       range.open = false;
+      stopRide();
       toast('The stars could not be loaded. Check your connection and try again.');
       if (deep() || app.camAnim?.out) comeBack();
       return false;
@@ -203,18 +208,20 @@ function depart(id, black = false) {
 }
 export function openJourney() {
   choiceMade(); // on a phone, the menu with the button gives way
+  if (ride.on) return stopRide();
   if (journeyShown()) return closeJourney();
   if (!deep()) travelTo('neptune');
   journey.card = true;
   journey.away = false;
 }
 export function closeJourney() {
+  stopRide();
   journey.card = false;
   journey.away = true;
 }
 export const goHome = () => focusOn(byId.earth);
 export const journeyShown = () =>
-  !app.scope && state.scaleTo === 1 && !journey.away && !journey.leaving && (journey.card || deep());
+  !app.scope && (ride.on || (state.scaleTo === 1 && !journey.away && !journey.leaving && (journey.card || deep())));
 
 // ---------- Every frame ----------
 export function updateJourney(now, dt) {
@@ -222,6 +229,7 @@ export function updateJourney(now, dt) {
     far = cam.distanceTo(byId.earth.pos),
     wanted = !app.scope && state.scaleT === 1;
   journey.km = far / KM_TRUE;
+  updateRide(dt);
   keepDepth();
   if (!app.camAnim) {
     journey.leaving = false;
@@ -269,64 +277,82 @@ export function updateJourney(now, dt) {
   drawShell(far);
   journeyCard(journeyShown(), now);
 }
-// The photographed band of the Milky Way gives way to the reconstruction, which can be seen from everywhere.
-let making = false,
-  tries = 0,
-  outside = 0;
-function showGalaxy(ly, dt, ownSky) {
-  if (deep() && ly > 50 && !making && !journey.galaxy && tries < 3) {
-    making = true;
-    buildGalaxy(touch())
-      .then((g) => {
-        journey.galaxy = g;
-        sky.add(g.root);
-        for (const { text, at } of g.names) names.push({ label: label('star-name region', text), at, region: true });
+// What is only seen from far away is made on the way there. Without a connection it is tried three times.
+function later(build, ready, sorry) {
+  let busy = false,
+    tries = 0,
+    made = false;
+  return () => {
+    if (busy || made || tries === 3) return;
+    busy = true;
+    build(touch())
+      .then((thing) => {
+        made = true;
+        sky.add(thing.root);
+        ready(thing);
       })
       .catch((err) => {
         console.error(err);
-        if (++tries === 3) toast('The Milky Way could not be drawn on this device.');
+        if (++tries === 3) toast(sorry);
       })
-      .finally(() => (making = false));
-  }
-  const goal = deep() && journey.galaxy ? smooth(Math.log(1000), Math.log(6000), Math.log(ly)) : 0;
+      .finally(() => (busy = false));
+  };
+}
+const wantGalaxy = later(
+    buildGalaxy,
+    (g) => {
+      journey.galaxy = g;
+      for (const { text, at } of g.names) names.push({ label: label('star-name region', text), at, region: true });
+    },
+    'The Milky Way could not be drawn on this device.',
+  ),
+  wantGalaxies = later(
+    buildGalaxies,
+    (g) => {
+      journey.galaxies = g;
+      for (const { text, at, ...about } of g.names)
+        names.push({ label: label('star-name region', text), at: at.multiplyScalar(1e6), galaxy: true, ...about });
+    },
+    'The galaxies could not be loaded. Check your connection.',
+  ),
+  wantEdge = later(
+    buildEdge,
+    (e) => (journey.edge = e),
+    'The map of the oldest light could not be loaded. Check your connection.',
+  );
+// Before the journey plays by itself: ask for everything now.
+export function prepare() {
+  if (range.open || !journey.stars) load();
+  wantGalaxy();
+  wantGalaxies();
+  wantEdge();
+}
+// Fades something in or out between two distances (light-years), and lets it catch up when it arrives late.
+const between = (from, to, ly) => smooth(Math.log(from), Math.log(to), Math.log(ly));
+const nearer = (now, goal, dt) => now + clamp(goal - now, -dt / 0.5, dt / 0.5);
+
+// The photographed band of the Milky Way gives way to the reconstruction, which can be seen from everywhere.
+let outside = 0;
+function showGalaxy(ly, dt, ownSky) {
+  if (deep() && ly > 50) wantGalaxy();
   // Late or not, it fades in. After a cut to a place nearby it is gone at once.
-  outside = app.scope || !deep() || ly < 50 ? 0 : outside + clamp(goal - outside, -dt / 0.5, dt / 0.5);
+  outside = app.scope || !deep() || ly < 50 ? 0 : nearer(outside, journey.galaxy ? between(1000, 6000, ly) : 0, dt);
   if (!ownSky) sky.userData.mw.material.color.setScalar(0.5 * (1 - outside));
   // Switched off, the band stays away, but outside of it there is a galaxy to be seen.
   journey.outside = state.show.sky ? outside : outside * smooth(5000, 20000, ly);
-  journey.outside *= 1 - smooth(Math.log(1e7), Math.log(4e7), Math.log(ly)); // by then smaller than its name
+  journey.outside *= 1 - between(1e7, 4e7, ly); // by then smaller than the ring around it
   journey.galaxy?.update(_cam, journey.outside);
 }
-// Outside of the Milky Way the others come into view.
-let fetching = false,
-  failed = 0;
+// Outside of it the other galaxies come into view, and at last the oldest light behind all of them.
 function showGalaxies(ly, dt) {
-  if (deep() && ly > 50000 && !fetching && !journey.galaxies && failed < 3) {
-    fetching = true;
-    buildGalaxies(touch())
-      .then((g) => {
-        journey.galaxies = g;
-        sky.add(g.root);
-        for (const { text, at, mag, cluster } of g.names)
-          names.push({
-            label: label('star-name region', text),
-            at: at.multiplyScalar(1e6),
-            mag,
-            cluster,
-            galaxy: true,
-            plain: /^(NGC|IC)/.test(text),
-          });
-      })
-      .catch((err) => {
-        console.error(err);
-        if (++failed === 3) toast('The galaxies could not be loaded. Check your connection.');
-      })
-      .finally(() => (fetching = false));
-  }
-  const goal = deep() && journey.galaxies ? smooth(Math.log(1e5), Math.log(5e5), Math.log(ly)) : 0;
-  journey.beyond =
-    app.scope || !deep() || ly < 1e5 ? 0 : journey.beyond + clamp(goal - journey.beyond, -dt / 0.5, dt / 0.8);
-  journey.galaxies?.update(_mpc.copy(_cam).divideScalar(1e6), journey.beyond);
+  const out = deep() && !app.scope;
+  if (out && ly > 50000) wantGalaxies();
+  if (out && ly > 5e8) wantEdge();
+  journey.beyond = out && ly > 1e5 ? nearer(journey.beyond, journey.galaxies ? between(1e5, 5e5, ly) : 0, dt) : 0;
+  journey.oldest = out && ly > 5e9 ? nearer(journey.oldest, journey.edge ? between(1.2e10, 5e10, ly) : 0, dt) : 0;
+  _mpc.copy(_cam).divideScalar(1e6);
+  journey.galaxies?.update(_mpc, journey.beyond);
+  journey.edge?.update(_mpc, journey.oldest);
 }
 // With numbers as large as out here, the usual nearest distance of 100 meters would drown in rounding: things would come
 // and go at random. Nothing is near then, so it can be much larger.
@@ -386,7 +412,8 @@ function nameStars(now) {
           ? ly > 3e7 && ly < 4e9
             ? n.pc / 1e9 - 9
             : 99
-          : apparent(n.mag, n.pc) - (n.galaxy && ly > 2e5 ? (n.plain ? 5 : 7) : 0); // they are fewer, and larger than a star
+          : apparent(n.mag, n.pc) -
+            (n.galaxy && ly > 2e5 ? (/^(NGC|IC)/.test(n.label.element.textContent) ? 5 : 7) : 0); // they are fewer, and larger than a star
     }
     names.sort((a, b) => a.seen - b.seen);
     for (const n of names) {
