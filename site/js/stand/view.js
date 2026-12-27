@@ -117,6 +117,7 @@ function firstLook() {
 export function ride() {
   stand.track = null;
   stand.ride = [];
+  stand.rise = null; // a link brings its own zoom
   steer();
 }
 function steer() {
@@ -127,7 +128,9 @@ function steer() {
   // Outside, the view rises to Earth, which stood high above the way they had been flying.
   const out = smooth(STEP_OUT[0] + 4, STEP_OUT[1] + 4, p.t);
   stand.alt += 41 * out;
-  if (out && out < 1) app.scope.fov = Math.max(app.scope.fov, 62 + 14 * out);
+  // Wider on the way up, also after a jump in time, but whoever zooms in afterwards may.
+  if (stand.rise !== null && out > stand.rise) app.scope.fov = Math.max(app.scope.fov, 62 + 14 * out);
+  stand.rise = out;
   stand.ride = [stand.az, stand.alt];
 }
 export const lookFrom = (id) => {

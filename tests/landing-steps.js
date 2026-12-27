@@ -50,6 +50,10 @@ export async function checkLanding({ run, expect }) {
     el('ld-show-code').click();
     await at('20:18:45');
     out.after = [shows('landing'), shows('bodies'), Math.round(stand.at.eye * 10) / 10, Math.round(stand.alt)];
+    out.wide = Math.round(orrery.scope.fov);
+    orrery.scope.fov = 30;
+    await pause(200);
+    out.zoomed = Math.round(orrery.scope.fov);
     el('stand-about').click();
     await pause(300);
     out.card = el('info-content').textContent.includes('Luminary 099');
@@ -82,6 +86,10 @@ export async function checkLanding({ run, expect }) {
   expect(
     !seen.after[0] && seen.after[1] && seen.after[2] === 1.6 && seen.after[3] > 30,
     `after the landing: ${seen.after}`,
+  );
+  expect(
+    seen.wide >= 76 && seen.zoomed === 30,
+    `the last look at Earth: ${seen.wide}° tall, zoomed to ${seen.zoomed}°`,
   );
   expect(seen.card && seen.left && seen.link, `card, leaving or link of the landing: ${say}`);
 }
