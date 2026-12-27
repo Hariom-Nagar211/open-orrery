@@ -213,6 +213,25 @@ input {
   color: var(--text);
   font-weight: 600;
 }
+.world-find {
+  margin: 2px 0 6px;
+}
+#world-found:not(:empty) {
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+#world-found .source {
+  padding: 4px 8px;
+}
+summary.nav-title {
+  cursor: pointer;
+  line-height: 1.5;
+}
+.dot-name {
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
 .two {
   line-height: 1.25;
 }

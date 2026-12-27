@@ -317,5 +317,6 @@ function dropRelief(id) {
 export const closest = (b, dir) => {
   const map = state.show.detail && !(b.veil && state.show.clouds) && SHARPER_MAPS[b.id],
     above = map ? clamp(3400 / (map.width * 2 ** map.last), 0.02, 0.22) : 0.15;
+  if (b.tall) return above + b.tall; // an uneven asteroid: stay clear of its ends
   return b.shape ? above + groundBelow(b, dir || _p.copy(camera.position).sub(b.pos)) : above;
 };

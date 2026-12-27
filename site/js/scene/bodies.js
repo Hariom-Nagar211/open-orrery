@@ -36,6 +36,7 @@ import { focusOn } from '../view/camera.js';
 
 const SPHERE_HI = new THREE.SphereGeometry(1, 160, 96);
 const SPHERE_MID = new THREE.SphereGeometry(1, 96, 64);
+export { SPHERE_MID as BALL };
 const SPHERE_LO = new THREE.SphereGeometry(1, 64, 40);
 
 // Vesta, Ceres and Phobos: a globe whose every point sits at the distance from the center that spacecraft measured.
@@ -370,7 +371,7 @@ export function rebuildMoonOrbit(b, d) {
     return [v[0] / b.a, v[1] / b.a, v[2] / b.a];
   });
 }
-function sampleOrbit(b, d, N, at) {
+export function sampleOrbit(b, d, N, at) {
   const g = b.orbitLine.geometry;
   if (g.attributes.position.count !== N + 1) {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 3), 3));
@@ -391,6 +392,24 @@ function sampleOrbit(b, d, N, at) {
   }
   g.attributes.position.needsUpdate = true;
   b.orbitBuiltAt = d;
+}
+
+// The parts of an asteroid, see scene/asteroid.js, which puts them into the scene.
+export function dressBody(b, map) {
+  b.group = new THREE.Group();
+  b.tilt = new THREE.Group();
+  b.group.add(b.tilt);
+  b.setPole = () => {
+    b.frame = poleFrame(b.pole.ra, b.pole.dec);
+    b.tilt.quaternion.copy(b.frame.quat);
+  };
+  b.setPole();
+  b.mat = planetMaterial({ map, look: { lunar: 1 } });
+  b.mesh = new THREE.Mesh(SPHERE_MID, b.mat);
+  b.mesh.userData.body = b;
+  b.axis = makeAxis();
+  b.tilt.add(b.mesh, b.axis);
+  b.orbitLine = makeOrbitLine(b.color, [0, 0, 0], [0], 0.55);
 }
 
 export function buildMoon(def) {

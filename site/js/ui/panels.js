@@ -14,6 +14,8 @@ import { bloom, camera, composer, controls, labelRenderer, renderer } from '../r
 import { cloudsNow } from '../render/earth-day.js';
 import { sunspotsNow } from '../render/sun.js';
 import { crafts } from '../scene/spacecraft.js';
+import { asteroidCard, updateAsteroidLive } from './asteroid-card.js';
+import { buildSearch, listAsteroids } from './search.js';
 import { craftCard, endEvent, showTab, updateCraftLive } from './events.js';
 import { listPlaces } from './places.js';
 import { soundSources, toggleSound } from './sound.js';
@@ -28,6 +30,7 @@ export function swatchCSS(b) {
 
 export function buildNavigator() {
   const nav = $('list-bodies');
+  buildSearch(nav);
   const add = (b) => {
     const btn = document.createElement('button');
     btn.className = 'body-btn' + (b.kind === 'moon' ? ' moon' : '');
@@ -50,6 +53,7 @@ export function buildNavigator() {
   title.textContent = 'Comets and visitors';
   nav.appendChild(title);
   crafts.filter((c) => c.comet).forEach(add);
+  listAsteroids(nav);
 }
 
 function orbitSource(b) {
@@ -63,6 +67,10 @@ export function selectBody(b) {
   for (const x of [...bodies, ...crafts]) x.navBtn?.classList.toggle('active', x === b);
   if (b.kind === 'craft') {
     craftCard(b);
+    return;
+  }
+  if (b.rock !== undefined) {
+    asteroidCard(b);
     return;
   }
   const i = b.info;
@@ -157,6 +165,10 @@ export function updateLive(force) {
   };
   if (b.kind === 'craft') {
     updateCraftLive(b, set);
+    return;
+  }
+  if (b.rock !== undefined) {
+    updateAsteroidLive(b, set);
     return;
   }
   const dEarthKm = b.trueAU.distanceTo(earth.trueAU) * AU_KM;

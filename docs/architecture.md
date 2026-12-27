@@ -64,6 +64,8 @@ Everything follows from one number, `state.days`: days since 2000-01-01 12:00 UT
 
 **Add a moon or planet.** Add it to `MOON_DEFS` or `PLANET_DEFS` in `data/bodies.js`, with its orbit, pole and facts, and say in `SURFACES` where its map comes from. Put the map in `site/maps/`, its name into `MAPS` in `main.js`, and run `node tools/data/pack-previews.js` for the small copy. Compare its position with JPL Horizons in `tests/positions.test.js`.
 
+**Give an asteroid its shape.** Add its number and its model at DAMIT to `MODELS` in `tools/data/pack-asteroid-shapes.js` and run it. A story goes into `STORIES` in `data/asteroids.js`. All 64,000 are dots in one draw call (`BELT_VS` in `render/shaders.js`); `scene/asteroid.js` turns the one being visited into a body and puts it away afterwards. `astro/asteroids.js` has two ways to find a place, a quick one for the dots and an exact one for the visited asteroid, and `BELT_VS` repeats the quick one. `tests/asteroids.test.js` compares both with JPL.
+
 **Add a stop on the ground.** Add it to `STOPS` in `data/stops.js` with a source for its position, then run `tools/data/pack-ground.js`. It downloads about 1 GB of measured heights and writes two small files.
 
 **Add a station to the journey outward.** Add it to `STATIONS` in `deep/stations.js`: a function that gives its place on any date, a text, and how far the camera stands. The panel, the keyboard and links follow by themselves. Add its published distance to `tests/journey.test.js`.

@@ -617,37 +617,54 @@ void main() {
   gl_FragColor = vec4(uColor, a);
 }`;
 
-// Asteroids & Kuiper belt objects: Kepler's equation is solved per particle on the GPU.
+// Asteroids & Kuiper belt objects: Kepler's equation is solved per particle on the graphics chip, as in onOrbit() in
+// astro/asteroids.js. How bright a dot is follows from its size, its distance from the Sun and from you, and how much of its
+// sunlit side you see. The steps between bright and faint are made smaller, or nearly all would be invisible.
 export const BELT_VS = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
-attribute vec4 aOrbA;   // a (AU), e, inclination, node (rad)
-attribute vec4 aOrbB;   // longitude of perihelion, mean longitude at the epoch, mean motion (rad/day), point size
-attribute vec4 aFit;    // slow drift of the mean anomaly: coefficients of T, T², T³, T⁴ (T in centuries)
+attribute vec4 aOrb;    // a (AU), mean longitude at the epoch, mean motion (rad/day), absolute magnitude
+attribute vec4 aTilt;   // e·sin ϖ, e·cos ϖ, tan(i/2)·sin Ω, tan(i/2)·cos Ω
+attribute vec4 aDrift;  // slow drift along the orbit: coefficients of T, T², T³, T⁴ (T in centuries)
 attribute vec3 aCol;
 uniform float uDays;    // days since the epoch of the orbits
 uniform float uScaleT;
 uniform float uCompK;
 uniform float uAUTrue;
 uniform float uPR;
+uniform float uExposure; // apparent magnitude that gives a dot of middling brightness
+uniform float uGuest;   // the asteroid being visited has a place of its own, worked out exactly
+uniform vec4 uGuestAt;  // that place in AU, and how much of the dot is left once its real shape can be seen
 varying vec3 vCol;
 void main() {
-  float a = aOrbA.x, e = aOrbA.y, I = aOrbA.z, O = aOrbA.w;
-  float w = aOrbB.x - O;
-  float T = clamp(uDays / 36525.0, -1.27, 0.74);
-  float M = mod(aOrbB.y + aOrbB.z * uDays - aOrbB.x + T * (aFit.x + T * (aFit.y + T * (aFit.z + T * aFit.w))), 6.28318530718);
-  float E = M + e * sin(M);
-  for (int k = 0; k < 5; k++) E -= (E - e * sin(E) - M) / (1.0 - e * cos(E));
-  float xp = a * (cos(E) - e), yp = a * sqrt(1.0 - e * e) * sin(E);
-  float cw = cos(w), sw = sin(w), cO = cos(O), sO = sin(O), cI = cos(I), sI = sin(I);
-  float x = (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp;
-  float y = (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp;
-  float z = (sw * sI) * xp + (cw * sI) * yp;
-  float s = exp(mix(log(uCompK / sqrt(a)), log(uAUTrue), uScaleT));
-  vec4 mv = modelViewMatrix * vec4(vec3(x, z, -y) * s, 1.0);
+  float a = aOrb.x, h = aTilt.x, k = aTilt.y, p = aTilt.z, q = aTilt.w;
+  float T = clamp(uDays / 36525.0, -1.2644, 0.7357);
+  float L = mod(aOrb.y + aOrb.z * uDays + T * (aDrift.x + T * (aDrift.y + T * (aDrift.z + T * aDrift.w))), 6.28318530718);
+  float F = L + k * sin(L) - h * cos(L);
+  for (int j = 0; j < 5; j++) F -= (F - k * sin(F) + h * cos(F) - L) / (1.0 - k * cos(F) - h * sin(F));
+  float s = sin(F), c = cos(F), b = 1.0 / (1.0 + sqrt(1.0 - h * h - k * k)), w = 2.0 / (1.0 + p * p + q * q);
+  float X = a * ((1.0 - h * h * b) * c + h * k * b * s - k), Y = a * ((1.0 - k * k * b) * s + h * k * b * c - h);
+  vec3 at = vec3(X * (1.0 - w * p * p) + Y * w * p * q, X * w * p * q + Y * (1.0 - w * q * q), w * (Y * q - X * p));
+  float left = 1.0;
+  if (float(gl_VertexID) == uGuest) {
+    at = uGuestAt.xyz;
+    left = uGuestAt.w;
+  }
+  float scale = exp(mix(log(uCompK / sqrt(a)), log(uAUTrue), uScaleT));
+  vec4 mv = modelViewMatrix * vec4(vec3(at.x, at.z, -at.y) * scale, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = aOrbB.w * uPR;
-  vCol = aCol;
+
+  // Magnitude: size, distance from the Sun, distance from the camera, and the share of the sunlit side that shows
+  // (the H, G law of the IAU with G = 0.15).
+  vec3 toSun = (viewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz - mv.xyz;
+  float far = max(length(mv.xyz) / scale, 1e-6);
+  float lit = clamp(dot(normalize(toSun), normalize(-mv.xyz)), -1.0, 1.0);
+  float t = sqrt(max(1.0 - lit, 0.0) / max(1.0 + lit, 1e-4)); // tangent of half the angle between Sun and camera
+  float phase = 0.85 * exp(-3.33 * pow(t, 0.63)) + 0.15 * exp(-1.87 * pow(t, 1.22));
+  float mag = aOrb.w + 2.17147 * log(length(at) * far) - 1.08574 * log(max(phase, 1e-6));
+  float light = exp2(clamp(0.5 * (uExposure - mag), -9.0, 2.4)); // each magnitude counts 1.4 times instead of 2.5
+  gl_PointSize = (1.25 + 1.05 * log2(1.0 + light)) * uPR;
+  vCol = aCol * min(0.62 * light, 1.5) * left;
   #include <logdepthbuf_vertex>
 }`;
 export const POINT_FS = /* glsl */ `

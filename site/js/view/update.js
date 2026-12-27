@@ -36,6 +36,8 @@ import { LOOKS, topOf } from '../render/looks.js';
 import { bloom, camera, renderer } from '../render/renderer.js';
 import { turnRings } from '../render/rings.js';
 import { updateSpots } from '../render/sun.js';
+import { updateAsteroids } from '../scene/asteroid.js';
+import { updateBelts } from '../scene/belts.js';
 import { rebuildMoonOrbit, rebuildPlanetOrbit } from '../scene/bodies.js';
 import { updateCrafts, updateTrails } from '../scene/spacecraft.js';
 import { sky } from '../scene/stars.js';
@@ -76,6 +78,7 @@ export function turnBody(b, d) {
 
 export function updateSystem(utc) {
   const d = toTDB(utc);
+  updateAsteroids(d);
   // --- Sun ---
   const rs = displayRadius(app.sun);
   app.sun.tilt.scale.setScalar(rs);
@@ -281,11 +284,6 @@ export function updateUniforms(t) {
       }
     }
   }
-  if (app.belts) {
-    for (const p of [app.belts.main, app.belts.neo, app.belts.trojans, app.belts.kuiper]) {
-      p.material.uniforms.uDays.value = state.days - p.userData.epoch;
-      p.material.uniforms.uScaleT.value = state.scaleT;
-    }
-  }
+  if (app.belts) updateBelts(app.belts);
   if (sky) sky.position.copy(cam);
 }

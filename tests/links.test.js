@@ -9,7 +9,14 @@ import { EVENTS } from '../site/js/data/events.js';
 import { STOPS } from '../site/js/data/stops.js';
 
 const known = {
-  worlds: new Set(['sun', 'halley', 'voyager1', ...PLANET_DEFS.map((b) => b.id), ...MOON_DEFS.map((b) => b.id)]),
+  worlds: new Set([
+    'sun',
+    'halley',
+    'voyager1',
+    'asteroid-216',
+    ...PLANET_DEFS.map((b) => b.id),
+    ...MOON_DEFS.map((b) => b.id),
+  ]),
   events: new Set(EVENTS.map((e) => e.id)),
   stops: new Set(STOPS.map((s) => s.id)),
 };

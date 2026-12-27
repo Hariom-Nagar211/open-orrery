@@ -24,10 +24,12 @@ import { bakeGiant, bakeRocky, bakeVenus, finishBaking, precompileBakers } from 
 import { qualityNow, updateQuality } from './render/quality.js';
 import { camera, composer, controls, drawFrame, renderer, scene } from './render/renderer.js';
 import { loadRingProfile } from './render/rings.js';
+import { asteroid, indexOf, loadAsteroidShapes } from './scene/asteroid.js';
 import { buildBelts } from './scene/belts.js';
 import { buildMoon, buildPlanet, buildSun, loadShapes } from './scene/bodies.js';
 import { buildCrafts, crafts, utcDays } from './scene/spacecraft.js';
 import { buildSky } from './scene/stars.js';
+import { updateNeighbor } from './ui/asteroid-card.js';
 import { buildEventLists, checkTimeline, playEvent } from './ui/events.js';
 import { fitScreen } from './ui/sheet.js';
 import { buildNavigator, layoutInfo, setDateInput, setSpeed, updateClock, updateLive, wireUI } from './ui/panels.js';
@@ -68,6 +70,7 @@ function tick() {
   drawFrame();
   updateClock();
   updateLive();
+  updateNeighbor(now);
   fpsN++;
   if (now - fpsT > 500) {
     $('fps').textContent = Math.round((fpsN * 1000) / (now - fpsT));
@@ -179,6 +182,7 @@ async function init() {
     const large = () => bodies.filter((b) => pixelRadius(b) > 60).map((b) => b.id);
     setInterval(() => loadMapsInView(large()), 400);
   } else loadFullMaps(() => app.focus?.id);
+  setTimeout(() => loadAsteroidShapes().catch(() => {}), 4000); // before the first visit, if possible
   if (!linked) offerTour();
   // Debug handle for the browser console.
   window.orrery = {
@@ -222,6 +226,7 @@ async function init() {
     ride,
     closeJourney,
     travelTo,
+    asteroid: (number) => asteroid(indexOf(number)),
     belts: () => [app.belts.main, app.belts.neo, app.belts.trojans, app.belts.kuiper],
     focusNothing: () => (app.focus = null),
   };

@@ -17,6 +17,7 @@ import { enterStand } from '../stand/view.js';
 import { closest } from '../render/detail.js';
 import { camera, controls } from '../render/renderer.js';
 import { viewDistance } from '../scene/comet.js';
+import { worldNamed } from '../scene/asteroid.js';
 import { crafts, utcDays, whenLoaded } from '../scene/spacecraft.js';
 import { cutTo, endEvent, playEvent, setScaleNow, throughBlack } from '../ui/events.js';
 import { selectBody, setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
@@ -39,7 +40,7 @@ const SKY_SWITCHES = ['daylight', 'lines', 'names']; // usually all on
 const LOW = 0.6; // below this height, in radii, a view belongs to a place on the ground
 
 export const known = () => ({
-  worlds: new Set(Object.keys(byId)),
+  worlds: { has: (id) => !!worldNamed(id) },
   events: new Set(EVENTS.map((e) => e.id)),
   stops: new Set(STOPS.map((s) => s.id)),
 });
@@ -180,7 +181,7 @@ export function openView(v, { now = false, place = null, then } = {}) {
         if (v.days !== null) setTime(v);
         if (v.sky) [mySky.az, mySky.alt] = v.sky;
         else faceSomething();
-        if (v.follow && v.follow !== 'earth') mySky.track = byId[v.follow];
+        if (v.follow && v.follow !== 'earth' && byId[v.follow].rock === undefined) mySky.track = byId[v.follow];
         if (v.fov) app.scope.fov = v.fov;
         then?.();
       },
@@ -203,7 +204,8 @@ export function openView(v, { now = false, place = null, then } = {}) {
         ownPlace();
         setSwitches(v.show);
         if (v.days !== null) setTime(v);
-        if (v.follow && v.follow !== standing().world) stand.track = byId[v.follow];
+        if (v.follow && v.follow !== standing().world && byId[v.follow].rock === undefined)
+          stand.track = byId[v.follow];
         then?.();
       },
       failed: then,
@@ -237,7 +239,7 @@ export function openView(v, { now = false, place = null, then } = {}) {
     setScaleNow(v.scale);
     setTime(v);
     moveClock(v.days ?? state.days);
-    const b = byId[v.where];
+    const b = worldNamed(v.where);
     if (!b) showSystem(v.look, v.to);
     else if (b.kind === 'craft' && !legAt(b.id, toTDB(state.days)))
       focusOn(b); // not flying then: goes to its best moment
@@ -245,7 +247,7 @@ export function openView(v, { now = false, place = null, then } = {}) {
       app.focus = b;
       selectBody(b);
       controls.enablePan = false;
-      if (b.kind === 'craft') updateSystem(state.days); // some are only placed once they are chosen
+      if (b.kind === 'craft' || b.rock !== undefined) updateSystem(state.days); // some are only placed once they are chosen
       aim(b, v);
     }
     then?.();

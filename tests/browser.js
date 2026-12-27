@@ -18,6 +18,7 @@ import {
   checkSources,
   checkSourcesKey,
 } from './journey-steps.js';
+import { checkBelt } from './belt-steps.js';
 import { checkStops } from './stand-steps.js';
 import { checkRide, checkRideStarts, checkUniverse } from './universe-steps.js';
 
@@ -383,6 +384,7 @@ try {
   for (const [when, what] of Object.entries(right))
     if (heard[when] !== what) problems.push(`sound, ${when}: ${heard[when]} instead of ${what}`);
   // Real presses start the music, so these come after the sound.
+  await checkBelt({ run, send, wait, expect: (fine, text) => fine || problems.push(text) });
   if (!process.env.SKIP_UNIVERSE)
     for (const check of [checkRide, checkRideStarts])
       await check({ run, send, expect: (fine, text) => fine || problems.push(text) });

@@ -2,7 +2,7 @@
    LABELS, ORBIT VISIBILITY, PICKING
    ===================================================================== */
 import * as THREE from 'three';
-import { DEG } from '../core/constants.js';
+import { DEG, smooth } from '../core/constants.js';
 import { touch } from '../core/layout.js';
 import { app, bodies, byId, state } from '../core/state.js';
 import { MOON_DEFS } from '../data/bodies.js';
@@ -15,6 +15,7 @@ import { crafts, updateCraftLook } from '../scene/spacecraft.js';
 import { sky } from '../scene/stars.js';
 import { afterVisit, visit } from '../ui/places.js';
 import { focusOn } from './camera.js';
+import { dotNamed, hoverDot, tapDot, updateDotName } from './dots.js';
 import { moonInView, thinMoonLabels } from './moon-labels.js';
 import { placeUnder, updatePlaces } from './places.js';
 import { _v, _v2 } from './update.js';
@@ -55,6 +56,8 @@ export function updateVisibility() {
       b.orbitLine.visible = state.show.orbits && !app.scope && (b.kind !== 'moon' || moonInView(b));
       b.orbitLine.material.uniforms.uOpacity.value =
         b === app.selected ? 0.95 : b.kind === 'moon' ? 0.4 : isSel ? 0.65 : 0.5;
+      // The line is made of straight pieces, which miss a world this small by far more than its size.
+      if (b.rock !== undefined) b.orbitLine.material.uniforms.uOpacity.value *= 1 - smooth(4, 30, pixelRadius(b));
     }
     if (b.axis) b.axis.visible = state.show.axes && !app.scope;
     if (b.veil) b.mat.uniforms.uMap.value = state.show.clouds ? b.veil.over : b.veil.under;
@@ -86,6 +89,7 @@ export function updateVisibility() {
     app.belts.kuiper.visible = state.show.kuiper && !app.scope;
   }
   if (sky) sky.userData.mw.visible = state.show.sky;
+  updateDotName();
   afterVisit();
   updatePlaces();
 }
@@ -137,13 +141,17 @@ export function tapAt(x, y, finger) {
   const place = placeUnder(x, y);
   if (place) return visit(place);
   const b = pick(x, y, finger ? 30 : 0);
+  if (!b && tapDot(x, y, finger)) return;
   // Close to a world, a click on bare ground shows its card but does not carry you away from there.
   const near = b && b === app.focus && camera.position.distanceTo(b.pos) < b.R * 2.2;
   if (b) inSky() ? lookAtBody(b.id) : standing() ? lookFrom(b.id) : focusOn(b, { fly: !near });
 }
 let hoverTick = 0;
 renderer.domElement.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'touch' || ++hoverTick % 3) return;
-  renderer.domElement.style.cursor =
-    placeUnder(e.clientX, e.clientY) || pick(e.clientX, e.clientY) ? 'pointer' : 'grab';
+  if (e.pointerType === 'touch') return;
+  const under = () => placeUnder(e.clientX, e.clientY) || pick(e.clientX, e.clientY);
+  hoverDot(e, () => !under());
+  if (++hoverTick % 3) return;
+  const over = under();
+  if (over || !dotNamed()) renderer.domElement.style.cursor = over ? 'pointer' : 'grab';
 });

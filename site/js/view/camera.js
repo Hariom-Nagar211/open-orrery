@@ -12,6 +12,7 @@ import { camera, controls } from '../render/renderer.js';
 import { endEvent, toast } from '../ui/events.js';
 import { selectBody, setSpeed } from '../ui/panels.js';
 import { fitScreen } from '../ui/sheet.js';
+import { wake } from '../scene/asteroid.js';
 import { focusCraft, rideTurn } from './ride.js';
 import { beginJourney } from '../deep/journey.js';
 import { PLANETS_VIEW, SHRUNK, SWITCH, farthest, zoomPace } from '../deep/range.js';
@@ -29,6 +30,7 @@ export function focusOn(b, { fly = true } = {}) {
     return;
   }
   endEvent();
+  if (b.rock !== undefined) wake(b);
   app.focus = b;
   selectBody(b);
   controls.enablePan = false;
@@ -37,7 +39,15 @@ export function focusOn(b, { fly = true } = {}) {
   const fromDir = _v.copy(camera.position).sub(b.pos).normalize();
   let dir;
   if (b.kind === 'star') dir = fromDir.clone();
-  else {
+  else if (b.rock !== undefined) {
+    // Light from the side brings out the shape: 60° from the Sun, on the side the camera comes from.
+    const toSun = _v2.copy(app.sun.pos).sub(b.pos).normalize();
+    dir = fromDir
+      .clone()
+      .addScaledVector(toSun, -fromDir.dot(toSun))
+      .add(new THREE.Vector3(0, 0.25, 0));
+    dir.normalize().multiplyScalar(0.87).addScaledVector(toSun, 0.5).normalize();
+  } else {
     const toSun = _v2.copy(app.sun.pos).sub(b.pos).normalize();
     dir = fromDir
       .clone()
