@@ -10,7 +10,7 @@ import { KM_TRUE, base64Bytes, clamp, eclToThree } from '../core/constants.js';
 import { loadJSON } from '../core/files.js';
 import { app, bodies, byId, state } from '../core/state.js';
 import { TINTS } from '../data/asteroids.js';
-import { scene } from '../render/renderer.js';
+import { camera, scene } from '../render/renderer.js';
 import { displayRadius, planetDistScale, turnBody } from '../view/update.js';
 import { BALL, compRadius, dressBody, makeLabel, sampleOrbit } from './bodies.js';
 
@@ -135,11 +135,15 @@ async function shapeUp(b) {
   b.mesh.geometry = g;
   b.measured = S;
   b.tall = most - 1; // how far its ends stick out, in radii
-  b.viewFactor *= 1 + 0.6 * b.tall;
-  const flight = app.camAnim;
-  if (flight?.body === b) {
-    flight.distFactor *= 1 + 0.6 * b.tall; // it arrived while the camera was on its way
-  }
+  // It may arrive while the camera is on its way, or already there after a link. Then the camera needs more room, unless
+  // the link or the visitor chose another distance.
+  const more = 1 + 0.6 * b.tall,
+    flight = app.camAnim,
+    away = camera.position.clone().sub(b.pos);
+  if (flight?.body === b) flight.distFactor *= more;
+  else if (app.focus === b && Math.abs(away.length() / (b.R * b.viewFactor) - 1) < 0.01)
+    camera.position.addScaledVector(away, more - 1);
+  b.viewFactor *= more;
   b.pole = S.pole;
   b.setPole();
   b.radius = S.km / 2;
