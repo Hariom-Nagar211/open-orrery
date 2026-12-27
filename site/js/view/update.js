@@ -35,8 +35,8 @@ import { axesFrame, poleFrame } from '../render/frames.js';
 import { LOOKS, topOf } from '../render/looks.js';
 import { bloom, camera, renderer } from '../render/renderer.js';
 import { turnRings } from '../render/rings.js';
-import { sunEye, updateSpots } from '../render/sun.js';
-import { updateMagnet } from '../sun/magnet.js';
+import { WIDE } from '../sun/corona.js';
+import { updateSun } from '../sun/view.js';
 import { updateAsteroids } from '../scene/asteroid.js';
 import { updateBelts } from '../scene/belts.js';
 import { rebuildMoonOrbit, rebuildPlanetOrbit } from '../scene/bodies.js';
@@ -239,30 +239,23 @@ export function updateUniforms(t) {
   const cam = camera.position;
   app.sun.mat.uniforms.uTime.value = t;
   app.sun.mat.uniforms.uCamRel.value.copy(cam).sub(app.sun.pos);
-  // Corona quad: faces the camera; grows to a minimum on-screen size when far away.
-  const camDist = cam.distanceTo(app.sun.pos);
-  const size = Math.max(app.sun.R * 9, (camDist * 0.05 * Math.tan((camera.fov * DEG) / 2)) / 0.4142);
+  // Corona: a square that faces the camera and grows to a minimum size on the screen when far away.
+  const { sun } = app,
+    camDist = cam.distanceTo(sun.pos),
+    size = Math.max(sun.R * 2 * WIDE, (camDist * 0.05 * Math.tan((camera.fov * DEG) / 2)) / 0.4142);
   // Far out in space the glow shrinks to that of a star, and deep/stars.js draws the Sun from then on.
-  const lone = smooth(2, 3.5, Math.log10(camDist / AU_TRUE));
-  app.sun.corona.visible = lone < 1;
-  app.sun.corona.position.copy(app.sun.pos);
-  app.sun.corona.quaternion.copy(camera.quaternion);
-  app.sun.corona.scale.setScalar(size * (1 - 0.8 * lone));
-  app.sun.corona.material.uniforms.uTime.value = t;
-  app.sun.corona.material.uniforms.uDisk.value = (2 * app.sun.R) / size;
-  // Ease the bloom off as the Sun fills the view, so the photosphere detail is not washed out.
-  const close = smooth(10, 50, pixelRadius(app.sun));
+  const lone = smooth(2, 3.5, Math.log10(camDist / AU_TRUE)),
+    drawn = size * (1 - 0.8 * lone);
+  sun.corona.visible = lone < 1;
+  sun.corona.position.copy(sun.pos);
+  sun.corona.quaternion.copy(camera.quaternion);
+  sun.corona.scale.setScalar(drawn);
+  sun.corona.material.uniforms.uDisk.value = (2 * sun.R) / drawn;
+  // Ease the bloom off as the Sun fills the view, so that its details are not washed out.
+  const close = smooth(10, 50, pixelRadius(sun));
   bloom.strength = 0.85 - 0.6 * close;
-  app.sun.mat.uniforms.uGlow.value = 1.9 - 1.15 * close;
-  const near = pixelRadius(app.sun) > 30;
-  updateSpots(app.selected === app.sun || near);
-  updateMagnet(
-    t,
-    near,
-    app.sun.mat.uniforms.uEyes.value,
-    sunEye(),
-    (2 * Math.tan((camera.fov * DEG) / 2)) / renderer.domElement.height,
-  );
+  sun.mat.uniforms.uGlow.value = 1.9 - 1.0 * close;
+  updateSun(t);
 
   for (const b of bodies) {
     if (b.kind === 'star') continue;

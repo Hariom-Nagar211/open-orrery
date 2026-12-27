@@ -21,18 +21,9 @@ import { LOOKS, topOf } from '../render/looks.js';
 import { TEX } from '../render/maps.js';
 import { scene } from '../render/renderer.js';
 import { makeRings } from '../render/rings.js';
-import {
-  CORONA_FS,
-  CORONA_VS,
-  HALO_FS,
-  HALO_VS,
-  ORBIT_FS,
-  ORBIT_VS,
-  PLANET_FS,
-  PLANET_VS,
-  SUN_VS,
-} from '../render/shaders.js';
+import { HALO_FS, HALO_VS, ORBIT_FS, ORBIT_VS, PLANET_FS, PLANET_VS, SUN_VS } from '../render/shaders.js';
 import { SUN_FS } from '../render/sun-shaders.js';
+import { buildCorona } from '../sun/corona.js';
 import { SPOTS, fieldTexture } from '../render/sun.js';
 import { focusOn } from '../view/camera.js';
 
@@ -281,18 +272,7 @@ export function buildSun() {
   b.tilt.add(b.mesh);
   b.axis = makeAxis();
   b.tilt.add(b.axis);
-  b.corona = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1),
-    new THREE.ShaderMaterial({
-      vertexShader: CORONA_VS,
-      fragmentShader: CORONA_FS,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: { uTime: { value: 0 }, uDisk: { value: 0.2 } },
-    }),
-  );
-  b.corona.renderOrder = 1;
+  b.corona = buildCorona();
   scene.add(b.corona);
   makeLabel(b);
   bodies.push(b);

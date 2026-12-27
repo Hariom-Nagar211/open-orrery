@@ -555,40 +555,6 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   #include <logdepthbuf_vertex>
 }`;
-export const CORONA_VS = /* glsl */ `
-#include <common>
-#include <logdepthbuf_pars_vertex>
-varying vec2 vUv;
-void main() {
-  vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  #include <logdepthbuf_vertex>
-}`;
-export const CORONA_FS = /* glsl */ `
-#include <logdepthbuf_pars_fragment>
-uniform float uTime;
-uniform float uDisk;   // solar radius in units of the quad's half-size
-varying vec2 vUv;
-${GLSL_SNOISE}
-void main() {
-  #include <logdepthbuf_fragment>
-  vec2 c = vUv - 0.5;
-  float r = length(c) * 2.0;
-  if (r > 1.0) discard;
-  float x = max(r / uDisk, 1.0);
-  float ang = atan(c.y, c.x);
-  float edge = (1.0 - smoothstep(0.55, 1.0, r));
-  // Broad streamers of uneven length, wider than they are bright, as seen during total eclipses.
-  float st = snoise(vec3(cos(ang), sin(ang), uTime * 0.01) * 1.4) * 0.5 + snoise(vec3(cos(ang), sin(ang), 5.0 + uTime * 0.015) * 3.1) * 0.25 + 0.5;
-  float glow = pow(1.0 / x, mix(4.6, 2.4, clamp(st, 0.0, 1.0)));
-  float halo = exp(-(x - 1.0) * 7.0);
-  float far = (1.0 - smoothstep(0.02, 0.15, uDisk));      // starburst glare when seen from afar
-  float spikes = pow(abs(cos(ang * 2.0)), 60.0) + pow(abs(sin(ang * 2.0)), 60.0);
-  vec3 col = (vec3(1.0, 0.86, 0.68) * glow * 0.42 + vec3(1.0, 0.78, 0.5) * halo * 0.5) * (1.0 - smoothstep(0.35, 1.0, r));
-  col += vec3(1.0, 0.9, 0.75) * far * (exp(-r * 9.0) * 1.2 + spikes * exp(-r * 4.0) * 0.35);
-  gl_FragColor = vec4(col, 1.0);
-}`;
-
 export const ORBIT_VS = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>

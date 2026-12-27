@@ -64,7 +64,8 @@ export function* linesOf(field, most = 520) {
     const out = b[0] * x + b[1] * y + b[2] * z,
       strong = Math.abs(out),
       worth = strong / (0.02 + rank) ** 1.25;
-    if (worth > 30) starts.push({ x, y, z, i, rank, strong, worth, way: out > 0 ? 1 : -1 });
+    // The dark cores of spots are too cool for loops that glow.
+    if (worth > 30 && strong < 650) starts.push({ x, y, z, i, rank, strong, worth, way: out > 0 ? 1 : -1 });
   });
   yield;
   starts.sort((p, q) => q.worth - p.worth);
@@ -76,7 +77,7 @@ export function* linesOf(field, most = 520) {
     const got = follow(field, [s.x * 1.001, s.y * 1.001, s.z * 1.001], s.way);
     if (got.lost || (got.open && open >= most * 0.2)) continue;
     const e = even(got.line);
-    if (e.length < 0.03) continue;
+    if (e.length < 0.07) continue;
     open += got.open;
     lines.push({ ...e, open: got.open, strong: s.strong, rank: s.rank });
   }
@@ -112,7 +113,7 @@ export function neutralLines(field, most = 14) {
     for (let i = 0; i < N_LON; i++) {
       const cross = [edge(j, i, 0), edge(j, i + 1, 1), edge(j + 1, i, 0), edge(j, i, 1)].filter(Boolean);
       if (cross.length !== 2) continue;
-      const n = links.push({ a: cross[0], b: cross[1], cell: Math.floor(i / (N_LON / 12)), used: false }) - 1;
+      const n = links.push({ a: cross[0], b: cross[1], cell: Math.floor(i / (N_LON / 18)), used: false }) - 1;
       for (const c of cross) ends.set(c.key, [...(ends.get(c.key) || []), n]);
     }
   const pieces = [];
@@ -140,7 +141,7 @@ export function neutralLines(field, most = 14) {
       points: e.points,
       length: e.length,
       strong: steep,
-      worth: steep * Math.min(0.5, e.length),
+      worth: steep * Math.min(0.4, e.length),
     });
   }
   return pieces.sort((p, q) => q.worth - p.worth).slice(0, most);

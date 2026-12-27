@@ -8,6 +8,7 @@ import { app, state } from '../core/state.js';
 import { N_LAT, N_LON, fieldAbove, loadField, mapped, surfaceFromSpots, surfaceOn } from '../astro/sunfield.js';
 import { POINTS, linesOf, neutralLines } from '../astro/sunlines.js';
 import { LOOP_FS, LOOP_VS, PROMINENCE_FS, PROMINENCE_VS } from '../render/sun-shaders.js';
+import { setShape, shapeOf } from './corona.js';
 import { spotsOf, sunspotsNow } from '../render/sun.js';
 
 export const FLARES = 4; // drawn at once
@@ -42,9 +43,10 @@ function* work(days) {
   yield;
   const field = yield* fieldAbove(grid);
   const lines = yield* linesOf(field),
-    clouds = neutralLines(field);
+    clouds = neutralLines(field, 9);
   yield;
-  return { days, from: from || 'spots', grid, field, lines, clouds };
+  const shape = yield* shapeOf(field);
+  return { days, from: from || 'spots', grid, field, lines, clouds, shape };
 }
 
 function loopMesh(lines) {
@@ -136,6 +138,7 @@ function cloudMesh(clouds) {
   );
 }
 function show(done) {
+  setShape(done.shape);
   Object.assign(magnet, { field: done.field, grid: done.grid, days: done.days, from: done.from });
   const group = new THREE.Group();
   group.add(cloudMesh(done.clouds), loopMesh(done.lines));
