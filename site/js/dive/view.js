@@ -465,7 +465,7 @@ export function updateDive(now) {
     g.update(eye, _turn);
   }
   showSize(g, now);
-  $('scope-text').textContent = dive.fall ? `${place.name} · ${far(height)} away` : `${place.name} · ${where()}`;
+  $('scope-text').textContent = dive.fall ? `${place.name} · ${far(eye.length())} away` : `${place.name} · ${where()}`;
   $('scope-fov').textContent = '';
 }
 const far = (m) =>
