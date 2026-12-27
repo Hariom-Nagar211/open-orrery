@@ -36,6 +36,7 @@ export const state = {
     clouds: true,
     craft: true,
     detail: true,
+    eyes: false, // the Sun as eyes would see it
   },
 };
 export const bodies = []; // every clickable body

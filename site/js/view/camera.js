@@ -3,7 +3,7 @@
    ===================================================================== */
 import * as THREE from 'three';
 import { AU_TRUE, easeInOut, geo } from '../core/constants.js';
-import { app, state } from '../core/state.js';
+import { app, byId, state } from '../core/state.js';
 import { fingers } from './gestures.js';
 import { updateSkyView } from '../ground/view.js';
 import { updateStandView } from '../stand/view.js';
@@ -39,7 +39,7 @@ export function focusOn(b, { fly = true } = {}) {
   const R = displayRadius(b);
   const fromDir = _v.copy(camera.position).sub(b.pos).normalize();
   let dir;
-  if (b.kind === 'star') dir = fromDir.clone();
+  if (b.kind === 'star') dir = recordedSide();
   else if (b.rock !== undefined) {
     // Light from the side brings out the shape: 60° from the Sun, on the side the camera comes from.
     const toSun = _v2.copy(app.sun.pos).sub(b.pos).normalize();
@@ -59,6 +59,16 @@ export function focusOn(b, { fly = true } = {}) {
   }
   startFlight(b, dir, R * b.viewFactor * fitScreen(b.rings ? 0.95 : 0.75));
 }
+// The spots and flares of the Sun were recorded from Earth. Seen a little from the side, so that Earth and Moon are not in the way.
+export const recordedSide = () =>
+  byId.earth.pos
+    .clone()
+    .sub(app.sun.pos)
+    .setY(0)
+    .normalize()
+    .applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.4)
+    .add(new THREE.Vector3(0, 0.16, 0))
+    .normalize();
 export function startFlight(body, dirEnd, distEnd) {
   app.lastWide = 0;
   const off = camera.position.clone().sub(controls.target);

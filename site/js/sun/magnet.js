@@ -4,6 +4,7 @@
    anew, a few milliseconds in every picture, and the new loops fade in over the old ones.
    ===================================================================== */
 import * as THREE from 'three';
+import { touch } from '../core/layout.js';
 import { app, state } from '../core/state.js';
 import { N_LAT, N_LON, fieldAbove, loadField, mapped, surfaceFromSpots, surfaceOn } from '../astro/sunfield.js';
 import { POINTS, linesOf, neutralLines } from '../astro/sunlines.js';
@@ -41,7 +42,7 @@ function* work(days) {
   const grid = from ? surfaceOn(days, maps) : surfaceFromSpots(spots, spotsOf, yearOf(days));
   yield;
   const field = yield* fieldAbove(grid);
-  const lines = yield* linesOf(field),
+  const lines = yield* linesOf(field, touch() ? 260 : 520),
     clouds = neutralLines(field, 9);
   yield;
   const shape = yield* shapeOf(field);

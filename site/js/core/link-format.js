@@ -29,6 +29,7 @@ const SWITCHES = {
   lines: 'lines',
   names: 'names',
   places: 'places',
+  eyes: 'eyes',
 };
 const LONGEST = 1000;
 

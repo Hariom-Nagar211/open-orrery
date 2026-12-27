@@ -26,6 +26,7 @@ import { cutTo, endEvent, playEvent, setScaleNow, throughBlack } from '../ui/eve
 import { selectBody, setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
 import { cloudsLifted, liftClouds } from '../ui/places.js';
 import {
+  recordedSide,
   chosenSpeed,
   focusOn,
   holdGround,
@@ -108,8 +109,12 @@ export function takeView() {
 // ---------- And back ----------
 function setSwitches(show, sky) {
   // "Sharper maps" stays as it is: it decides whether this browser talks to other servers.
-  for (const key in USUAL)
-    if (key !== 'detail') $('tg-' + key).checked = state.show[key] = show[key] ?? (sky ? state.show[key] : USUAL[key]);
+  for (const key in USUAL) {
+    if (key === 'detail') continue;
+    state.show[key] = show[key] ?? (sky ? state.show[key] : USUAL[key]);
+    const box = $('tg-' + key); // the view of the Sun has a button on its card instead
+    if (box) box.checked = state.show[key];
+  }
   if (sky) for (const key of SKY_SWITCHES) if (key in show) $('tg-' + key).checked = mySky[key] = show[key];
 }
 function setTime(v) {
@@ -155,8 +160,15 @@ function aim(b, v) {
   else if (v.look) [dir, dist] = [toward(v.look), v.look[2] * R];
   else if (b.kind === 'craft') [dir, dist] = [rideDirection(b), viewDistance(b)];
   else {
-    dir = b.kind === 'star' ? OVERVIEW.clone() : app.sun.pos.clone().sub(b.pos).normalize();
-    dir.add(new THREE.Vector3(0.3, 0.3, 0)).normalize();
+    dir =
+      b.kind === 'star'
+        ? recordedSide()
+        : app.sun.pos
+            .clone()
+            .sub(b.pos)
+            .normalize()
+            .add(new THREE.Vector3(0.3, 0.3, 0))
+            .normalize();
     dist = R * b.viewFactor;
   }
   cutTo(b, dir, Math.max(dist, b.mesh ? R * (1 + closest(b, dir)) : R));

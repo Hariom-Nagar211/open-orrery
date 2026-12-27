@@ -343,7 +343,7 @@ void main() {
     col = light * mix(warm, vec3(0.93, 0.96, 1.0), uPearl) * (1.0 - smoothstep(0.55, 1.0, r)) * (1.0 - uEyes) * large;
     col += min(cloud, 2.5) * 0.9 * mix(vec3(1.0, 0.62, 0.36), vec3(1.0), uPearl) * rim * (1.0 - uEyes);
     // To eyes there is only glare.
-    col += uEyes * large * vec3(1.0, 0.95, 0.86) * (0.55 * exp(-(x - 1.0) * 6.0) + 0.3 * pow(x, -3.0)) * rim;
+    col += uEyes * large * vec3(1.0, 0.95, 0.86) * (0.4 * exp(-(x - 1.0) * 6.0) + 0.3 * pow(x, -3.0)) * rim;
   }
   // From far away, a brilliant star.
   float spikes = pow(abs(cos(ang * 2.0)), 60.0) + pow(abs(sin(ang * 2.0)), 60.0);

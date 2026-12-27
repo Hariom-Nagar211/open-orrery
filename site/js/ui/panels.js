@@ -16,6 +16,9 @@ import { inSky } from '../ground/state.js';
 import { openSky } from '../ground/view.js';
 import { bloom, camera, composer, controls, labelRenderer, renderer } from '../render/renderer.js';
 import { cloudsNow } from '../render/earth-day.js';
+import { className, lightOf } from '../astro/flares.js';
+import { flareOf } from '../sun/flares.js';
+import { magnet } from '../sun/magnet.js';
 import { sunspotsNow } from '../render/sun.js';
 import { crafts } from '../scene/spacecraft.js';
 import { asteroidCard, updateAsteroidLive } from './asteroid-card.js';
@@ -83,7 +86,7 @@ export function selectBody(b) {
     v ? `<div class="stat${wide ? ' wide' : ''}"><div class="k">${k}</div><div class="v">${v}</div></div>` : '';
   const liveRows =
     b.kind === 'star'
-      ? `<div class="live-row"><span>Distance from Earth</span><span id="lv-earth">—</span></div><div class="live-row"><span>Light travel to Earth</span><span id="lv-light">—</span></div><div class="live-row"><span>Sunspot groups</span><span id="lv-spots">—</span></div>`
+      ? `<div class="live-row"><span>Distance from Earth</span><span id="lv-earth">—</span></div><div class="live-row"><span>Light travel to Earth</span><span id="lv-light">—</span></div><div class="live-row"><span>Sunspot groups</span><span id="lv-spots">—</span></div><div class="live-row"><span>Strongest flare in 24 hours</span><span id="lv-flare">—</span></div><div class="live-row"><span>Magnetic field</span><span id="lv-field">—</span></div>`
       : b.kind === 'moon'
         ? `<div class="live-row"><span>Distance from ${parentName}</span><span id="lv-parent">—</span></div><div class="live-row"><span>Orbital speed</span><span id="lv-speed">—</span></div><div class="live-row"><span>Distance from ${b.id === 'moon' ? 'Sun' : 'Earth'}</span><span id="lv-earth">—</span></div>`
         : `<div class="live-row"><span>Distance from Sun</span><span id="lv-sun">—</span></div><div class="live-row"><span>Orbital speed</span><span id="lv-speed">—</span></div>${b.id === 'earth' ? '<div class="live-row"><span>Clouds photographed</span><span id="lv-clouds">—</span></div>' : '<div class="live-row"><span>Distance from Earth</span><span id="lv-earth">—</span></div><div class="live-row"><span>Light travel to Earth</span><span id="lv-light">—</span></div>'}`;
@@ -94,6 +97,7 @@ export function selectBody(b) {
     </div>
     <div class="info-desc">${i.desc}</div>
     ${b.id === 'saturn' ? `<div class="section-title">Dive into the rings</div><div class="info-actions wrap">${DIVES.map((d) => `<button class="text-btn" data-dive="${d.id}">${d.name}</button>`).join('')}</div>` : ''}
+    ${b.kind === 'star' ? '<div class="info-actions wrap"><button class="text-btn" id="info-eyes">Show it as eyes would see it</button></div>' : ''}
     <div id="info-places"></div>
     <div class="section-title lead-title">Live · simulation time</div>
     <div class="live lead">${liveRows}</div>
@@ -126,6 +130,11 @@ export function selectBody(b) {
   $('info-release').addEventListener('click', releaseCamera);
   for (const x of $('info-content').querySelectorAll('[data-dive]'))
     x.addEventListener('click', () => enterDive(x.dataset.dive));
+  if (b.kind === 'star')
+    $('info-eyes').addEventListener('click', () => {
+      state.show.eyes = !state.show.eyes;
+      updateLive(true);
+    });
   if (b.parentBody) $('info-parent').addEventListener('click', () => focusOn(b.parentBody));
   updateLive(true);
   listPlaces(b);
@@ -158,6 +167,18 @@ function spotsInWords(groups) {
   const size = groups[0].area / 42;
   return `${groups.length} · largest ${size < 1.5 ? 'about 1 Earth disk' : `${Math.round(size)} Earth disks`}`;
 }
+function flareInWords(f) {
+  if (f === undefined) return '—';
+  if (!f) return f === null ? 'no record' : 'none strong';
+  const at = new Date(J2000_MS + f.peak * DAY_MS).toISOString().slice(11, 16);
+  return `${className(f.watts)}, peak ${at} UTC${lightOf(f, state.days) > 0.12 ? ' · now' : ''}`;
+}
+function fieldInWords(groups) {
+  if (!magnet.from) return '—';
+  if (magnet.from === true) return 'measured (NASA)';
+  if (magnet.from === 'late') return 'newest map (NASA)';
+  return groups ? 'worked out from the spots' : 'typical quiet Sun';
+}
 let liveTimer = 0;
 export function updateLive(force) {
   const now = performance.now();
@@ -182,7 +203,11 @@ export function updateLive(force) {
   if (b.kind === 'star') {
     set('lv-earth', `${(dEarthKm / AU_KM).toFixed(5)} AU · ${fmtKm(dEarthKm)}`);
     set('lv-light', fmtLight(dEarthKm / C_KM_S));
-    set('lv-spots', spotsInWords(sunspotsNow(state.days)));
+    const groups = sunspotsNow(state.days);
+    set('lv-spots', spotsInWords(groups));
+    set('lv-flare', flareInWords(flareOf(state.days)));
+    set('lv-field', fieldInWords(groups));
+    $('info-eyes').textContent = state.show.eyes ? 'Show it as telescopes do' : 'Show it as eyes would see it';
   } else if (b.kind === 'moon') {
     set('lv-parent', fmtKm(b.distKm));
     const v = orbitalSpeed((t) => moonVector(b.id, t), b.P * 1e-4);

@@ -936,7 +936,7 @@ const voyager2 = (unseen) =>
 export const SURFACES = {
   sun: [
     false,
-    'Painted by a shader, but the sunspots are real: each larger group at its measured place and size on this day, from the daily records of the Greenwich observatory (from 1874), the US Air Force and NOAA. Those cover the side facing Earth, so the far side shows none, and neither do dates outside the record. How a group divides into spots, and their outlines, are drawn. The corona is far brighter here than it is.',
+    'The boiling surface is drawn, with cells of their true size, about 1,000 km, but moving far faster than life. What it is drawn from is real. <b>Sunspots</b>: each larger group at its measured place and size on this day, from the daily records of the Greenwich observatory (from 1874), the US Air Force and NOAA. <b>Magnetic field</b>: the maps of NASA’s Solar Dynamics Observatory from April 2010 on, one for each turn of the Sun. Loops, prominences and corona follow the field worked out from them. Before 2010 it is worked out from the spots and the Sun’s cycle. <b>Flares</b>: at the minute, place and strength that the satellites of NOAA recorded since 1975; one without a recorded place is shown at the largest group. The clouds they throw out are drawn. The far side was not in view: it shows no spots, and its field is up to two weeks old. The colors are those of pictures in ultraviolet light, and the corona is far brighter here than it is: to eyes the Sun is a plain white disk.',
   ],
   mercury: [
     true,

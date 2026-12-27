@@ -12,13 +12,16 @@ import { FLARES, spotsOf, sunspotsNow } from '../render/sun.js';
 import { BLASTS } from './corona.js';
 import { flareLights } from './magnet.js';
 
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const SHORT = 2.6, // seconds a flare is seen at least
   OUT = 7, // seconds for a cloud to cross the corona when time runs fast
   SPEED = 1.35; // solar radii in ten minutes: about 1,500 km/s, usual for a strong one
 let record = null,
   fresh = [],
+  freshAt = 0, // the day it was asked for
   asked = 0,
   askedNow = 0,
+  flashed = 0,
   before = NaN,
   shown = []; // { flare, at (direction), run, since (seconds), size }
 let ropes = null;
@@ -35,22 +38,21 @@ function want(now) {
   if (!record || Math.abs(state.days - today) > 8 || !state.show.detail || (askedNow && now - askedNow < 600)) return;
   askedNow = now;
   freshFlares().then(
-    (l) => (fresh = l.filter((f) => f.peak > record.list.at(-1).peak + 0.01)),
+    (l) => {
+      fresh = l.filter((f) => f.peak > record.list.at(-1).peak + 0.01);
+      freshAt = Date.now() / 864e5 - 10957.5;
+    },
     () => {},
   );
 }
-// Flares that shine at this moment, strongest first; for the panel too. undefined: not loaded, null: no record for this day.
-export function flaresNow(days) {
+// The strongest flare of the last 24 hours, for the panel. undefined: not loaded, null: no record for this day, false: none.
+export function flareOf(days) {
   if (!record) return undefined;
-  const end = Math.max(record.to + 1, fresh.at(-1)?.end ?? 0);
-  if (days < record.from || days > Math.max(end, fresh.length ? Date.now() / 864e5 - 10957.5 : 0)) return null;
-  return around(days, days).filter((f) => lightOf(f, days) > 0.12);
+  const known = days >= record.from && days <= record.to + 1,
+    lately = freshAt && days > freshAt - 6 && days < freshAt + 0.02;
+  if (!known && !lately) return null;
+  return around(days - 1, days).find((f) => f.start <= days && f.peak > days - 1) ?? false;
 }
-// The strongest flare of the day so far, or of the last 24 hours.
-export const strongestOf = (days) => {
-  const l = around(days - 1, days).filter((f) => f.peak <= days && f.peak > days - 1);
-  return l.sort((a, b) => b.watts - a.watts)[0];
-};
 function around(from, to) {
   const out = [];
   for (const list of [record?.list ?? [], fresh])
@@ -121,14 +123,18 @@ export function updateFlares(now, dt, near, eyes, pixel) {
       if (shown.some((s) => s.flare === f)) continue;
       const passed = Math.abs(step) < 4 && f.peak > Math.min(before, days) && f.peak <= Math.max(before, days);
       if (!passed && lightOf(f, days) < 0.02) continue;
+      // Weeks in seconds: not one flash after another, but some, and every one of class X.
+      const fast = passed && Math.abs(step) > 0.002;
+      if (fast && now - flashed < (calm.matches ? 2.5 : 0.35) && (calm.matches || f.watts < 1e-4)) continue;
       const place = placeOf(f);
+      if (place && fast) flashed = now;
       if (place)
         shown.push({
           flare: f,
           ...place,
           age: passed ? 0 : SHORT,
           size: sizeOf(f.watts),
-          fast: passed && Math.abs(step) > 0.002,
+          fast,
         });
       if (shown.length > 24) break;
     }
@@ -137,7 +143,8 @@ export function updateFlares(now, dt, near, eyes, pixel) {
   for (const s of shown) {
     s.age += dt;
     // The recorded light, or the quick flash for eyes that watch days go by.
-    const flash = s.age < 0.35 ? s.age / 0.35 : Math.exp(-(s.age - 0.35) * 1.5);
+    const rise = calm.matches ? 1.4 : 0.35,
+      flash = s.age < rise ? s.age / rise : Math.exp(-(s.age - rise) * 1.5);
     s.light = Math.max(lightOf(s.flare, days), s.fast && s.age < 5 ? flash : 0) * s.size;
     const strong = s.flare.watts > 6e-5,
       real = (days - s.flare.start) * 144 * SPEED;
@@ -150,7 +157,7 @@ export function updateFlares(now, dt, near, eyes, pixel) {
   for (let i = 0; i < FLARES; i++) {
     const s = shown[i];
     // Flickers a little, as the field snaps in one place after another.
-    const light = s ? s.light * show * (0.9 + 0.1 * Math.sin(now * 13 + i)) : 0;
+    const light = s ? s.light * show * (calm.matches ? 1 : 0.9 + 0.1 * Math.sin(now * 13 + i)) : 0;
     if (s) face[i].set(s.at.x, s.at.y, s.at.z, light);
     else face[i].w = 0;
     if (s) app.sun.mat.uniforms.uFlareRun.value[i].copy(s.run);
