@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { enterStand } from '../stand/view.js';
 import { bodyKm, craftKm, legAt, legPosition, toTDB } from '../astro/orbits.js';
 import { AU_KM, C_KM_S, DAY_MS, J2000_MS, DEG, clamp } from '../core/constants.js';
 import { $, MON, fmtKm, fmtLight } from '../core/format.js';
@@ -222,10 +223,12 @@ function showEventCard(e) {
     <div class="info-head"><div><div class="info-name">${e.title}</div><div class="info-type">${eventDate(e)}</div></div></div>
     <div class="info-desc">${e.text}</div>
     ${live ? `<div class="section-title">${c.name} · live</div><div class="live">${live}</div>` : ''}
+    ${e.stand ? '<div class="info-actions"><button class="text-btn main" id="ev-stand">Land with them</button></div>' : ''}
     <div class="info-actions"><button class="text-btn" id="ev-replay">Replay</button><button class="text-btn" id="ev-leave">Leave event</button></div>
     ${e.scope ? '<div class="source" style="margin-top:12px"><span class="for-keys">Scroll</span><span class="for-touch">Pinch</span> to zoom. Sizes and distances are real here, so this is how big things look in the sky.</div>' : ''}`;
   $('info').classList.add('open');
   toTop();
+  $('ev-stand')?.addEventListener('click', () => enterStand(e.stand));
   $('ev-replay').addEventListener('click', () => playEvent(e));
   $('ev-leave').addEventListener('click', () => {
     $('info').classList.remove('open');

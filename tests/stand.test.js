@@ -101,7 +101,7 @@ test('Earth covers the Sun at Apollo 17 during lunar eclipses, and only then', (
 });
 
 test('every stop says what it is and where that comes from', () => {
-  assert.equal(new Set(STOPS.map((s) => s.id)).size, 6);
+  assert.equal(new Set(STOPS.map((s) => s.id)).size, 7);
   for (const s of STOPS)
     for (const key of ['site', 'name', 'text', 'moment', 'when']) assert.ok(s[key], `${s.id}: ${key}`);
   for (const s of STOPS) assert.match(s.source.url, /^https:/);

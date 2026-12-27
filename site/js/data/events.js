@@ -173,6 +173,7 @@ export const EVENTS = [
     speed: 3,
     focus: 'moon',
     over: [0.674, 23.473],
+    stand: 'apollo11', // a stop of data/stops.js, to be there
     dist: 1.5,
     text: 'You are above the Sea of Tranquility at 20:17 UTC, when Neil Armstrong and Buzz Aldrin touched down in the middle of this view. It was early morning there, so the shadows were long and showed them the rocks to avoid.',
   },

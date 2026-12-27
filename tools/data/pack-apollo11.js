@@ -215,8 +215,10 @@ const smoothed = band(midHeights, mid.n, mid.m, mid.step, 60, Infinity),
   gray = Buffer.from(
     each(mid, (x, y, q) => {
       const slope = q % mid.n ? (smoothed[q] - smoothed[q - 1]) / mid.step : 0,
-        tone = middle.soil[q] / usual / (1 + gain * slope);
-      return Math.max(0, Math.min(255, 128 * mix(1, tone, rim(mid, x, y, 250))));
+        // On steep slopes the photograph is black or white: nothing can be said about the soil there.
+        sure = ease((0.12 - Math.abs(slope)) / 0.06),
+        tone = mix(1, middle.soil[q] / usual / Math.max(0.4, 1 + gain * slope), sure);
+      return 128 * mix(1, Math.min(1.5, Math.max(0.7, tone)), rim(mid, x, y, 250));
     }).map(Math.round),
   );
 await sharp(gray, { raw: { width: mid.n, height: mid.m, channels: 1 } })

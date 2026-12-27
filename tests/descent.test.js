@@ -2,9 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { CODE, CODE_URL, WORDS, nowIn, secondsOf } from '../site/js/data/apollo11.js';
+import { seenFrom } from '../site/js/astro/stand.js';
+import { stopById } from '../site/js/data/stops.js';
 import { loadJSON } from '../site/js/core/files.js';
 import { CONTACT, START, daysAt, descent, secondsAt } from '../site/js/astro/descent.js';
-import { SHEETS, readSheets, writeSheets } from '../site/js/astro/sheets.js';
+import { SHEETS, readSheets, sunlit, writeSheets } from '../site/js/astro/sheets.js';
 const FOOT = 0.3048,
   path = await loadJSON('apollo11-descent.json'),
   at = descent(path),
@@ -66,7 +69,7 @@ test('before the takeover the path keeps to the calls, and joins the record with
   }
 });
 test('it stands still on the ground after touchdown, and never flies through a hill', () => {
-  assert.deepEqual([at(200).east, at(200).height, at(200).sink], [0, 0, 0]);
+  assert.deepEqual([at(210).east, at(210).height, at(210).sink], [0, 0, 0]);
   const { mid } = SHEETS;
   for (let t = -40; t < 139; t++) {
     const p = at(t),
@@ -91,4 +94,42 @@ test('packing the ground loses less than half a step', async () => {
   const back = await readSheets(await writeSheets(land));
   for (const k of Object.keys(SHEETS))
     for (let i = 0; i < 1e5; i += 97) assert.ok(Math.abs(back[k][i] - land[k][i]) < 1e-4);
+});
+
+test('a post throws a shadow away from the Sun, as long as its height asks for', () => {
+  const S = { n: 200, m: 41, step: 1 },
+    h = new Float32Array(S.n * S.m);
+  for (let j = 18; j < 23; j++) h[j * S.n + 100] = 10;
+  const long = (alt, az, way) => {
+    const lit = sunlit(h, S, alt, az, 0.27);
+    let n = 0;
+    while (lit[20 * S.n + 100 + way * (n + 1)] < 128) n++;
+    assert.equal(lit[20 * S.n + 100 - way * 3], 255);
+    return n;
+  };
+  assert.ok(Math.abs(long(10, 90, -1) - 10 / Math.tan((10 * Math.PI) / 180)) < 2);
+  assert.ok(Math.abs(long(20, 271, 1) - 10 / Math.tan((20 * Math.PI) / 180)) < 2);
+  // The Sun a little north of east: the shadow falls a little to the south.
+  const lit = sunlit(h, S, 10, 84, 0.27);
+  assert.ok(lit[25 * S.n + 60] < 128 && lit[17 * S.n + 60] === 255);
+});
+
+test('words and code come in order, and each at its second', () => {
+  for (const list of [WORDS, CODE])
+    for (let i = 1; i < list.length; i++) assert.ok(list[i].t > list[i - 1].t, list[i].said);
+  assert.equal(secondsOf('43:20'), 0);
+  assert.equal(nowIn(WORDS, -1000), null);
+  assert.equal(nowIn(WORDS, CONTACT + 0.2).said, 'CONTACT LIGHT.');
+  assert.match(nowIn(CODE, secondsOf('42:20')).lines.join(), /1201/);
+  assert.match(CODE_URL(CODE[1]), /Luminary099\/EXECUTIVE\.agc#L146$/);
+});
+test('the Sun was low in the east behind them, Earth high in the west ahead', () => {
+  const stop = stopById('apollo11'),
+    [sun, earth] = ['sun', 'earth'].map((id) => seenFrom(stop, id, daysAt(CONTACT)));
+  assert.ok(Math.abs(sun.alt - 10.7) < 0.1 && Math.abs(sun.az - 88.8) < 0.3, `${sun.alt} ${sun.az}`);
+  assert.ok(Math.abs(earth.alt - 59.2) < 0.3 && Math.abs(earth.az - 272) < 1, `${earth.alt} ${earth.az}`);
+});
+test('the stop begins with the GO for landing', () => {
+  const t = (Date.parse(`${stopById('apollo11').when}Z`) - Date.UTC(1969, 6, 20, 20, 15, 20)) / 1000;
+  assert.equal(t, START);
 });

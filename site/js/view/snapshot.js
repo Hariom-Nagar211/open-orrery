@@ -85,7 +85,7 @@ export function takeView() {
     v.sky = [mySky.az, mySky.alt];
     v.follow = mySky.track?.id ?? null;
   } else if (stop) {
-    v.sky = [stand.az, stand.alt];
+    v.sky = stand.ride ? null : [stand.az, stand.alt]; // in the lander the view follows the flight by itself
     v.follow = stand.track?.id ?? null;
   } else if (ring) {
     v.sky = [dive.az, dive.alt];

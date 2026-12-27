@@ -13,6 +13,24 @@ const ROVER = {
 };
 export const STOPS = [
   {
+    id: 'apollo11',
+    world: 'moon',
+    site: 'Apollo 11',
+    name: 'Tranquility Base',
+    lat: 0.67416,
+    lon: 23.47314,
+    radius: 1735.473,
+    eye: 1.6,
+    flight: true, // it begins above the ground and lands (astro/descent.js, land/)
+    when: '1969-07-20T20:14:14',
+    moment: 'The landing',
+    text: 'On 20 July 1969 Neil Armstrong and Buzz Aldrin became the first people to land on another world. The computer was steering toward a crater full of boulders, so Armstrong took over and flew on until he found a smooth place.',
+    source: {
+      text: 'Wagner et al. 2017, Icarus 283, 92',
+      url: 'https://doi.org/10.1016/j.icarus.2016.05.011',
+    },
+  },
+  {
     id: 'apollo17',
     world: 'moon',
     site: 'Apollo 17',

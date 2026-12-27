@@ -7,12 +7,12 @@
 export const TAKEOVER = Date.UTC(1969, 6, 20, 20, 15, 20),
   START = -66, // "3000 feet", and the GO for landing
   CONTACT = 139.9, // 102:45:39.9, NASA SP-4029
-  ENGINE_OFF = 141.4;
+  ENGINE_OFF = 141.4,
+  STEP_OUT = [185, 197]; // after "The Eagle has landed" the view goes down to where an astronaut's eyes would be
 const J2000 = Date.UTC(2000, 0, 1, 12),
   FOOT = 0.3048,
   WINDOW = 4.9, // the eyes of the crew above the ground, once they stood on it
-  OUTSIDE = 1.6,
-  STEP_OUT = [172, 182]; // after "The Eagle has landed"
+  OUTSIDE = 1.6;
 export const secondsAt = (days) => days * 86400 - (TAKEOVER - J2000) / 1000;
 export const daysAt = (t) => (t + (TAKEOVER - J2000) / 1000) / 86400;
 

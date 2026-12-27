@@ -39,6 +39,7 @@ Everything follows from one number, `state.days`: days since 2000-01-01 12:00 UT
 | `view/`   | Camera, labels, picking, what changes every frame       | all              |
 | `ground/` | The sky from your city                                  | all              |
 | `stand/`  | Standing on the Moon and Mars                           | all              |
+| `land/`   | Apollo 11's landing: its ground and its panel           | all              |
 | `deep/`   | The journey outward, to the edge of what can be seen    | all              |
 | `ui/`     | Panels, events, links, tour, sound                      | all              |
 
@@ -67,6 +68,8 @@ Everything follows from one number, `state.days`: days since 2000-01-01 12:00 UT
 **Give an asteroid its shape.** Add its number and its model at DAMIT to `MODELS` in `tools/data/pack-asteroid-shapes.js` and run it. A story goes into `STORIES` in `data/asteroids.js`. All 64,000 are dots in one draw call (`BELT_VS` in `render/shaders.js`); `scene/asteroid.js` turns the one being visited into a body and puts it away afterwards. `astro/asteroids.js` has two ways to find a place, a quick one for the dots and an exact one for the visited asteroid, and `BELT_VS` repeats the quick one. `tests/asteroids.test.js` compares both with JPL.
 
 **Add a stop on the ground.** Add it to `STOPS` in `data/stops.js` with a source for its position, then run `tools/data/pack-ground.js`. It downloads about 1 GB of measured heights and writes two small files.
+
+**Change Apollo 11's landing.** It is a stop like the others (`flight: true` in `data/stops.js`), only its eye follows the clock: `astro/descent.js` gives the place for every second, so pausing, going back and links work by themselves. What was said and which code ran is in `data/apollo11.js`; after changing a line of code, run `tools/data/check-apollo11-code.js`. The ground lies on square sheets (`astro/sheets.js`), and `land/ground.js` lays one round net over them, under the eye. `tests/descent.test.js` compares the path with the heights Aldrin called out.
 
 **Add a station to the journey outward.** Add it to `STATIONS` in `deep/stations.js`: a function that gives its place on any date, a text, and how far the camera stands. The panel, the keyboard and links follow by themselves. Add its published distance to `tests/journey.test.js`.
 

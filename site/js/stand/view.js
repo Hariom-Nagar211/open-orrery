@@ -3,6 +3,7 @@
    ===================================================================== */
 import * as THREE from 'three';
 import { MAG_NAKED, hidden, planetMagnitude } from '../astro/ground.js';
+import { STEP_OUT } from '../astro/descent.js';
 import { standFrame } from '../astro/stand.js';
 import { DEG, KM_TRUE, clamp, eclToThree, smooth } from '../core/constants.js';
 import { $ } from '../core/format.js';
@@ -20,6 +21,8 @@ import { pixelRadius } from '../view/labels.js';
 import { leaveScope } from '../view/telescope.js';
 import { _v, updateSystem } from '../view/update.js';
 import { standCard } from './card.js';
+import { buildLand } from '../land/ground.js';
+import { quitLanding } from '../land/panel.js';
 import { buildStand } from './scenery.js';
 import { STAND_EVENT, stand, standing } from './state.js';
 
@@ -30,7 +33,7 @@ export async function enterStand(id, { days = null, look = null, fov = null, the
   if (!stop) return;
   let built;
   try {
-    built = await buildStand(stop);
+    built = await (stop.flight ? buildLand : buildStand)(stop);
   } catch (err) {
     console.error(err);
     if (!wanted()) return;
@@ -96,7 +99,8 @@ export function quitStand() {
   byId[app.scope.from].group.visible = true;
   stand.ground?.dispose();
   stand.ground = null;
-  stand.track = null;
+  stand.track = stand.ride = stand.at = null;
+  quitLanding();
   sky.userData.stars.visible = true;
   sky.userData.mw.material.color.setScalar(0.5);
   for (const b of bodies) b.labelEl.style.opacity = '';
@@ -104,9 +108,27 @@ export function quitStand() {
 }
 // With the Sun to one side the land shows its shape best.
 function firstLook() {
+  if (standing().flight) return ride();
   const s = altAz(_v.copy(app.sun.pos).sub(camera.position));
   stand.az = (s.az + 75) % 360;
   stand.alt = 3;
+}
+// In the lander: ahead, and down to where it will land. It holds until someone looks elsewhere.
+export function ride() {
+  stand.track = null;
+  stand.ride = [];
+  steer();
+}
+function steer() {
+  const p = stand.at,
+    ground = Math.max(0, Math.min(1, (p.t - 130) / 12)); // on the ground, toward the horizon
+  stand.az = 270;
+  stand.alt = -24 + 0.45 * p.lean + ground * 14;
+  // Outside, the view rises to Earth, which stood high above the way they had been flying.
+  const out = smooth(STEP_OUT[0] + 4, STEP_OUT[1] + 4, p.t);
+  stand.alt += 41 * out;
+  if (out && out < 1) app.scope.fov = Math.max(app.scope.fov, 62 + 14 * out);
+  stand.ride = [stand.az, stand.alt];
 }
 export const lookFrom = (id) => {
   stand.track = byId[id];
@@ -131,6 +153,12 @@ function frame() {
   set(stand.north, F.north);
   set(stand.east, F.east);
   set(camera.position, F.p).multiplyScalar(KM_TRUE).add(byId[stop.world].pos);
+  stand.at = null;
+  if (!stop.flight) return;
+  const p = (stand.at = stand.ground.fly(state.days));
+  camera.position
+    .addScaledVector(stand.up, p.eye * 0.001 * KM_TRUE)
+    .addScaledVector(stand.east, p.east * 0.001 * KM_TRUE);
 }
 // The faintest star the eye makes out on Mars, by the height of the Sun: its dust keeps the evening light for long.
 const DUSK = [
@@ -162,7 +190,11 @@ export function updateStandView() {
     if (a.alt < -1.5) stand.track = null;
     else [stand.az, stand.alt] = [a.az, a.alt];
   }
-  stand.alt = clamp(stand.alt, -35, 89.4);
+  if (stand.ride && stand.at) {
+    if (!stand.ride.length || (stand.ride[0] === stand.az && stand.ride[1] === stand.alt)) steer();
+    else stand.ride = null;
+  }
+  stand.alt = clamp(stand.alt, stand.at ? -80 : -35, 89.4);
   stand.az = ((stand.az % 360) + 360) % 360;
   camera.up.copy(stand.up);
   const c = Math.cos(stand.alt * DEG);
@@ -220,7 +252,8 @@ export function updateStandView() {
   pg.position.needsUpdate = pg.aMag.needsUpdate = true;
   g.planets.material.uniforms.uLimit.value = Math.max(lim, app.scope.fov > 12 ? -9 : 4);
 
-  $('scope-text').textContent = `${stop.name} · looking ${toward(stand.az)}, ${Math.round(stand.alt)}° up`;
+  $('scope-text').textContent =
+    `${stop.name} · looking ${toward(stand.az)}, ${Math.abs(Math.round(stand.alt))}° ${stand.alt < -0.5 ? 'down' : 'up'}`;
   $('scope-fov').textContent =
     app.scope.fov >= 1
       ? `${app.scope.fov.toFixed(app.scope.fov < 10 ? 1 : 0)}° tall`

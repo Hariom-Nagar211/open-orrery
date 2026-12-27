@@ -15,6 +15,7 @@ import { refreshDiveCard } from './dive/card.js';
 import { dive } from './dive/state.js';
 import { enterDive } from './dive/view.js';
 import { goToMoment, refreshStandCard } from './stand/card.js';
+import { updateLanding } from './land/panel.js';
 import { stand } from './stand/state.js';
 import { enterStand } from './stand/view.js';
 import { wireJourney } from './deep/card.js';
@@ -61,7 +62,7 @@ function tick() {
   updateCamera(now);
   if (!app.scope) controls.update();
   else if (app.scope.sky) refreshSkyCard();
-  else if (app.scope.stand) refreshStandCard();
+  else if (app.scope.stand) (refreshStandCard(), updateLanding());
   else if (app.scope.dive) refreshDiveCard();
   shiftForCard();
   updateUniforms(now / 1000);

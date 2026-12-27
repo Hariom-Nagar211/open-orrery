@@ -16,7 +16,7 @@ import { sky } from '../scene/stars.js';
 
 const FULL = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const half = THREE.DataUtils.toHalfFloat;
-function table(data, w, h, format, wrap = false) {
+export function table(data, w, h, format, wrap = false) {
   const t = new THREE.DataTexture(data, w, h, format, THREE.HalfFloatType);
   t.minFilter = t.magFilter = THREE.LinearFilter;
   if (wrap) t.wrapS = THREE.RepeatWrapping;
@@ -109,6 +109,25 @@ function skyFor(t, alt, key, out) {
       out[3 * i + c] = p * (q / p) ** u * dark;
     }
   return out;
+}
+
+// The stars, and the planets seen from this world.
+export function nightSky(stop, root) {
+  const up = { value: new THREE.Vector3(0, 1, 0) },
+    stars = starPoints(sky.userData.stars.geometry, 0, up);
+  stars.renderOrder = -9;
+  const wander = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']
+      .filter((id) => id !== stop.world && !(stop.world === 'moon' && id === 'earth'))
+      .map((id) => byId[id]),
+    pg = new THREE.BufferGeometry(),
+    tint = wander.flatMap((b) => new THREE.Color(b.color).lerp(new THREE.Color(1, 1, 1), 0.45).toArray());
+  pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * wander.length), 3));
+  pg.setAttribute('aMag', new THREE.BufferAttribute(new Float32Array(wander.length), 1));
+  pg.setAttribute('aTint', new THREE.Float32BufferAttribute(tint, 3));
+  const planets = starPoints(pg, 0, up);
+  planets.renderOrder = 5;
+  root.add(stars, planets);
+  return { stars, planets, wander };
 }
 
 export async function buildStand(stop) {
@@ -209,20 +228,7 @@ export async function buildStand(stop) {
   ground.renderOrder = 40;
   ground.frustumCulled = false;
   land.add(ground);
-  const up = { value: new THREE.Vector3(0, 1, 0) },
-    stars = starPoints(sky.userData.stars.geometry, 0, up);
-  stars.renderOrder = -9;
-  const wander = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']
-      .filter((id) => id !== stop.world && !(stop.world === 'moon' && id === 'earth'))
-      .map((id) => byId[id]),
-    pg = new THREE.BufferGeometry(),
-    tint = wander.flatMap((b) => new THREE.Color(b.color).lerp(new THREE.Color(1, 1, 1), 0.45).toArray());
-  pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * wander.length), 3));
-  pg.setAttribute('aMag', new THREE.BufferAttribute(new Float32Array(wander.length), 1));
-  pg.setAttribute('aTint', new THREE.Float32BufferAttribute(tint, 3));
-  const planets = starPoints(pg, 0, up);
-  planets.renderOrder = 5;
-  root.add(stars, planets);
+  const { stars, planets, wander } = nightSky(stop, root);
 
   let shadeFor = null,
     skyAlt = 99,

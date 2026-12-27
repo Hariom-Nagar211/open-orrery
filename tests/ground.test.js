@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
-import { STOPS } from '../site/js/data/stops.js';
+import { STOPS as ALL } from '../site/js/data/stops.js';
 import {
   AROUND,
   FAR,
@@ -64,7 +64,8 @@ test('a hill stands as high in the skyline as it should', () => {
 
 // ---------- The files of the stops ----------
 const at = (id) => new URL(`../site/ground/${id}`, import.meta.url);
-const ground = {};
+const STOPS = ALL.filter((s) => !s.flight), // Apollo 11 has other files: tests/descent.test.js
+  ground = {};
 for (const s of STOPS) ground[s.id] = await readGround(new Uint8Array(await readFile(at(s.id + '.bin'))));
 // Height above the ground under your feet, `meters` away, with the curve of the world put back.
 const heightAt = (stop, az, meters) =>

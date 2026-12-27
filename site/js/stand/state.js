@@ -7,6 +7,8 @@ export const stand = {
   az: 0,
   alt: 5,
   track: null,
+  at: null, // where the lander is, if this stop begins with a flight (astro/descent.js)
+  ride: null, // [az, alt] as long as the view follows the flight
   up: new THREE.Vector3(),
   north: new THREE.Vector3(),
   east: new THREE.Vector3(),

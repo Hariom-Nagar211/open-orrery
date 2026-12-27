@@ -1138,6 +1138,114 @@ body.in-sky #status {
   display: none;
 }
 
+/* ---------- The landing of Apollo 11 ---------- */
+body.landing #bodies,
+body.landing #view,
+body.landing #help {
+  display: none;
+}
+#landing[hidden],
+#landing-code[hidden] {
+  display: none;
+}
+#landing {
+  position: fixed;
+  left: 50%;
+  bottom: 84px;
+  width: min(620px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  padding: 10px 14px;
+  background: var(--panel-strong);
+}
+.ld-read {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr 1.2fr;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ld-read small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+.ld-read b {
+  margin-right: 5px;
+  font-size: 19px;
+  font-weight: 600;
+}
+.ld-read span,
+.ld-actions small {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+#ld-alarm.on {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #ffb52e;
+  color: #1c1200;
+  font-weight: 600;
+}
+#ld-words {
+  min-height: 42px;
+  margin: 6px 0;
+  font-size: 15px;
+  user-select: text;
+}
+#ld-words b {
+  margin-right: 8px;
+  color: var(--accent);
+  font-weight: 600;
+}
+#ld-words small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.ld-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ld-actions small {
+  margin-left: auto;
+}
+#landing-code {
+  position: fixed;
+  left: 16px;
+  bottom: 84px;
+  width: min(400px, calc(50vw - 342px));
+  min-width: 270px;
+  padding: 10px 14px;
+  background: var(--panel-strong);
+}
+#landing-code .section-title {
+  margin-top: 0;
+}
+#ld-code {
+  margin: 6px 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  color: #9fe3a4;
+  font:
+    11px/1.5 ui-monospace,
+    'Cascadia Mono',
+    Consolas,
+    monospace;
+  tab-size: 8;
+  touch-action: pan-x;
+  user-select: text;
+}
+#ld-says {
+  margin: 0 0 8px;
+}
+#ld-file {
+  color: var(--accent);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Hide-interface mode (H) ---------- */
 .panel {
   transition: opacity 0.3s ease;
@@ -1719,5 +1827,46 @@ body.ui-hidden #ui-show {
   #journey-text,
   #journey-name {
     display: none;
+  }
+}
+/* The landing on small screens: the code takes the place of the words. */
+@media (max-width: 1180px) {
+  #landing,
+  #landing-code {
+    left: max(var(--left), calc(50vw - 310px));
+    right: max(var(--right), calc(50vw - 310px));
+    bottom: calc(var(--bottom) + 62px);
+    width: auto;
+    transform: none;
+    padding: 10px 12px;
+  }
+  #landing-code {
+    bottom: calc(var(--bottom) + 232px);
+    max-height: 40vh;
+    overflow-y: auto;
+  }
+  .ld-read {
+    gap: 6px;
+  }
+  .ld-read b {
+    font-size: 17px;
+  }
+}
+@media (max-width: 1180px) and (max-height: 500px) {
+  #landing {
+    left: auto;
+    right: var(--right);
+    width: min(400px, 48vw);
+  }
+  #landing-code {
+    left: var(--left);
+    right: auto;
+    bottom: calc(var(--bottom) + 62px);
+    width: min(380px, 46vw);
+  }
+  #ld-words {
+    min-height: 40px;
+    margin: 6px 0;
+    font-size: 13px;
   }
 }

@@ -74,6 +74,22 @@
 </nav>
 
 <div id="scope" class="panel"><span id="scope-text"></span><span id="scope-fov"></span><button class="text-btn" id="sky-tonight">Tonight</button><button class="text-btn" id="stand-about">About</button><button class="text-btn" id="dive-about">About</button><button class="text-btn" id="scope-exit">Leave</button></div>
+<section id="landing" class="panel" aria-label="The landing of Apollo 11" hidden>
+  <div class="ld-read">
+    <div><small>Height</small><b id="ld-height"></b><span id="ld-feet"></span></div>
+    <div><small>Sinking</small><b id="ld-sink"></b><span>m/s</span></div>
+    <div><small>Forward</small><b id="ld-forward"></b><span>m/s</span></div>
+    <div><small>Program</small><b id="ld-program"></b><span id="ld-alarm"></span></div>
+  </div>
+  <p id="ld-words" aria-live="polite"><b id="ld-who"></b><span id="ld-said"></span><small id="ld-means"></small></p>
+  <div class="ld-actions"><button class="text-btn" id="ld-again">From the start</button><button class="text-btn" id="ld-ahead" hidden>Look ahead</button><button class="text-btn" id="ld-show-code" aria-controls="landing-code">Code</button><small id="ld-sure"></small></div>
+</section>
+<section id="landing-code" class="panel" aria-label="The code running now" hidden>
+  <div class="section-title">In the computer now</div>
+  <pre id="ld-code"></pre>
+  <p id="ld-says"></p>
+  <a id="ld-file" target="_blank" rel="noopener"></a>
+</section>
 <div id="dive-size" hidden><span id="dive-size-text"></span></div>
 <div id="toast" role="status"></div>
 <div id="hearing" role="status"></div>

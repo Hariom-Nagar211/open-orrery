@@ -39,6 +39,7 @@ The site is plain JavaScript modules with no build step. [docs/architecture.md](
 | `view/` | Camera, labels, names on the ground, picking, gestures, and what changes every frame |
 | `ground/` | The sky from your city |
 | `stand/` | Standing at a stop on the Moon or Mars |
+| `land/` | Apollo 11's landing: the ground it flew over, and the panel with words and code |
 | `deep/` | The journey outward: the stars around the Sun, the Milky Way, the other galaxies, the oldest light, the stations on the way, and Play |
 | `ui/` | Panels, events, controls, the tour and links. `sheet.js` arranges the panels on phones and tablets |
 

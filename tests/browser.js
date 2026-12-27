@@ -20,6 +20,7 @@ import {
 } from './journey-steps.js';
 import { checkBelt } from './belt-steps.js';
 import { checkDive } from './dive-steps.js';
+import { checkLanding } from './landing-steps.js';
 import { checkStops } from './stand-steps.js';
 import { checkRide, checkRideStarts, checkUniverse } from './universe-steps.js';
 
@@ -338,6 +339,7 @@ try {
   if (!process.env.SKIP_DIVE) await checkDive({ run, expect: (fine, text) => fine || problems.push(text) });
 
   // SKIP_STOPS=1 leaves this part out, to run it at the same time elsewhere.
+  if (!process.env.SKIP_STOPS) await checkLanding({ run, expect: (fine, text) => fine || problems.push(text) });
   if (!process.env.SKIP_STOPS)
     await checkStops({
       run,

@@ -55,6 +55,17 @@ Heights and brightness around six places, cut into rings by `tools/data/pack-gro
 | The horizon beyond those maps | LOLA (Moon) and MOLA (Mars) laser altimeters, 16 heights per degree. NASA / GSFC / MIT |
 | Where the stops are | Apollo 17: Haase et al. 2019, Earth and Space Science 6, 59, [doi:10.1029/2018EA000408](https://doi.org/10.1029/2018EA000408). Perseverance: its [PLACES archive](https://pds-geosciences.wustl.edu/missions/mars2020/places.htm), NASA Planetary Data System. Courtesy NASA/JPL-Caltech |
 
+### Apollo 11's landing
+
+| What | Source |
+| --- | --- |
+| The ground | [Lunar Reconnaissance Orbiter Camera, NAC_DTM_APOLLO11](https://data.lroc.im-ldi.com/lroc/view_rdr/NAC_DTM_APOLLO11): heights every 2 m and photo M150361817, half a meter to a pixel. NASA / GSFC / Arizona State University, public domain. Farther land: LOLA. `tools/data/pack-apollo11.js` joins them: small slopes are worked out from the brightness in the photo |
+| Where it landed | Wagner et al. 2017, Icarus 283, 92, [doi:10.1016/j.icarus.2016.05.011](https://doi.org/10.1016/j.icarus.2016.05.011) |
+| The flight below 124 m | Height and tilt: [NASA/TM-20220007267](https://ntrs.nasa.gov/citations/20220007267), figure 14, after the plots in Bennett 1970 (NASA TM X-58040). Public domain. Read by `tools/data/read-descent.js`, which explains how the way forward was found |
+| The words | [NASA's raw transcript of 1969](https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/a11transcript_tec.html), public domain, with its spelling eased |
+| Times of the alarms and of the touchdown | [NASA SP-4029, Apollo by the Numbers](https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_11i_Timeline.htm) |
+| The code | Luminary 099, written at the MIT Instrumentation Laboratory, public domain, from [chrislgarry/Apollo-11](https://github.com/chrislgarry/Apollo-11), which was transcribed by the [Virtual AGC project](https://www.ibiblio.org/apollo/) |
+
 ### Loaded while you explore
 
 Up close, the page loads map tiles directly from [NASA Solar System Treks](https://trek.nasa.gov) (NASA / JPL-Caltech), [USGS Astrogeology](https://astrogeology.usgs.gov) and [NASA GIBS](https://www.earthdata.nasa.gov/gibs). `site/js/data/sharper-maps.js` lists the exact layers. Pictures of Earth on the day shown are the daily corrected reflectance (true color) of the VIIRS instruments on Suomi NPP, NOAA-20 and NOAA-21 and the MODIS instruments on Terra and Aqua, also from NASA GIBS and listed in `site/js/data/earth-days.js`. Sunspots of days newer than the built-in record come from the [NOAA Space Weather Prediction Center](https://www.swpc.noaa.gov).

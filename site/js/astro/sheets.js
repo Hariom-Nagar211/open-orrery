@@ -52,3 +52,44 @@ export async function readSheets(bytes) {
   }
   return out;
 }
+
+// How much of the Sun each point of a sheet sees, 0 to 255. `alt`, `az`: where the Sun stands, `wide`: its radius, all in
+// degrees. The Sun of the landing point rises almost exactly in the east and sets in the west, so a shadow runs along the
+// rows: walking away from the Sun, one line of light sinks behind every hill, for its upper and for its lower edge.
+export function sunlit(h, { n, m, step }, alt, az, wide, wraps = false) {
+  const out = new Uint8Array(n * m).fill(255),
+    rad = Math.PI / 180,
+    side = Math.sin(az * rad),
+    drift = Math.cos(az * rad) / side; // rows farther north for each column toward the Sun
+  if (alt > 60 || Math.abs(drift) > 1) return out; // nothing here is that steep
+  const run = step * Math.hypot(1, drift),
+    drop = Math.tan((alt + wide) * rad) * run,
+    drop2 = Math.tan((alt - wide) * rad) * run,
+    way = side > 0 ? -1 : 1, // columns, away from the Sun
+    slip = way * drift, // rows southward with each of them; row 0 is the northernmost
+    all = wraps ? 2 * n : n,
+    off = Math.round(Math.abs(slip) * all) + 1,
+    aside = Int32Array.from({ length: all }, (_, c) => Math.round(slip * c));
+  // One line after the other, along the rows as they lie in memory. Each point belongs to exactly one line.
+  for (let line = wraps ? 0 : -off; line < (wraps ? m : m + off); line++) {
+    let high = -1e9,
+      low = -1e9;
+    for (let c = 0; c < all; c++) {
+      let j = line - aside[c];
+      if (j < 0 || j >= m) {
+        if (!wraps) continue;
+        j = ((j % m) + m) % m;
+      }
+      const d = c < n ? c : c - n,
+        i = way < 0 ? n - 1 - d : d,
+        q = j * n + i,
+        g = h[q];
+      high -= drop;
+      low -= drop2;
+      out[q] = g >= low ? 255 : g <= high ? 0 : (255 * (g - high)) / (low - high);
+      if (g > high) high = g;
+      if (g > low) low = g;
+    }
+  }
+  return out;
+}

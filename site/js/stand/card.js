@@ -12,6 +12,7 @@ import { fmtDate, toast } from '../ui/events.js';
 import { setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
 import { expandSheet, sheetMode, toTop, tuckSheet } from '../ui/sheet.js';
 import { updateSystem } from '../view/update.js';
+import { landAgain, landNotes } from '../land/panel.js';
 import { stand, standing } from './state.js';
 import { enterStand } from './view.js';
 
@@ -76,6 +77,7 @@ export function goToMoment(key) {
     toast('That does not happen here in the next few years');
     return false;
   }
+  if (stop.flight && key === 'visit') return landAgain();
   state.days = m.days;
   setReverse(false);
   setSpeed(m.speed);
@@ -127,12 +129,16 @@ export function standCard() {
           `<button class="text-btn" data-moment="${k}">${MOMENTS[k].name ?? `${s.moment}, ${fmtDate(utcDays(s.when))}`}</button>`,
       )
       .join('')}</div>
-    <p class="place-note stand-note">The shape of the land is measured from orbit, with a height every ${mars ? '1 m nearby and every 20 m' : '2 m nearby and every 5 m'} farther out. Smaller rocks${mars ? ', the rover' : ', the lander'} and tracks are missing.${mars ? ' The sky is computed for an ordinary amount of dust; on real days it varies.' : ''}</p>
+    ${
+      s.flight
+        ? landNotes()
+        : `<p class="place-note stand-note">The shape of the land is measured from orbit, with a height every ${mars ? '1 m nearby and every 20 m' : '2 m nearby and every 5 m'} farther out. Smaller rocks${mars ? ', the rover' : ', the lander'} and tracks are missing.${mars ? ' The sky is computed for an ordinary amount of dust; on real days it varies.' : ''}</p>`
+    }
     <div class="section-title">Data sources</div>
     <div class="source"><span class="badge real">Ground</span>${
       mars
         ? 'USGS maps for the Mars 2020 landing: <a href="https://doi.org/10.5066/P9REJ9JN" target="_blank" rel="noopener">HiRISE</a> and <a href="https://doi.org/10.5066/P906QQT8" target="_blank" rel="noopener">CTX</a> pictures.'
-        : '<a href="https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_APOLLO17_2M" target="_blank" rel="noopener">Lunar Reconnaissance Orbiter Camera</a>, NASA / GSFC / Arizona State University.'
+        : `<a href="https://data.lroc.im-ldi.com/lroc/view_rdr${s.flight ? '/NAC_DTM_APOLLO11' : '_product/NAC_DTM_APOLLO17_2M'}" target="_blank" rel="noopener">Lunar Reconnaissance Orbiter Camera</a>, NASA / GSFC / Arizona State University.`
     }</div>
     <div class="source"><span class="badge real">Position</span><a href="${s.source.url}" target="_blank" rel="noopener">${s.source.text}</a>.</div>
     ${mars ? '<div class="source"><span class="badge real">Sky</span>Computed from measured dust: <a href="https://doi.org/10.1111/cgf.15010" target="_blank" rel="noopener">Schneegans et al. 2024</a>.</div>' : ''}`;

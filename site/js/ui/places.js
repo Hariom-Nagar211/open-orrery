@@ -200,7 +200,7 @@ function showStory(p, night, then) {
     <div class="source"><span class="badge real">Position</span><a href="${source.url}" target="_blank" rel="noopener">${source.text}</a>.${exact}</div>
     ${path?.source ? `<div class="source"><span class="badge real">Path</span><a href="${path.source.url}" target="_blank" rel="noopener">${path.source.text}</a>.</div>` : ''}
     <div class="info-actions">
-      ${p.site && stopsAt(p.name).length ? '<button class="text-btn main" id="place-stand">Stand here</button>' : ''}
+      ${p.site && stopsAt(p.name).length ? `<button class="text-btn main" id="place-stand">${stopsAt(p.name)[0].flight ? 'Land with them' : 'Stand here'}</button>` : ''}
       <button class="text-btn" id="place-back">Back to ${onWorld(b)}</button>
       <button class="text-btn" id="place-next">Next place</button>
     </div>`;
