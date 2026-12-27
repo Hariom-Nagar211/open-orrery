@@ -15,10 +15,15 @@ vec3 hash3(vec3 p) {
 vec2 cells(vec3 p, float t) {
   vec3 i = floor(p), f = fract(p);
   float a = 9.0, b = 9.0, own = 0.0;
-  for (int x = -1; x <= 1; x++)
-    for (int y = -1; y <= 1; y++)
-      for (int z = -1; z <= 1; z++) {
-        vec3 g = vec3(float(x), float(y), float(z)), h = hash3(i + g + 71.0);
+  // The cell the point is in comes first. Then most of the 26 around it are too far away to change anything.
+  for (int x = 0; x < 3; x++)
+    for (int y = 0; y < 3; y++)
+      for (int z = 0; z < 3; z++) {
+        vec3 g = vec3(float(x), float(y), float(z));
+        g -= 3.0 * step(1.5, g); // 0, 1, -1
+        vec3 least = max(abs(g + 0.5 - f) - 0.34, 0.0);
+        if (dot(least, least) >= b) continue;
+        vec3 h = hash3(i + g + 71.0);
         vec3 o = g + 0.5 + 0.34 * sin(t * (0.5 + 0.7 * h.zxy) + 6.2832 * h) - f;
         float d = dot(o, o) + 0.28 * (0.5 + 0.5 * sin(t * (0.6 + 0.8 * h.y) + 40.0 * h.x));
         if (d < a) {
@@ -120,24 +125,27 @@ void main() {
   float gray = mix(1.0, 0.5 + 0.2 * threads, penumbra), dark = 0.05 + 0.07 * dots; // darker than measured: a screen cannot be as bright as the rest
   vec3 eyes = vec3(1.22, 1.16, 1.08) * limb * face * mix(vec3(gray), vec3(dark, dark * 0.72, dark * 0.5), umbra);
 
-  // ---- As telescopes see it: threads of gas, a bright net along the borders of the large cells, bright fields around spots.
-  float t = 0.12 * uTime;
-  float wide = 0.6 * snoise(p * 2.7 + 11.0) + 0.4 * snoise(p * 6.3 + t * 0.02);      // whole regions a little hotter or cooler
-  vec3 w = bent * 9.0 + 0.7 * vec3(snoise(p * 7.0 + t * 0.07), snoise(p.yzx * 7.0 + 5.0), snoise(p.zxy * 7.0 - t * 0.07));
-  float gas = 0.45 * snoise(w + t * 0.05) + 0.32 * snoise(w * 2.6 - t * 0.09) + 0.23 * snoise(w * 6.1 + t * 0.14);
-  // Fine threads that follow the flow of the gas, in two sizes.
-  float hair = 0.0, near = 1.0 - smoothstep(0.0012, 0.005, px), far = 1.0 - smoothstep(0.003, 0.012, px);
-  if (far > 0.0) hair += far * (0.55 - abs(snoise(w * vec3(17.0, 9.0, 13.0) + 1.5 * gas + t * 0.2)));
-  if (near > 0.0) hair += 0.45 * near * (0.5 - abs(snoise(w * vec3(41.0, 23.0, 31.0) + 2.5 * gas - t * 0.3)));
-  float mesh = net * smoothstep(-0.5, 0.6, gas + 0.8 * wide);
-  float x = 0.46 + 0.1 * wide + 0.2 * gas + 0.13 * mesh + 0.13 * hair + 0.13 * grain + 0.1 * meso;
-  x += busy * (0.17 + 0.42 * gas + 0.28 * hair + 0.14 * net);
-  x *= mix(1.0, 0.66 + 0.24 * threads, penumbra);
-  x = mix(x, 0.07 + 0.1 * dots, umbra);
-  x += 0.07 * ring * quiet;
-  x *= 0.36 + 0.64 * pow(mu, 0.6); // darker and redder toward the edge
-  vec3 seen = heat(x);
-  seen += vec3(0.75, 0.1, 0.01) * pow(1.0 - mu, 6.0) * (1.0 + 0.6 * gas); // the thin red rim of hydrogen
+  vec3 seen = vec3(0.0);
+  if (uEyes < 1.0) {
+    // ---- As telescopes see it: threads of gas, a bright net along the borders of the large cells, bright fields around spots.
+    float t = 0.12 * uTime;
+    float wide = 0.6 * snoise(p * 2.7 + 11.0) + 0.4 * snoise(p * 6.3 + t * 0.02);      // whole regions a little hotter or cooler
+    vec3 w = bent * 9.0 + 0.7 * vec3(snoise(p * 7.0 + t * 0.07), snoise(p.yzx * 7.0 + 5.0), snoise(p.zxy * 7.0 - t * 0.07));
+    float gas = 0.45 * snoise(w + t * 0.05) + 0.32 * snoise(w * 2.6 - t * 0.09) + 0.23 * snoise(w * 6.1 + t * 0.14);
+    // Fine threads that follow the flow of the gas, in two sizes.
+    float hair = 0.0, near = 1.0 - smoothstep(0.0012, 0.005, px), far = 1.0 - smoothstep(0.003, 0.012, px);
+    if (far > 0.0) hair += far * (0.55 - abs(snoise(w * vec3(17.0, 9.0, 13.0) + 1.5 * gas + t * 0.2)));
+    if (near > 0.0) hair += 0.45 * near * (0.5 - abs(snoise(w * vec3(41.0, 23.0, 31.0) + 2.5 * gas - t * 0.3)));
+    float mesh = net * smoothstep(-0.5, 0.6, gas + 0.8 * wide);
+    float x = 0.46 + 0.1 * wide + 0.2 * gas + 0.13 * mesh + 0.13 * hair + 0.13 * grain + 0.1 * meso;
+    x += busy * (0.17 + 0.42 * gas + 0.28 * hair + 0.14 * net);
+    x *= mix(1.0, 0.66 + 0.24 * threads, penumbra);
+    x = mix(x, 0.07 + 0.1 * dots, umbra);
+    x += 0.07 * ring * quiet;
+    x *= 0.36 + 0.64 * pow(mu, 0.6); // darker and redder toward the edge
+    seen = heat(x);
+    seen += vec3(0.75, 0.1, 0.01) * pow(1.0 - mu, 6.0) * (1.0 + 0.6 * gas); // the thin red rim of hydrogen
+  }
 
   // ---- Flares: two bright ribbons that move apart, in the light of the flash around them.
   vec3 flash = vec3(0.0);
@@ -307,6 +315,7 @@ void main() {
   float large = smoothstep(0.02, 0.15, uDisk);
   if (large > 0.0) {
     vec3 ray = normalize(vPlace - uEye), near = vPlace - ray * dot(vPlace, ray);
+    if (dot(near, near) < 0.99) discard; // behind the disk
     float b = max(length(near), 1.0), top = 1.0 / uDisk, wide = acos(min(b / top, 1.0));
     near = normalize(near) * b;
     float sum = 0.0, plain = 0.0, cloud = 0.0, swing = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
