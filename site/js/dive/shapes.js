@@ -57,6 +57,43 @@ function ball(levels) {
   return { at, faces };
 }
 
+// Smooth random lumps, 16 across, as a block that repeats on all sides: slopes in red, green and blue, height in alpha.
+export function roughness() {
+  const N = 64,
+    lattice = 16,
+    data = new Uint8Array(4 * N ** 3),
+    high = new Float32Array(N ** 3),
+    corner = Float32Array.from({ length: lattice ** 3 }, () => Math.random() * 2 - 1),
+    at = (x, y, z) => corner[((z % lattice) * lattice + (y % lattice)) * lattice + (x % lattice)],
+    ease = (f) => f * f * f * (f * (6 * f - 15) + 10),
+    mix = (a, b, f) => a + (b - a) * f,
+    put = (v) => Math.round(127.5 + 127.5 * Math.max(-1, Math.min(1, v)));
+  const each = (f) => {
+    for (let z = 0, i = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, i++) f(x, y, z, i);
+  };
+  each((x, y, z, i) => {
+    const [X, Y, Z] = [x, y, z].map((v) => (v * lattice) / N),
+      [a, b, c] = [X, Y, Z].map(Math.floor),
+      [u, v, w] = [ease(X - a), ease(Y - b), ease(Z - c)],
+      row = (dy, dz) => mix(at(a, b + dy, c + dz), at(a + 1, b + dy, c + dz), u);
+    high[i] = mix(mix(row(0, 0), row(1, 0), v), mix(row(0, 1), row(1, 1), v), w);
+  });
+  const near = (x, y, z) => high[((((z + N) % N) * N + ((y + N) % N)) * N + ((x + N) % N)) | 0],
+    per = lattice / N; // lumps per step
+  each((x, y, z, i) => {
+    // Slopes up to 2.4 per lump fit into a byte.
+    data[4 * i] = put((near(x + 1, y, z) - near(x - 1, y, z)) / (2 * per) / 2.4);
+    data[4 * i + 1] = put((near(x, y + 1, z) - near(x, y - 1, z)) / (2 * per) / 2.4);
+    data[4 * i + 2] = put((near(x, y, z + 1) - near(x, y, z - 1)) / (2 * per) / 2.4);
+    data[4 * i + 3] = put(high[i]);
+  });
+  const t = new THREE.Data3DTexture(data, N, N, N);
+  t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
 // One shape with several amounts of detail, from fine to coarse, each as large as a ball of radius 1.
 export function pieceShapes(seed, levels) {
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

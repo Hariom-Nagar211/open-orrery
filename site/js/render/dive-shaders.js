@@ -16,13 +16,8 @@ uniform float uAbove;       // height of the camera over the middle of the ring
 uniform vec3 uLayer;        // depth of the whole ring, of what casts no shadow by itself, and the spread of heights (m)
 uniform sampler2D uShadow;
 uniform mat4 uToShadow[2];  // the lower half of the picture: only close by, but sharp; the upper half: farther
-float hash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
-float noise(vec3 p) {
-  vec3 i = floor(p), f = p - i;
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-             mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
+uniform highp sampler3D uRough;   // a block of smooth lumps that repeats: slope in three directions, and height
+vec4 rough(vec3 p) { return texture(uRough, p / 16.0) * 2.0 - 1.0; }
 // Share of the ring on the side of the direction s, as seen from the height z (a bell curve).
 float beyond(float z, float s) {
   float x = z * sign(s) / (uLayer.z * 1.414), t = 1.0 / (1.0 + 0.47047 * abs(x));
@@ -104,9 +99,9 @@ void main() {
     float show = smoothstep(0.5, 0.15, px / size);
     if (show <= 0.0) break;
     vec3 q = vOn / size;
-    float e = 0.08, m = noise(q);
-    slope += show * high * vec3(noise(q + vec3(e, 0, 0)) - m, noise(q + vec3(0, e, 0)) - m, noise(q + vec3(0, 0, e)) - m) / e / 0.6;
-    tone += show * 0.12 * (m - 0.5);
+    vec4 m = rough(q);
+    slope += show * high * m.xyz * 2.4;
+    tone += show * 0.06 * m.w;
     size *= 0.44;
     high *= 0.93;
   }
@@ -182,7 +177,7 @@ void main() {
   vec3 n = uBack * normalize(vec3(u.x, -u.y, sqrt(max(1.0 - r2, 0.0)) + 0.05));
   if (px > 3.0) {
     vec3 q = n * 2.3 + vSeed * 60.0;
-    n = normalize(n + 0.75 * (vec3(noise(q), noise(q + 17.0), noise(q + 31.0)) - 0.5));
+    n = normalize(n + 0.6 * rough(q).xyz);
   }
   gl_FragColor = vec4(lit(vP + n * vR, n, 1.0), 1.0);
 }`;

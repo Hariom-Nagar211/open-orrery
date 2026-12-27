@@ -14,7 +14,7 @@ import { TEX } from '../render/maps.js';
 import { camera, composer, renderer } from '../render/renderer.js';
 import { NEAR_SHEET_VS } from '../render/shaders.js';
 import { Motion } from './motion.js';
-import { pieceShapes } from './shapes.js';
+import { pieceShapes, roughness } from './shapes.js';
 
 const small = touch(),
   FAR = small ? 450 : 750, // no pieces beyond, only the sheet
@@ -32,6 +32,7 @@ const small = touch(),
 export const SHEET_END = 50000; // up to here the sheet is drawn in this scene
 
 let shapes = null,
+  rough = null,
   pass = null;
 export const near = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(60, 1, 0.15, 2 * SHEET_END) };
 const wrap = (v, L) => v - L * Math.round(v / L);
@@ -50,6 +51,8 @@ export async function buildPieces(id) {
     ),
   );
 
+  rough ||= roughness();
+
   // The color of the ring there, averaged over 64 km.
   const texel = 4 * (levelStart(6) + ((P.km - START) >> 6)),
     ice = [0, 1, 2].map((c) => TEX.ringProfile.image.data[texel + c] / 255);
@@ -67,6 +70,7 @@ export async function buildPieces(id) {
       uLayer: { value: new THREE.Vector3(stored.depth, stored.depth - depthIn(P, stored.depth, LIGHT, P.most), 4) },
       uShadow: { value: shadowMap.depthTexture },
       uToShadow: { value: [new THREE.Matrix4(), new THREE.Matrix4()] },
+      uRough: { value: rough },
       uPx: { value: 1000 },
       uBack: { value: new THREE.Matrix3() },
     },
