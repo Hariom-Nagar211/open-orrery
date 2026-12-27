@@ -30,10 +30,10 @@ import {
   ORBIT_VS,
   PLANET_FS,
   PLANET_VS,
-  SUN_FS,
   SUN_VS,
 } from '../render/shaders.js';
-import { SPOTS, grainTexture } from '../render/sun.js';
+import { SUN_FS } from '../render/sun-shaders.js';
+import { SPOTS } from '../render/sun.js';
 import { focusOn } from '../view/camera.js';
 
 const SPHERE_HI = new THREE.SphereGeometry(1, 160, 96);
@@ -269,8 +269,9 @@ export function buildSun() {
       uTime: { value: 0 },
       uGlow: { value: 1 },
       uCamRel: { value: new THREE.Vector3() },
-      uGrain: { value: grainTexture() },
+      uEyes: { value: 0 },
       uSpots: { value: Array.from({ length: SPOTS }, () => new THREE.Vector4()) },
+      uTurn: { value: Array.from({ length: SPOTS }, () => new THREE.Vector4()) },
       uSpotN: { value: 0 },
     },
   });

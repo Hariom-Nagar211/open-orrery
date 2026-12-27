@@ -555,55 +555,6 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   #include <logdepthbuf_vertex>
 }`;
-export const SUN_FS = /* glsl */ `
-#include <logdepthbuf_pars_fragment>
-uniform float uTime;
-uniform float uGlow;
-uniform vec3 uCamRel;
-uniform sampler2D uGrain;     // boiling gas: bright cells between dark lanes
-uniform vec4 uSpots[SPOTS];   // direction, radius
-uniform int uSpotN;
-varying vec3 vObj;
-varying vec3 vN;
-varying vec3 vRel;
-${GLSL_SNOISE}
-float grain(vec3 p, vec3 w, vec2 shift) {
-  return dot(w, vec3(texture2D(uGrain, p.yz + shift).r, texture2D(uGrain, p.zx + shift).r, texture2D(uGrain, p.xy + shift).r)) - 0.5;
-}
-void main() {
-  #include <logdepthbuf_fragment>
-  vec3 p = normalize(vObj), w = p * p;
-  w *= w;
-  w /= w.x + w.y + w.z;
-  float mu = clamp(dot(normalize(vN), normalize(uCamRel - vRel)), 0.0, 1.0), t = uTime * 0.004;
-  // Two layers drifting apart, so that cells form and dissolve.
-  float cells = grain(p * 26.0, w, vec2(t, 0.3)) + grain(p.yzx * 31.0, w.yzx, vec2(0.7, -t));
-  float broad = snoise(p * 9.0 + vec3(0.0, t, 0.0)) + 0.6 * snoise(p * 24.0 - vec3(t));
-  float umbra = 0.0, penumbra = 0.0, busy = 0.0, streaks = 0.0;
-  for (int i = 0; i < SPOTS; i++) {
-    if (i >= uSpotN) break;
-    vec4 s = uSpots[i];
-    float d = length(p - s.xyz);
-    if (d > s.w * 6.0) continue;
-    busy = max(busy, exp(-d * d / (s.w * s.w * 5.0)));
-    if (d > s.w * 1.5) continue;
-    // A lumpy outline, and fine threads running outward through the gray border, both in proportion to the spot.
-    vec3 q = (p - s.xyz) / s.w;
-    float lumps = 0.2 * snoise(q * 1.4 + s.xyz * 40.0) + 0.09 * snoise(q * 4.0 + s.yzx * 40.0), e = d / s.w + lumps;
-    float threads = snoise(vec3(normalize(q + 1e-5) * 11.0) + vec3(d / s.w * 1.5));
-    umbra = max(umbra, 1.0 - smoothstep(0.38, 0.47, e + 0.05 * threads));
-    penumbra = max(penumbra, 1.0 - smoothstep(0.9, 1.0, e + 0.07 * threads));
-    streaks = threads;
-  }
-  // Darkening toward the edge as measured, stronger in blue than in red.
-  vec3 col = vec3(1.2, 0.9, 0.5) * (1.0 - vec3(0.5, 0.65, 0.82) * (1.0 - mu)) * (1.0 + 0.6 * cells * (1.0 - penumbra) + 0.03 * broad);
-  // Around spots the surface is brighter, which shows near the edge.
-  col *= 1.0 + busy * smoothstep(-0.1, 0.35, cells + 0.12 * broad) * (1.0 - mu) * 0.5;
-  col *= mix(vec3(1.0), vec3(0.64, 0.57, 0.5) * (1.0 + 0.14 * streaks), penumbra);
-  col *= mix(vec3(1.0), vec3(0.2, 0.13, 0.09), umbra);
-  gl_FragColor = vec4(col * uGlow, 1.0);
-}`;
-
 export const CORONA_VS = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>

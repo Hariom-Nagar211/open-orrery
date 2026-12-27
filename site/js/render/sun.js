@@ -5,47 +5,12 @@
    drawn the usual way: a leading spot ahead in the rotation and closer to the equator, smaller ones behind it.
    ===================================================================== */
 import * as THREE from 'three';
-import { DAY_MS, DEG, J2000_MS, clamp, mulberry32 } from '../core/constants.js';
+import { DAY_MS, DEG, J2000_MS, mulberry32 } from '../core/constants.js';
 import { app, state } from '../core/state.js';
 import { freshSunspots, groupsOn, loadSunspots } from '../data/sunspots.js';
 
-// A tile of cells about 1,500 km wide on the Sun, brightest in the middle, with dark lanes between them.
-export function grainTexture(N = 256, cells = 20) {
-  const rnd = mulberry32(11),
-    seeds = Array.from({ length: cells * cells }, () => [rnd(), rnd(), 0.75 + 0.5 * rnd()]),
-    d = new Uint8Array(N * N);
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++) {
-      const u = (x / N) * cells,
-        v = (y / N) * cells,
-        cu = Math.floor(u),
-        cv = Math.floor(v);
-      let a = 9,
-        b = 9,
-        light = 1;
-      for (let j = cv - 1; j <= cv + 1; j++)
-        for (let i = cu - 1; i <= cu + 1; i++) {
-          const s = seeds[((j + cells) % cells) * cells + ((i + cells) % cells)],
-            r = Math.hypot(i + s[0] - u, j + s[1] - v);
-          if (r < a) {
-            b = a;
-            a = r;
-            light = s[2];
-          } else if (r < b) b = r;
-        }
-      d[y * N + x] = clamp(255 * (0.12 + 0.62 * light * Math.min(1, (b - a) * 2.4)), 0, 255);
-    }
-  const t = new THREE.DataTexture(d, N, N, THREE.RedFormat, THREE.UnsignedByteType);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.needsUpdate = true;
-  return t;
-}
-
 // ---------- Spots ----------
-export const SPOTS = 48; // drawn at once
+export const SPOTS = 64; // drawn at once
 const RETRY_MS = 60000;
 let record = null, // the packed record, and the last weeks from NOAA
   fresh = null,
@@ -78,25 +43,45 @@ export function sunspotsNow(days) {
   return groupsOn(days, record) ?? (days > record.to && fresh ? groupsOn(days, fresh) : null);
 }
 
-// One group as spots: [x, y, z, radius], with the Sun's radius as 1 and Carrington longitude 0 on the x axis.
+// One group as spots: [x, y, z, radius, and the direction in which the group runs (x, y, z), a number of its own], with the
+// Sun's radius as 1 and Carrington longitude 0 on the x axis. Shares of the area, and places along and across the group:
+// two main spots with their followers, as in most groups that grew large.
+const PARTS = [
+  [0.5, 0.31, 0],
+  [0.24, -0.5, 0.02],
+  [0.09, -0.06, -0.12],
+  [0.06, -0.3, 0.13],
+  [0.045, 0.08, 0.1],
+  [0.03, -0.62, -0.09],
+  [0.02, 0.17, -0.13],
+  [0.015, -0.2, -0.05],
+];
 export function spotsOf({ lat, lon, area, single }) {
   const whole = Math.sqrt(2e-6 * area), // the radius of one round spot of this area
     long = 2 + 0.19 * Math.sqrt(area), // from the first spot to the last, degrees
-    // [share of the area, place along the group]
-    parts =
-      single || area < 25
-        ? [[1, 0]]
-        : [
-            [0.58, 0.3],
-            [0.27, -0.55],
-            [0.1, -0.12],
-            [0.05, -0.3],
-          ];
-  return parts.map(([share, at], i) => {
-    const across = i > 1 ? (i - 2.5) * 0.25 * long : 0,
-      la = (lat - Math.sin(lat * DEG) * 0.5 * at * long + across) * DEG, // tilted: the leading spot is nearer the equator
-      lo = (lon + (at * long) / Math.cos(lat * DEG)) * DEG;
-    return [Math.cos(la) * Math.cos(lo), Math.sin(la), -Math.cos(la) * Math.sin(lo), whole * Math.sqrt(share)];
+    alone = single || area < 25,
+    rnd = mulberry32(Math.round(lat * 2 + 400) * 7 + (single ? 1 : 0)),
+    lean = Math.sin(lat * DEG) * 0.5, // tilted: the leading spot is nearer the equator
+    la0 = lat * DEG,
+    lo0 = lon * DEG,
+    west = [-Math.sin(lo0), 0, -Math.cos(lo0)],
+    north = [-Math.sin(la0) * Math.cos(lo0), Math.cos(la0), Math.sin(la0) * Math.sin(lo0)],
+    n = Math.hypot(1, lean),
+    run = west.map((w, k) => (w - lean * north[k]) / n);
+  return (alone ? [[1, 0, 0]] : PARTS).map(([share, along, across], i) => {
+    const loose = alone || i < 2 ? 0 : 0.12,
+      at = along + loose * (rnd() - 0.5),
+      off = across + loose * (rnd() - 0.5),
+      la = (lat - lean * at * long + off * long) * DEG,
+      lo = (lon + ((at + lean * off) * long) / Math.cos(la0)) * DEG;
+    return [
+      Math.cos(la) * Math.cos(lo),
+      Math.sin(la),
+      -Math.cos(la) * Math.sin(lo),
+      whole * Math.sqrt(share),
+      ...run,
+      rnd(),
+    ];
   });
 }
 
@@ -118,6 +103,9 @@ export function updateSpots(near) {
   app.sun.mesh.worldToLocal(_eye.copy(u.uCamRel.value).add(app.sun.pos)).normalize();
   let n = 0;
   for (const s of spots)
-    if (n < SPOTS && s[0] * _eye.x + s[1] * _eye.y + s[2] * _eye.z > -0.1) u.uSpots.value[n++].fromArray(s);
+    if (n < SPOTS && s[0] * _eye.x + s[1] * _eye.y + s[2] * _eye.z > -0.1) {
+      u.uSpots.value[n].fromArray(s);
+      u.uTurn.value[n++].fromArray(s, 4);
+    }
   u.uSpotN.value = n;
 }
