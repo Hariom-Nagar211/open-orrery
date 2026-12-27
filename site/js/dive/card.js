@@ -4,10 +4,9 @@
 import { PLACES } from '../astro/ring-patch.js';
 import { DEG } from '../core/constants.js';
 import { $ } from '../core/format.js';
-import { compact } from '../core/layout.js';
 import { byId } from '../core/state.js';
 import { DIVES } from '../data/dives.js';
-import { touch } from '../core/layout.js';
+import { compact, touch } from '../core/layout.js';
 import { expandSheet, sheetMode, toTop, tuckSheet } from '../ui/sheet.js';
 import { dive, diving } from './state.js';
 import { enterDive, toShadow, watchClumps } from './view.js';

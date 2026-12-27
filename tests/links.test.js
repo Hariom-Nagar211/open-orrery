@@ -5,6 +5,7 @@ import { DAY_MS, J2000_MS } from '../site/js/core/constants.js';
 import { SPEED_NAMES, decodeLink, encodeLink } from '../site/js/core/link-format.js';
 import { SPEEDS } from '../site/js/core/state.js';
 import { MOON_DEFS, PLANET_DEFS } from '../site/js/data/bodies.js';
+import { DIVES } from '../site/js/data/dives.js';
 import { EVENTS } from '../site/js/data/events.js';
 import { STOPS } from '../site/js/data/stops.js';
 
@@ -19,12 +20,15 @@ const known = {
   ]),
   events: new Set(EVENTS.map((e) => e.id)),
   stops: new Set(STOPS.map((s) => s.id)),
+  dives: new Set(DIVES.map((d) => d.id)),
 };
 const day = (iso) => (Date.parse(iso) - J2000_MS) / DAY_MS;
 const plain = {
   where: 'system',
   event: null,
   stop: null,
+  dive: null,
+  at: null,
   days: day('2027-02-19T12:00Z'),
   playing: true,
   speed: 5,
@@ -55,6 +59,14 @@ const views = {
   'the sky of a place': { ...plain, where: 'sky', sky: [0, -20], follow: 'moon', fov: 2.4, place: [26.92, -75.79] },
   'a stop on another world': { ...plain, where: 'stand', stop: 'shorty', sky: [212, 10], fov: 62, speed: 0 },
   'a stop, following a moon': { ...plain, where: 'stand', stop: 'delta', sky: [90, -35], follow: 'phobos', fov: 1.1 },
+  'inside Saturn’s rings': {
+    ...plain,
+    where: 'rings',
+    dive: 'a',
+    at: [1.2, -30.5, 6, 211.25],
+    sky: [24, -11],
+    speed: 0,
+  },
   'long ago': { ...plain, days: day('-000043-03-15T10:00:00Z') },
   'far ahead': { ...plain, days: day('+012026-01-01T00:00:01Z') },
 };
@@ -134,6 +146,9 @@ test('what is not a link gives null', () => {
     '#2/mars',
     '#1/nowhere',
     '#1/event/',
+    '#1/rings/',
+    '#1/rings/d',
+    '#1/rings/__proto__',
     '#1/event/nothing',
     '#1/event/mars',
     '#1/eclipse-2027',

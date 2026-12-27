@@ -12,8 +12,9 @@ import { diveById } from '../data/dives.js';
 import { EVENTS } from '../data/events.js';
 import { camera, controls } from '../render/renderer.js';
 import { crafts, startWait } from '../scene/spacecraft.js';
-import { setScaleNow, settings, throughBlack, toast } from '../ui/events.js';
+import { endEvent, setScaleNow, settings, throughBlack, toast } from '../ui/events.js';
 import { layoutInfo, setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
+import { focusOn } from '../view/camera.js';
 import { pixelRadius } from '../view/labels.js';
 import { leaveScope } from '../view/telescope.js';
 import { displayRadius, updateSystem } from '../view/update.js';
@@ -156,6 +157,15 @@ function bestLon(id, off) {
     if (good > most) [most, best] = [good, lon];
   }
   return best;
+}
+// Back up to the whole planet.
+export function surface() {
+  const wanted = startWait();
+  throughBlack(() => {
+    if (!wanted()) return;
+    endEvent();
+    focusOn(saturn(), { fly: false });
+  });
 }
 export function quitDive() {
   // called by leaveScope

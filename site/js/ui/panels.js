@@ -9,7 +9,8 @@ import { wireSky } from '../ground/card.js';
 import { wireStand } from '../stand/card.js';
 import { DIVES } from '../data/dives.js';
 import { wireDiveCard } from '../dive/card.js';
-import { enterDive, wireDive } from '../dive/view.js';
+import { diving } from '../dive/state.js';
+import { enterDive, surface, wireDive } from '../dive/view.js';
 import { fromWall, wallClock } from '../ground/local-time.js';
 import { inSky } from '../ground/state.js';
 import { openSky } from '../ground/view.js';
@@ -282,7 +283,7 @@ export function wireUI() {
   tg('tg-craft', 'craft');
   tg('tg-detail', 'detail');
   for (const t of ['bodies', 'craft', 'events']) $('tab-' + t).addEventListener('click', () => showTab(t));
-  $('scope-exit').addEventListener('click', overview);
+  $('scope-exit').addEventListener('click', () => (diving() ? surface() : overview()));
   wireSky();
   wireStand();
   wireDive();
@@ -317,7 +318,7 @@ export function wireUI() {
     } else if (k === 'r' || k === 'R') setReverse(state.dir > 0);
     else if (k === '[' || k === ',') setSpeed(state.speedIdx - 1);
     else if (k === ']' || k === '.') setSpeed(state.speedIdx + 1);
-    else if (k === 'Escape') closeDrawers() || overview();
+    else if (k === 'Escape') closeDrawers() || (diving() ? surface() : overview());
     else if (k === 'l' || k === 'L') {
       state.show.labels = !state.show.labels;
       sync('tg-labels', 'labels');

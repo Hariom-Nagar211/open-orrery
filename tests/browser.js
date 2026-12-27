@@ -19,6 +19,7 @@ import {
   checkSourcesKey,
 } from './journey-steps.js';
 import { checkBelt } from './belt-steps.js';
+import { checkDive } from './dive-steps.js';
 import { checkStops } from './stand-steps.js';
 import { checkRide, checkRideStarts, checkUniverse } from './universe-steps.js';
 
@@ -332,6 +333,9 @@ try {
       offline: !!target && target !== 'site',
     });
   }
+
+  // SKIP_DIVE=1 leaves this part out, to run it at the same time elsewhere.
+  if (!process.env.SKIP_DIVE) await checkDive({ run, expect: (fine, text) => fine || problems.push(text) });
 
   // SKIP_STOPS=1 leaves this part out, to run it at the same time elsewhere.
   if (!process.env.SKIP_STOPS)
