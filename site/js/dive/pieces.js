@@ -169,6 +169,7 @@ export async function buildPieces(id) {
           );
         g.instanceCount = 0;
         const mesh = new THREE.Mesh(g, pieceMaterial);
+        mesh.renderOrder = level - 10; // the nearest first: what they hide costs nothing
         mesh.frustumCulled = false;
         root.add(mesh);
         return g;
