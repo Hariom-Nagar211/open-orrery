@@ -6,6 +6,8 @@ import { centerOffset, compact } from '../core/layout.js';
 import { app, bodies, byId } from '../core/state.js';
 import { inSky, mySky } from '../ground/state.js';
 import { quitSky } from '../ground/view.js';
+import { diveForward, quitDive } from '../dive/view.js';
+import { dive } from '../dive/state.js';
 import { stand } from '../stand/state.js';
 import { quitStand } from '../stand/view.js';
 import { camera, controls } from '../render/renderer.js';
@@ -29,6 +31,7 @@ export function leaveScope() {
   if (!app.scope) return;
   if (app.scope.sky) quitSky();
   if (app.scope.stand) quitStand();
+  if (app.scope.dive) quitDive();
   app.scope = null;
   app.lastRef = null;
   app.rideDir = null;
@@ -101,8 +104,9 @@ export function shiftForCard() {
 export function turnScope(x, y) {
   const s = app.scope,
     k = s.fov / window.innerHeight;
-  if (s.sky || s.stand) {
-    const me = s.sky ? mySky : stand;
+  if (s.sky || s.stand || s.dive) {
+    if (s.dive && dive.fall) return;
+    const me = s.sky ? mySky : s.dive ? dive : stand;
     me.track = null;
     me.az -= (x * k) / Math.max(0.2, Math.cos(me.alt * DEG));
     me.alt += y * k;
@@ -113,5 +117,6 @@ export function turnScope(x, y) {
   }
 }
 export function zoomScope(k) {
-  if (app.scope) app.scope.fov = clamp(app.scope.fov * k, 0.004, app.scope.sky || app.scope.stand ? 100 : 60);
+  if (app.scope?.dive) diveForward(k);
+  else if (app.scope) app.scope.fov = clamp(app.scope.fov * k, 0.004, app.scope.sky || app.scope.stand ? 100 : 60);
 }

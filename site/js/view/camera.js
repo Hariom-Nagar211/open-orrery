@@ -7,6 +7,7 @@ import { app, state } from '../core/state.js';
 import { fingers } from './gestures.js';
 import { updateSkyView } from '../ground/view.js';
 import { updateStandView } from '../stand/view.js';
+import { updateDive } from '../dive/view.js';
 import { closest } from '../render/detail.js';
 import { camera, controls } from '../render/renderer.js';
 import { endEvent, toast } from '../ui/events.js';
@@ -152,6 +153,7 @@ export function updateCamera(now) {
     leaveGround();
     if (app.scope.sky) updateSkyView();
     else if (app.scope.stand) updateStandView();
+    else if (app.scope.dive) updateDive(now);
     else updateScope();
     return;
   }

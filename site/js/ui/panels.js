@@ -7,6 +7,9 @@ import { PLANET_DEFS, SURFACES } from '../data/bodies.js';
 import { SHARPER_MAPS } from '../data/sharper-maps.js';
 import { wireSky } from '../ground/card.js';
 import { wireStand } from '../stand/card.js';
+import { DIVES } from '../data/dives.js';
+import { wireDiveCard } from '../dive/card.js';
+import { enterDive, wireDive } from '../dive/view.js';
 import { fromWall, wallClock } from '../ground/local-time.js';
 import { inSky } from '../ground/state.js';
 import { openSky } from '../ground/view.js';
@@ -89,6 +92,7 @@ export function selectBody(b) {
       <div><div class="info-name">${b.name}</div><div class="info-type">${b.type}</div></div>
     </div>
     <div class="info-desc">${i.desc}</div>
+    ${b.id === 'saturn' ? `<div class="section-title">Dive into the rings</div><div class="info-actions wrap">${DIVES.map((d) => `<button class="text-btn" data-dive="${d.id}">${d.name}</button>`).join('')}</div>` : ''}
     <div id="info-places"></div>
     <div class="section-title lead-title">Live · simulation time</div>
     <div class="live lead">${liveRows}</div>
@@ -119,6 +123,8 @@ export function selectBody(b) {
   $('info').classList.add('open');
   toTop();
   $('info-release').addEventListener('click', releaseCamera);
+  for (const x of $('info-content').querySelectorAll('[data-dive]'))
+    x.addEventListener('click', () => enterDive(x.dataset.dive));
   if (b.parentBody) $('info-parent').addEventListener('click', () => focusOn(b.parentBody));
   updateLive(true);
   listPlaces(b);
@@ -279,6 +285,8 @@ export function wireUI() {
   $('scope-exit').addEventListener('click', overview);
   wireSky();
   wireStand();
+  wireDive();
+  wireDiveCard();
   wireSheet();
   renderer.domElement.addEventListener(
     'wheel',

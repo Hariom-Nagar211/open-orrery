@@ -373,6 +373,25 @@ void main() {
   #include <logdepthbuf_vertex>
 }`;
 
+// The sheet close to the camera while you are inside the rings: in meters, x away from Saturn, y ahead, z north.
+export const NEAR_SHEET_VS = /* glsl */ `
+uniform vec3 uSpotRel;      // the camera from the middle of Saturn, in units of the scene
+uniform vec3 uSpotOut;      // away from Saturn, and ahead, in the scene
+uniform vec3 uSpotAhead;
+uniform vec3 uRingN;
+uniform float uUnit;        // units per meter
+uniform float uKm;          // distance of the camera from the axis of Saturn, km
+varying vec3 vRel;
+varying vec2 vAt;
+varying vec3 vToCam;
+uniform float uAbove;
+void main() {
+  vec3 p = vec3(position.xy, -uAbove);   // from the camera
+  vAt = vec2(uKm + p.x * 0.001, p.y * 0.001);
+  vRel = uSpotRel + (uSpotOut * p.x + uSpotAhead * p.y) * uUnit;
+  vToCam = -(uSpotOut * p.x + uSpotAhead * p.y + uRingN * p.z);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`;
 export const RING_FS = /* glsl */ `
 #include <logdepthbuf_pars_fragment>
 uniform vec3 uSunRel;
@@ -386,6 +405,14 @@ uniform float uGain;
 uniform vec4 uThin[THIN];     // narrow rings: distance, width (km), optical depth, share of dust
 uniform vec3 uLean[THIN];     // how far they lean to one side (km, two directions), and how much wider that makes them
 uniform vec3 uTint;           // color × albedo of narrow rings
+uniform float uAbove;         // height of the camera over the ring plane, when it is close (units, or meters for NEAR_SHEET)
+#ifdef NEAR_SHEET
+uniform vec4 uLeft;           // share of the ring that is not drawn as pieces: up to x meters none, from y on z, from w on all
+uniform float uEnd;           // the sheet farther out is drawn by the usual rings (meters)
+varying vec3 vToCam;          // meters
+#else
+uniform float uHole;          // up to this distance from the camera another sheet is drawn, in meters; 0 for none
+#endif
 uniform float uEase;          // below 1: rings narrower than a pixel are drawn brighter than they are
 uniform vec2 uArc;            // direction of the arcs of Neptune
 uniform float uArcDepth;
@@ -408,11 +435,21 @@ ${ARC_SPANS.map(([at, half]) => `  on = max(on, smoothstep(${number(half + 0.4)}
 }
 #endif
 void main() {
+#ifdef NEAR_SHEET
+  vec3 toCam = vToCam;
+  float away = length(toCam);
+  if (away > uEnd) discard;
+#else
   #include <logdepthbuf_fragment>
+  vec3 toCam = uCamRel - vRel;
+  float away = length(toCam);
+  if (away < uHole) discard;
+#endif
   float r = length(vAt), over = max(length(vec2(dFdx(r), dFdy(r))), 0.05);   // km, and km per pixel
   vec2 u = vAt / r;
-  vec3 L = normalize(uSunRel - vRel), V = normalize(uCamRel - vRel);
+  vec3 L = normalize(uSunRel - vRel), V = toCam / away;
   float sl = dot(uRingN, L), sv = dot(uRingN, V);
+  if (uAbove != 0.0) sv = uAbove / away;   // so close, the difference of large numbers is too rough
   float sun = max(abs(sl), uSunAng * 0.5), eye = max(abs(sv), 0.004);
   bool through = sl * sv < 0.0;   // we look at the dark side, where light only leaks through
   float angle = atan(length(cross(L, V)), dot(L, V));   // 0 with the Sun behind us
@@ -434,7 +471,12 @@ void main() {
   float alpha = 0.0;
 #ifdef HAS_PROFILE
   vec4 ring = ringProfile(r, over);
-  float depth = ringDepth(ring.a), share = ringCover(r, over);
+#ifdef NEAR_SHEET
+  float left = mix(smoothstep(uLeft.x, uLeft.y, away) * uLeft.z, 1.0, smoothstep(uLeft.y, uLeft.w, away));
+#else
+  float left = 1.0;
+#endif
+  float depth = ringDepth(ring.a) * left, share = ringCover(r, over);
   alpha = share * (1.0 - exp(-depth / eye));
   col = ring.rgb * (share * 0.25 * ice * scattered(depth, sun, eye, through) * light + glow * alpha);
 #endif

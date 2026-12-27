@@ -11,6 +11,9 @@ import { goSee, refreshSkyCard } from './ground/card.js';
 import { findPlaces, placeAt } from './ground/places.js';
 import { mySky } from './ground/state.js';
 import { enterSky } from './ground/view.js';
+import { refreshDiveCard } from './dive/card.js';
+import { dive } from './dive/state.js';
+import { enterDive } from './dive/view.js';
 import { goToMoment, refreshStandCard } from './stand/card.js';
 import { stand } from './stand/state.js';
 import { enterStand } from './stand/view.js';
@@ -59,6 +62,7 @@ function tick() {
   if (!app.scope) controls.update();
   else if (app.scope.sky) refreshSkyCard();
   else if (app.scope.stand) refreshStandCard();
+  else if (app.scope.dive) refreshDiveCard();
   shiftForCard();
   updateUniforms(now / 1000);
   updateDetail(now);
@@ -210,6 +214,8 @@ async function init() {
     enterSky,
     stand,
     enterStand,
+    enterDive,
+    dive,
     goToMoment,
     skyAt,
     findPlaces,

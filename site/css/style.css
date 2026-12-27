@@ -1006,15 +1006,56 @@ body.on-ride #journey-about {
 .v-sky,
 #sky-tonight,
 #stand-about,
+#dive-about,
 body.in-sky .v-space {
   display: none;
+}
+body.in-rings #scope-fov {
+  display: none;
+}
+/* A line as wide as the piece above it */
+#dive-size {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  min-width: 1px;
+  border-top: 1px solid rgb(255 255 255 / 75%);
+  color: #fff;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+  text-shadow: 0 0 4px #000;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#dive-size::before,
+#dive-size::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  height: 7px;
+  border-left: 1px solid rgb(255 255 255 / 75%);
+}
+#dive-size::before {
+  left: 0;
+}
+#dive-size::after {
+  right: 0;
+}
+#dive-size-text {
+  position: relative;
+  left: 50%;
+  display: inline-block;
+  transform: translateX(-50%);
 }
 .stand-note {
   margin-top: 14px;
 }
 body.in-sky div.v-sky,
 body.in-sky #sky-tonight,
-body.at-stop #stand-about {
+body.at-stop #stand-about,
+body.in-rings #dive-about {
   display: block;
 }
 body.in-sky label.v-sky {

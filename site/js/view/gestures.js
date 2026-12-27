@@ -55,7 +55,7 @@ stage.addEventListener(
     if (!app.scope || down.size > 2) return;
     if (before > 10) zoomScope(before / Math.max(spread(), 10));
     // Look around: with one finger or the mouse, or with two, whose middle moves half as far as each.
-    if (fingers.used || inSky() || standing())
+    if (fingers.used || inSky() || standing() || app.scope.dive)
       turnScope((e.clientX - was.x) / down.size, (e.clientY - was.y) / down.size);
   },
   true,

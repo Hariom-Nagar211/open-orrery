@@ -10,6 +10,7 @@ import { inSky } from '../ground/state.js';
 import { standing } from '../stand/state.js';
 import { lookAtBody, pickSky, skyLabel } from '../ground/view.js';
 import { lookFrom, standLabel } from '../stand/view.js';
+import { diveLabel, diveTo } from '../dive/view.js';
 import { camera, renderer } from '../render/renderer.js';
 import { crafts, updateCraftLook } from '../scene/spacecraft.js';
 import { sky } from '../scene/stars.js';
@@ -42,7 +43,14 @@ export function updateVisibility() {
   for (const b of bodies) {
     let show =
       state.show.labels &&
-      (!app.scope || (app.scope.sky ? skyLabel(b) : app.scope.stand ? standLabel(b) : app.scope.labels.includes(b.id)));
+      (!app.scope ||
+        (app.scope.sky
+          ? skyLabel(b)
+          : app.scope.stand
+            ? standLabel(b)
+            : app.scope.dive
+              ? diveLabel(b)
+              : app.scope.labels.includes(b.id)));
     if (b.kind === 'moon' && !app.scope) show = show && moonInView(b);
     if (show && b === app.focus && pixelRadius(b) > 28) show = false;
     if (show && !app.scope && behindFocus(b)) show = false;
@@ -96,7 +104,8 @@ export function updateVisibility() {
 
 // `reach`: how far beside a small body a touch may land, in pixels. 0 for the mouse, which has its own limits.
 function pick(clientX, clientY, reach = 0) {
-  if (app.scope) return app.scope.sky || app.scope.stand ? pickSky(clientX, clientY, reach || undefined) : null;
+  if (app.scope)
+    return app.scope.sky || app.scope.stand || app.scope.dive ? pickSky(clientX, clientY, reach || undefined) : null;
   pointer.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
   const meshes = bodies.map((b) => b.mesh);
@@ -144,7 +153,14 @@ export function tapAt(x, y, finger) {
   if (!b && tapDot(x, y, finger)) return;
   // Close to a world, a click on bare ground shows its card but does not carry you away from there.
   const near = b && b === app.focus && camera.position.distanceTo(b.pos) < b.R * 2.2;
-  if (b) inSky() ? lookAtBody(b.id) : standing() ? lookFrom(b.id) : focusOn(b, { fly: !near });
+  if (b)
+    inSky()
+      ? lookAtBody(b.id)
+      : standing()
+        ? lookFrom(b.id)
+        : app.scope?.dive
+          ? diveTo(b.id)
+          : focusOn(b, { fly: !near });
 }
 let hoverTick = 0;
 renderer.domElement.addEventListener('pointermove', (e) => {

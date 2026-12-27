@@ -66,6 +66,8 @@ export function makeRings(id, radius, profile) {
     uLean: { value: list.map(() => new THREE.Vector3()) },
     uTint: { value: new THREE.Vector3(...look.tint) },
     uEase: { value: look.ease },
+    uHole: { value: 0 },
+    uAbove: { value: 0 },
     uArc: { value: new THREE.Vector2(1, 0) },
     uArcDepth: { value: ARCS.shown },
   };

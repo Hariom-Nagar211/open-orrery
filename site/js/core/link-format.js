@@ -4,6 +4,7 @@
      #1/mars?t=…&over=-13.9,-59.2,820     near the ground: latitude, longitude, height in km
      #1/system?t=…   #1/event/eclipse-2027?t=…   #1/sky?t=…&look=212,30&fov=62
      #1/stand/shorty?t=…&look=212,10&fov=62     at a stop on the Moon or Mars
+     #1/rings/a?t=…&at=4.1,-20,9,212.5&look=48,-13     among the pieces of Saturn's rings
    The 1 is the version: old links must keep working, so a change of meaning needs a 2.
    A link can come from anyone. Whatever does not make sense is left out, nothing here throws,
    and the only words that get through are names from the lists the caller passes in.
@@ -32,14 +33,15 @@ const SWITCHES = {
 const LONGEST = 1000;
 
 /* A view:
-   { where: 'system' | 'sky' | 'stand' | id of a body or spacecraft, or null while an event runs; event: id or null,
-     stop: id ('stand' only),
+   { where: 'system' | 'sky' | 'stand' | 'rings' | id of a body or spacecraft, or null while an event runs; event: id or null,
+     stop: id ('stand' only), dive: id ('rings' only),
+     at: [away from Saturn, ahead, north] in meters, then degrees along the ring ('rings' only)
      days, playing, speed, dir,
      scale: 0 | 1, or null for the one the event brings,
      look: [azimuth, altitude, distance] of the camera seen from the body: ecliptic degrees, then body radii (AU for 'system')
      over: [latitude, longitude, km above the ground], instead of look, close to a world
      to: [x, y, z] in AU, the point the camera circles, if that is not the Sun ('system' only)
-     sky: [azimuth, altitude] and follow: id of a body ('sky' and 'stand' only)
+     sky: [azimuth, altitude] and follow: id of a body ('sky' and 'stand' only; 'rings' has the first)
      fov: degrees, for the sky and telescope views
      place: [latitude, longitude] ('sky' only, and only when the visitor asked for it)
      show: { switch: true or false }, only those that differ from the usual } */
@@ -54,6 +56,7 @@ export function encodeLink(v) {
   if (v.over) put('over', round(v.over[0], 3), round(v.over[1], 3), short(v.over[2], 4));
   else if (v.look) put('view', round(v.look[0], 2), round(v.look[1], 2), short(v.look[2], 6));
   if (v.to) put('to', ...v.to.map((x) => short(x, 9)));
+  if (v.at) put('at', ...v.at.map((x) => round(x, 3)));
   if (v.sky) put('look', round(v.sky[0], 2), round(v.sky[1], 2));
   if (v.follow) put('follow', v.follow);
   if (v.fov) put('fov', short(v.fov, 4));
@@ -68,20 +71,24 @@ export function encodeLink(v) {
     const names = Object.keys(SWITCHES).filter((n) => v.show?.[SWITCHES[n]] === on);
     if (names.length) put(key, ...names);
   }
-  return `#1/${v.event ? `event/${v.event}` : v.stop ? `stand/${v.stop}` : v.where}${q.length ? '?' + q.join('&') : ''}`;
+  return `#1/${v.event ? `event/${v.event}` : v.stop ? `stand/${v.stop}` : v.dive ? `rings/${v.dive}` : v.where}${q.length ? '?' + q.join('&') : ''}`;
 }
 
 // known: { worlds, events, stops }, Sets of ids. Returns a view, or null if the text is not a link to one.
 // A link without a date, a camera or a scale gives null there: whoever opens it picks something sensible.
 export function decodeLink(text, known) {
   const m =
-    typeof text === 'string' && text.length <= LONGEST && text.match(/^#1\/(?:(event|stand)\/)?([\w-]+)(?:\?(.*))?$/);
+    typeof text === 'string' &&
+    text.length <= LONGEST &&
+    text.match(/^#1\/(?:(event|stand|rings)\/)?([\w-]+)(?:\?(.*))?$/);
   if (!m) return null;
   const [, kind, id, rest] = m,
     isEvent = kind === 'event',
-    isStop = kind === 'stand';
+    isStop = kind === 'stand',
+    isDive = kind === 'rings';
   if (isEvent && !known.events.has(id)) return null;
   if (isStop && !known.stops.has(id)) return null;
+  if (isDive && !known.dives?.has(id)) return null;
   if (!kind && id !== 'system' && id !== 'sky' && !known.worlds.has(id)) return null;
 
   const q = new Map();
@@ -97,9 +104,11 @@ export function decodeLink(text, known) {
   };
 
   const v = {
-    where: isEvent ? null : isStop ? 'stand' : id,
+    where: isEvent ? null : isStop ? 'stand' : isDive ? 'rings' : id,
     event: isEvent ? id : null,
     stop: isStop ? id : null,
+    dive: isDive ? id : null,
+    at: null,
     days: when(q.get('t')),
     playing: !q.has('paused'),
     speed: USUAL_SPEED,
@@ -127,6 +136,13 @@ export function decodeLink(text, known) {
   ])
     for (const name of (q.get(key) ?? '').split(',')) if (Object.hasOwn(SWITCHES, name)) v.show[SWITCHES[name]] = on;
 
+  if (isDive) {
+    const look = numbers('look', 2),
+      at = numbers('at', 4);
+    if (look) v.sky = [turn(look[0]), clamp(look[1], -89.4, 89.4)];
+    if (at) v.at = [...at.slice(0, 2).map((x) => clamp(x, -100, 100)), clamp(at[2], -400, 400), turn(at[3])];
+    return v;
+  }
   if (isStop || (id === 'sky' && !kind)) {
     const look = numbers('look', 2),
       place = numbers('place', 2);
