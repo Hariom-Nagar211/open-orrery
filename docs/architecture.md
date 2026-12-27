@@ -37,6 +37,7 @@ Everything follows from one number, `state.days`: days since 2000-01-01 12:00 UT
 | `render/` | Renderer, shaders, maps, quality                        | all above        |
 | `scene/`  | Builds the objects once at the start                    | all above        |
 | `view/`   | Camera, labels, picking, what changes every frame       | all              |
+| `sun/`    | The living Sun: loops, prominences, corona, flares      | all              |
 | `ground/` | The sky from your city                                  | all              |
 | `stand/`  | Standing on the Moon and Mars                           | all              |
 | `land/`   | Apollo 11's landing: its ground and its panel           | all              |
@@ -74,6 +75,8 @@ Everything follows from one number, `state.days`: days since 2000-01-01 12:00 UT
 **Add a station to the journey outward.** Add it to `STATIONS` in `deep/stations.js`: a function that gives its place on any date, a text, and how far the camera stands. The panel, the keyboard and links follow by themselves. Add its published distance to `tests/journey.test.js`.
 
 **Add something else beyond the planets.** Give it a file of its own in `deep/` with the same three parts as `deep/stars.js`: build, `update` with the camera's place and an opacity, and `dispose`. Call it from `deep/journey.js`.
+
+**Change the Sun.** `sun/view.js` is called for every picture and calls the rest. The surface and its spots are `SUN_FS` in `render/sun-shaders.js` with `render/sun.js`. `astro/sunfield.js` reads NASA's maps and works out the field above the surface, and `astro/sunlines.js` follows its lines; both work without a browser, and `tests/sunfield.test.js` compares them with an exact solution and with the recorded spots. Working out a day takes about 0.3 s, so these functions are generators, and `sun/magnet.js` lets them run for a few milliseconds in each picture. `sun/corona.js` turns the field into a small map of directions, from which the shader builds the corona. `sun/flares.js` plays the recorded flares. To add newer maps or flares, run `tools/data/pack-sunfield.js` and `tools/data/pack-flares.js`.
 
 **Change the rings.** `astro/ringlight.js` holds the measured sizes and the laws of light; `tests/rings.test.js` compares them with what Hubble and Voyager saw. `render/rings.js` hands them to `RING_FS` in `render/shaders.js`, which repeats the same laws for every pixel. A new narrow ring is one line in `THIN`.
 

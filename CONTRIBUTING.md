@@ -37,6 +37,7 @@ The site is plain JavaScript modules with no build step. [docs/architecture.md](
 | `render/` | The renderer, map loading, painted surfaces and shaders. `detail.js` streams in the sharper maps, `quality.js` adjusts the resolution to the device |
 | `scene/` | Builds the bodies, belts, stars, spacecraft and comets |
 | `view/` | Camera, labels, names on the ground, picking, gestures, and what changes every frame |
+| `sun/` | The living Sun: loops and prominences, corona, flares |
 | `ground/` | The sky from your city |
 | `stand/` | Standing at a stop on the Moon or Mars |
 | `land/` | Apollo 11's landing: the ground it flew over, and the panel with words and code |

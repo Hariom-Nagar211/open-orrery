@@ -165,6 +165,34 @@ try {
       problems.push(`visiting ${name} does not work: ${JSON.stringify(seen)}`);
   }
 
+  // The Sun on the day of the X4.5 flare of October 2014: its field, its card, the flare, and the view of eyes.
+  const sun = await run(`(async () => {
+    const { state, bodies } = orrery, u = bodies.sun.mat.uniforms, before = [state.days, state.playing];
+    const day = (t) => (Date.parse(t) - Date.UTC(2000, 0, 1, 12)) / 864e5, text = (id) => document.getElementById(id)?.textContent;
+    state.playing = false;
+    state.days = day('2014-10-24T21:42Z');
+    orrery.focusOn(bodies.sun, { fly: false });
+    orrery.camera.position.copy(bodies.sun.pos).add(bodies.earth.pos.clone().sub(bodies.sun.pos).setLength(3 * bodies.sun.R));
+    for (let i = 0; i < 100 && !(text('lv-field') === 'measured (NASA)' && u.uFlare.value[0].w > 0.3); i++) await pause(100);
+    const seen = { field: text('lv-field'), flare: text('lv-flare'), light: u.uFlare.value[0].w,
+      loops: bodies.sun.mesh.children.filter((g) => g.isGroup && g.visible).length };
+    document.getElementById('info-eyes').click();
+    await pause(1500);
+    seen.eyes = u.uEyes.value;
+    document.getElementById('info-eyes').click();
+    [state.days, state.playing] = before;
+    return seen;
+  })()`);
+  console.log(`the Sun: field ${sun.field}, flare ${sun.flare}`);
+  if (
+    sun.field !== 'measured (NASA)' ||
+    !/^X4\.5, peak 21:41/.test(sun.flare) ||
+    !(sun.light > 0.3) ||
+    !sun.loops ||
+    sun.eyes !== 1
+  )
+    problems.push(`the Sun does not follow its records: ${JSON.stringify(sun)}`);
+
   const nights = [
     ['nairobi', '2027-01-01T18:00'],
     ['sydney', '2028-07-22T04:00'],
