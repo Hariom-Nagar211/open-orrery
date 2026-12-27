@@ -214,6 +214,7 @@ export async function buildPieces(id) {
     );
     sheet.frustumCulled = false;
     root.add(sheet);
+    near.scene.add(root); // not earlier: another place may still be on screen
   }
 
   // ---------- Shadows ----------
@@ -351,7 +352,6 @@ export async function buildPieces(id) {
   }
   const seen = [];
 
-  near.scene.add(root);
   if (!pass) {
     pass = new RenderPass(near.scene, near.camera);
     pass.clear = false;
@@ -367,7 +367,6 @@ export async function buildPieces(id) {
     seen,
     sheet: sheetUniforms,
     withRings,
-    root,
     show(on) {
       pass.enabled = on;
       smoothEdges(on);
@@ -400,7 +399,7 @@ export async function buildPieces(id) {
     update(eye, turn) {
       const back = motion.back,
         cam = near.camera,
-        a = ((s.W * motion.now) % (2 * Math.PI)) + 0;
+        a = (s.W * motion.now) % (2 * Math.PI);
       cam.quaternion.copy(turn);
       cam.fov = camera.fov;
       cam.aspect = camera.aspect;

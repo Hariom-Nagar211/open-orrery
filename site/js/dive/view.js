@@ -18,6 +18,7 @@ import { focusOn } from '../view/camera.js';
 import { pixelRadius } from '../view/labels.js';
 import { leaveScope } from '../view/telescope.js';
 import { displayRadius, updateSystem } from '../view/update.js';
+import { fitScreen } from '../ui/sheet.js';
 import { diveCard } from './card.js';
 import { FASTEST } from './motion.js';
 import { SHEET_END, buildPieces } from './pieces.js';
@@ -84,6 +85,8 @@ export async function enterDive(id, { days = null, eye = null, lon = null, look 
     const from = fly && {
       off: camera.position.clone().sub(s.pos).divideScalar(displayRadius(s)),
       turn: camera.quaternion.clone(),
+      fov: camera.fov,
+      over: 0, // how far the way bends to pass above Saturn, in its radii
     };
     const keep = settings();
     leaveScope();
@@ -123,7 +126,7 @@ export async function enterDive(id, { days = null, eye = null, lon = null, look 
       sunny = sunAt(id, F).dir;
     dive.speed.set(0, 0, 0);
     if (eye) dive.eye.fromArray(eye);
-    dive.up = (eye ? eye[2] : sunny.dot(F.north)) < 0 ? -1 : 1;
+    dive.up = (eye ? (eye[3] ?? eye[2]) : sunny.dot(F.north)) < 0 ? -1 : 1;
     if (!eye) dive.eye.set(0, 0, dive.up * ARRIVE[id]);
     if (look) [dive.az, dive.alt] = look;
     else {
@@ -132,6 +135,7 @@ export async function enterDive(id, { days = null, eye = null, lon = null, look 
       dive.az = Math.sign(wrapDeg(a.az) || 1) * 24;
       dive.alt = -11;
     }
+    if (from) goAround(from, F, PLACES[id].km);
     dive.fall = from ? { ...from, t0: performance.now() } : null;
     diveCard();
     layoutInfo();
@@ -141,6 +145,38 @@ export async function enterDive(id, { days = null, eye = null, lon = null, look 
   };
   if (fly) go();
   else throughBlack(go, () => built.dispose());
+}
+// Where the camera is on its way down, from the spot in the ring, in units of the scene.
+function onTheWay(f, F, km, t) {
+  const e = t * t * (3 - 2 * t),
+    up = F.north.clone().multiplyScalar(dive.up),
+    start = f.off
+      .clone()
+      .multiplyScalar(saturn().radius * KM_TRUE)
+      .addScaledVector(F.out, -km * KM_TRUE),
+    far = start.length(),
+    whole = new THREE.Quaternion().setFromUnitVectors(start.normalize(), up),
+    bend = f.over * smooth(0, 0.12, t) * (1 - smooth(0.12, 0.45, t));
+  return start
+    .applyQuaternion(new THREE.Quaternion().slerp(whole, smooth(0, 0.6, e)))
+    .multiplyScalar(geo(far, Math.abs(dive.eye.z) * 0.001 * KM_TRUE, e))
+    .addScaledVector(up, bend * saturn().radius * KM_TRUE);
+}
+// From the far side the straight way would lead through Saturn: bend it until it does not.
+function goAround(f, F, km) {
+  const spot = F.out.clone().multiplyScalar(km / saturn().radius);
+  const clear = () => {
+    for (let t = 0; t < 0.6; t += 0.01)
+      if (
+        onTheWay(f, F, km, t)
+          .divideScalar(saturn().radius * KM_TRUE)
+          .add(spot)
+          .length() < Math.min(1.12, f.off.length() - 0.01)
+      )
+        return false;
+    return true;
+  };
+  for (f.over = 0; f.over < 6 && !clear(); f.over += 0.25);
 }
 // Where along the ring: in sunlight for the next hours, on the side the camera comes from, the Sun not overhead of Saturn.
 function bestLon(id, off) {
@@ -163,8 +199,16 @@ export function surface() {
   const wanted = startWait();
   throughBlack(() => {
     if (!wanted()) return;
+    const s = saturn(),
+      dir = camera.position.clone().sub(s.pos).normalize().multiplyScalar(0.55);
+    dir
+      .addScaledVector(app.sun.pos.clone().sub(s.pos).normalize(), 0.7)
+      .add(new THREE.Vector3(0, 0.3, 0))
+      .normalize();
     endEvent();
-    focusOn(saturn(), { fly: false });
+    controls.target.copy(s.pos);
+    camera.position.copy(s.pos).addScaledVector(dir, displayRadius(s) * s.viewFactor * fitScreen(0.95));
+    focusOn(s, { fly: false });
   });
 }
 export function quitDive() {
@@ -191,8 +235,8 @@ const azAlt = (v) => ({
   alt: Math.asin(clamp((dive.up * v.z) / v.length(), -1, 1)) / DEG,
   az: (Math.atan2(dive.up * v.y, -v.x) / DEG + 360) % 360,
 });
-// For a link: the place in the patch, and how far along the ring it is now.
-export const diveNow = () => [...dive.eye.toArray(), ((lonAt(diving().id, state.days) % 360) + 360) % 360];
+// For a link: the place in the patch, how far along the ring it is now, and which side is up.
+export const diveNow = () => [...dive.eye.toArray(), ((lonAt(diving().id, state.days) % 360) + 360) % 360, dive.up];
 export const diveTo = (id) => {
   dive.track = byId[id];
 };
@@ -217,7 +261,10 @@ export function wireDive() {
     'keydown',
     (e) => {
       if (!diving() || !WAYS[e.code] || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.target.matches?.('input:not([type=checkbox]), select, textarea')) return;
+      if (e.target.matches?.('input:not([type=checkbox]):not([type=range]), select, textarea')) return;
+      // Arrows and Page keys still move a slider, and turn the pages of a panel reached with the Tab key.
+      if (!e.code.startsWith('Key') && e.target.matches?.('input, #info :focus-visible, #bodies :focus-visible'))
+        return;
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!dive.fall) keys.add(e.code);
@@ -347,19 +394,13 @@ export function updateDive(now) {
     end = aim(UP, look);
   camera.quaternion.copy(end);
   const spot = F.out.clone().multiplyScalar(km * KM_TRUE);
+  let fov = app.scope.fov;
   if (dive.fall) {
     const f = dive.fall,
       t = Math.min(1, (now - f.t0) / FALL),
-      e = t * t * (3 - 2 * t),
-      start = f.off
-        .clone()
-        .multiplyScalar(s.radius * KM_TRUE)
-        .sub(spot),
-      far = start.length(),
-      dirs = new THREE.Quaternion().setFromUnitVectors(start.normalize(), UP),
-      dir = start.clone().applyQuaternion(new THREE.Quaternion().slerp(dirs, smooth(0, 0.6, e))),
-      d = geo(far / KM_TRUE / 0.001, Math.abs(dive.eye.z), e); // meters
-    eye.set(dir.dot(F.out), dir.dot(F.ahead), dir.dot(F.north)).multiplyScalar(d);
+      way = onTheWay(f, F, km, t),
+      dir = way.clone().normalize();
+    eye.set(way.dot(F.out), way.dot(F.ahead), way.dot(F.north)).divideScalar(0.001 * KM_TRUE); // meters
     eye.x += dive.eye.x;
     eye.y += dive.eye.y;
     // First down at the place, then along the ring to the horizon.
@@ -372,6 +413,7 @@ export function updateDive(now) {
       .slerp(first, smooth(0, 0.22, t))
       .slerp(sight, smooth(0.2, 0.5, t))
       .slerp(end, smooth(0.62, 1, t));
+    fov = f.fov + (fov - f.fov) * smooth(0, 0.5, t); // from the usual view to the wide one
     if (t >= 1) dive.fall = null;
   }
   camera.position
@@ -382,8 +424,8 @@ export function updateDive(now) {
     .addScaledVector(F.north, eye.z * 0.001 * KM_TRUE);
   camera.up.copy(UP);
   controls.target.copy(camera.position).add(look);
-  if (Math.abs(camera.fov - app.scope.fov) > 1e-9) {
-    camera.fov = app.scope.fov;
+  if (Math.abs(camera.fov - fov) > 1e-9) {
+    camera.fov = fov;
     camera.updateProjectionMatrix();
   }
 

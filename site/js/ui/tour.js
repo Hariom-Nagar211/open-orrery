@@ -84,7 +84,7 @@ export function endTour({ restore = true, then } = {}) {
     place: wasSky && place !== mySky.place ? place : null,
     then() {
       if (saved && app.activeEvent) app.saved = saved;
-      if (!selected && !wasSky && !view.event && !view.stop) $('info').classList.remove('open');
+      if (!selected && !wasSky && !view.event && !view.stop && !view.dive) $('info').classList.remove('open');
       else if (view.where === 'system') selectBody(selected);
       then?.();
     },

@@ -63,7 +63,7 @@ const views = {
     ...plain,
     where: 'rings',
     dive: 'a',
-    at: [1.2, -30.5, 6, 211.25],
+    at: [1.2, -30.5, 6, 211.25, -1],
     sky: [24, -11],
     speed: 0,
   },

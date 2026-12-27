@@ -15,6 +15,7 @@ export async function checkDive({ run, expect }) {
     document.querySelector('#info-content [data-dive="a"]').click();
     out.falls = await until(() => d.fall);
     const heights = [], s = orrery.bodies.saturn;
+    out.wide = [45, orrery.camera.fov];
     const far = () => orrery.camera.position.distanceTo(s.pos) / s.R;
     heights.push(far());
     key('KeyW');
@@ -41,8 +42,23 @@ export async function checkDive({ run, expect }) {
     d.eye.x += piece[0]; d.eye.y += piece[1]; d.eye.z += piece[2];
     await pause(200);
     out.outside = Math.min(...[...d.pieces.seen].map((p) => Math.hypot(p[0], p[1], p[2]) - p[3]));
-    // A link opens at the same spot.
-    d.eye.set(3, 4, d.up * 25); d.az = 30; d.alt = -20;
+    // A name in the sky leads the eye there, not out of the rings.
+    orrery.bodies.titan.labelEl.click();
+    await pause(150);
+    out.follows = d.track === orrery.bodies.titan && !!orrery.scope?.dive;
+    d.track = null;
+    // The letters keep their meaning after the speed slider was used, and the panel can still be read with the arrows.
+    const slider = document.querySelector('#speed');
+    slider.focus();
+    const press = (code, k, at) => at.dispatchEvent(new KeyboardEvent('keydown', { code, key: k, bubbles: true, cancelable: true }));
+    press('KeyS', 's', slider);
+    await pause(150);
+    key('KeyS', 'keyup');
+    out.slider = !!orrery.scope?.dive;
+    out.arrows = press('ArrowRight', 'ArrowRight', slider);
+    slider.blur();
+    // A link opens at the same spot, here from the dark side, looking up at the ring.
+    d.eye.set(3, 4, d.up * -25); d.az = 30; d.alt = 20;
     orrery.state.playing && document.getElementById('btn-play').click();
     await pause(100);
     const link = orrery.viewLink().split('#')[1];
@@ -51,8 +67,10 @@ export async function checkDive({ run, expect }) {
     out.left = !orrery.scope && !d.pieces && !document.body.classList.contains('in-rings');
     out.put = orrery.state.speedIdx === before.speed && orrery.state.scaleMode === before.scale;
     location.hash = link;
+    const up = d.up;
     out.opens = await until(() => d.pieces && !d.fall);
     await pause(600);
+    out.sameSide = d.up === up && document.getElementById('scope-text').textContent.endsWith('below');
     out.link = [link, orrery.viewLink().split('#')[1]];
     // Ten minutes a second
     document.getElementById('dive-about').click();
@@ -72,6 +90,19 @@ export async function checkDive({ run, expect }) {
     out.other = await until(() => orrery.scope?.dive?.id === 'c' && d.pieces?.P.km < 90000);
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
     out.out = await until(() => !orrery.scope && !d.pieces);
+    await pause(1500);
+    out.back = far();
+    // From the night side the flight goes around Saturn, not through it.
+    const night = s.pos.clone().sub(orrery.bodies.sun.pos).normalize();
+    orrery.controls.target.copy(s.pos);
+    orrery.camera.position.copy(s.pos).addScaledVector(night, 3 * s.R);
+    await pause(100);
+    orrery.enterDive('c');
+    await until(() => d.fall);
+    out.nearest = 9;
+    await until(() => ((out.nearest = Math.min(out.nearest, far())), !d.fall), 14000);
+    document.getElementById('scope-exit').click();
+    await until(() => !orrery.scope && !d.pieces);
     const u = s.rings.material.uniforms;
     out.rings = [u.uHole.value, u.uAbove.value, u.uGain.value].join();
     await until(() => document.querySelector('#info.open .info-name')?.textContent === 'Saturn');
@@ -80,6 +111,12 @@ export async function checkDive({ run, expect }) {
   })()`);
   console.log('dive:', JSON.stringify(o));
   expect(o.falls && o.lands && o.jump < 1, `the flight into the rings fails: ${JSON.stringify(o)}`);
+  expect(Math.abs(o.wide[1] - o.wide[0]) < 6, `the flight begins with a jump of the view: ${o.wide}`);
+  expect(o.nearest > 1.05 && o.nearest < 2, `the flight from the night side comes within ${o.nearest} radii of Saturn`);
+  expect(o.back > 2.5, `leaving ends ${o.back} radii from Saturn`);
+  expect(o.follows, 'a click on a name leaves the rings');
+  expect(o.slider && o.arrows, `keys after the speed slider: ${o.slider}, ${o.arrows}`);
+  expect(o.sameSide, 'a link from below the ring opens upside down');
   expect(o.ring > 2.0 && o.ring < 2.35, `the flight ends ${o.ring} radii from Saturn, not in the A ring`);
   expect(o.keptStill, 'keys move the camera during the flight');
   expect(

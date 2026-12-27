@@ -49,9 +49,10 @@ export function diveCard() {
     }</p>
     <div class="section-title">What is real here</div>
     <div class="source"><span class="badge real">Measured</span>How much ring there is: it stops ${Math.round(100 * (1 - Math.exp(-depth)))}% of the light of a star right behind it. How many pieces there are of each size, from ${size(P.least)} to about ${size(P.most)} in radius. Their color and brightness.</div>
-    <div class="source"><span class="badge real">Computed</span>Where each piece is and how it moves: Saturn’s pull, their own gravity and soft bumps, for a square ${P.box} m wide that repeats on all sides. It runs at up to 10 minutes per second. ${d.clumps ? 'The clumps form by themselves, and lean like those Cassini found.' : 'No clumps form here, and Cassini found none.'}</div>
-    <div class="source"><span class="badge painted">Drawn</span>The shape of the pieces. Nobody has ever seen one: the best pictures show nothing smaller than a few hundred meters.</div>
-    <div class="source"><span class="badge painted">Missing</span>Grains below ${size(0.05)} in radius, and how the pieces turn.${d.id === 'b' ? ' The mass of this ring and its largest pieces are not well known. Here it is 500 kg per square meter and 3 m.' : ''}</div>
+    <div class="source"><span class="badge real">Computed</span>Where each piece larger than 25 cm in radius is and how it moves: Saturn’s pull, their own gravity and soft bumps, for a square ${P.box} m wide that repeats on all sides. It runs at up to 10 minutes per second. ${d.clumps ? 'The clumps form by themselves, and lean like those Cassini found.' : 'No clumps form here, and Cassini found none.'}</div>
+    <div class="source"><span class="badge painted">Drawn</span>The shape of the pieces. Nobody has ever seen one: the best pictures show nothing smaller than a few hundred meters. Pieces smaller than 25 cm in radius are scattered by chance and only circle along.</div>
+    <div class="source"><span class="badge painted">Missing</span>Grains below ${size(0.05)} in radius, and how the pieces turn.</div>
+    ${d.unsure ? `<div class="source"><span class="badge painted">Uncertain</span>${d.unsure}</div>` : ''}
     <div class="section-title">Data sources</div>
     <div class="source"><span class="badge real">Amount</span>Cassini, watching the star Beta Centauri behind the rings: <a href="https://doi.org/10.1088/0004-6256/140/6/1569" target="_blank" rel="noopener">Colwell et al. 2010</a>, Astronomical Journal 140, 1569.</div>
     <div class="source"><span class="badge real">Sizes</span>${

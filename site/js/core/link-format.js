@@ -35,7 +35,7 @@ const LONGEST = 1000;
 /* A view:
    { where: 'system' | 'sky' | 'stand' | 'rings' | id of a body or spacecraft, or null while an event runs; event: id or null,
      stop: id ('stand' only), dive: id ('rings' only),
-     at: [away from Saturn, ahead, north] in meters, then degrees along the ring ('rings' only)
+     at: [away from Saturn, ahead, north] in meters, degrees along the ring, 1 if north is up or -1 ('rings' only)
      days, playing, speed, dir,
      scale: 0 | 1, or null for the one the event brings,
      look: [azimuth, altitude, distance] of the camera seen from the body: ecliptic degrees, then body radii (AU for 'system')
@@ -138,9 +138,15 @@ export function decodeLink(text, known) {
 
   if (isDive) {
     const look = numbers('look', 2),
-      at = numbers('at', 4);
+      at = numbers('at', 5);
     if (look) v.sky = [turn(look[0]), clamp(look[1], -89.4, 89.4)];
-    if (at) v.at = [...at.slice(0, 2).map((x) => clamp(x, -100, 100)), clamp(at[2], -400, 400), turn(at[3])];
+    if (at)
+      v.at = [
+        ...at.slice(0, 2).map((x) => clamp(x, -100, 100)),
+        clamp(at[2], -400, 400),
+        turn(at[3]),
+        at[4] < 0 ? -1 : 1,
+      ];
     return v;
   }
   if (isStop || (id === 'sky' && !kind)) {

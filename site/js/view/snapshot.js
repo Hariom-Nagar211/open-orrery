@@ -225,7 +225,7 @@ export function openView(v, { now = false, place = null, then } = {}) {
   if (v.dive) {
     enterDive(v.dive, {
       days: v.days,
-      eye: v.at?.slice(0, 3),
+      eye: v.at && [...v.at.slice(0, 3), v.at[4]],
       lon: v.at?.[3],
       look: v.sky,
       then: () => {
