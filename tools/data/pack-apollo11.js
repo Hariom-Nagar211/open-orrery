@@ -1,4 +1,4 @@
-// Makes the ground that Apollo 11 flew over (site/ground/landing.bin and landing.jpg) from what the Lunar Reconnaissance
+// Makes the ground that Apollo 11 flew over (site/ground/apollo11.bin and landing.jpg) from what the Lunar Reconnaissance
 // Orbiter measured: heights every 2 m and a photograph with half a meter to a pixel, NASA/GSFC/Arizona State University,
 // public domain, https://data.lroc.im-ldi.com/lroc/view_rdr/NAC_DTM_APOLLO11
 //
@@ -207,7 +207,7 @@ const nearHeights = each(near, (x, y, q) => {
   return k === 1 ? fine : mix(between(midHeights, mid.n, (x - mid.west) / 2, (mid.north - y) / 2), fine, k);
 });
 const packed = await writeSheets({ near: nearHeights, mid: midHeights, tile: repeat, far: each(far, base) });
-await writeFile(new URL('../../site/ground/landing.bin', import.meta.url), packed);
+await writeFile(new URL('../../site/ground/apollo11.bin', import.meta.url), packed);
 
 // 4. How bright the soil itself is, with the light on its slopes taken out. Half gray: as usual.
 const smoothed = band(midHeights, mid.n, mid.m, mid.step, 60, Infinity),
@@ -222,5 +222,5 @@ const smoothed = band(midHeights, mid.n, mid.m, mid.step, 60, Infinity),
 await sharp(gray, { raw: { width: mid.n, height: mid.m, channels: 1 } })
   .resize(512, 512)
   .jpeg({ quality: 85 })
-  .toFile('site/ground/landing.jpg');
-console.log(`landing.bin: ${(packed.length / 1e6).toFixed(1)} MB`);
+  .toFile('site/ground/apollo11.jpg');
+console.log(`apollo11.bin: ${(packed.length / 1e6).toFixed(1)} MB`);
