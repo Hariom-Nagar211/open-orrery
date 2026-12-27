@@ -1,11 +1,18 @@
 // Reads rows of very large plain TIFFs from a server, without fetching the rest. Every answer is kept in a folder.
+// A file that is already there under its own name is read instead.
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, open, readFile, rename, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function bytes(url, from, length) {
+  if (!/^https?:/.test(url)) {
+    const file = await open(url),
+      { buffer } = await file.read(Buffer.alloc(length), 0, length, from);
+    await file.close();
+    return buffer;
+  }
   for (let tries = 1; ; tries++) {
     try {
       const res = await fetch(url, { headers: { Range: `bytes=${from}-${from + length - 1}` } });
@@ -28,7 +35,7 @@ export async function bytes(url, from, length) {
 const SIZE = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 12: 8, 16: 8 }; // bytes per value, by TIFF type
 // Little-endian, not compressed, in strips of whole rows; also the 64-bit kind used for files over 4 GB.
 async function readHead(address) {
-  const { url } = await fetch(address, { method: 'HEAD' }); // where the file really is, to be sent there only once
+  const { url } = /^https?:/.test(address) ? await fetch(address, { method: 'HEAD' }) : { url: address }; // where the file really is, to be sent there only once
   const top = await bytes(url, 0, 16),
     big = top.readUInt16LE(2) === 43,
     num = (b, at, size) =>
@@ -86,6 +93,8 @@ async function readHead(address) {
 
 export async function openTiff(address, folder) {
   await mkdir(folder, { recursive: true });
+  const here = join(folder, basename(address));
+  if (existsSync(here)) address = here;
   const about = join(folder, `${basename(address)}.head.json`),
     head = existsSync(about) ? JSON.parse(await readFile(about, 'utf8')) : await readHead(address);
   await writeFile(about, JSON.stringify(head));

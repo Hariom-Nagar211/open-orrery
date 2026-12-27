@@ -16,7 +16,7 @@ export const ringAt = (meters) => Math.log(meters / NEAR) / GROWTH;
 const FINE = 1 / 16000,
   GAP = -32768;
 
-async function squeeze(bytes, way) {
+export async function squeeze(bytes, way) {
   const stream = new Blob([bytes]).stream().pipeThrough(way);
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
