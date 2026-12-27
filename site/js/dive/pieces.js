@@ -200,7 +200,7 @@ export async function buildPieces(id) {
   function withRings(rings) {
     const u = rings.material.uniforms;
     sheet = new THREE.Mesh(
-      new THREE.CircleGeometry(SHEET_END * 1.01, 96),
+      new THREE.CircleGeometry(SHEET_END * 1.12, 96),
       new THREE.ShaderMaterial({
         vertexShader: NEAR_SHEET_VS,
         fragmentShader: rings.material.fragmentShader,

@@ -438,13 +438,15 @@ void main() {
 #ifdef NEAR_SHEET
   vec3 toCam = vToCam;
   float away = length(toCam);
-  if (away > uEnd) discard;
+  float mine = 0.5 + (uEnd - away) / clamp(fwidth(away), 0.0001 * uEnd, 0.2 * uEnd);   // one pixel wide, both sheets blend
 #else
   #include <logdepthbuf_fragment>
   vec3 toCam = uCamRel - vRel;
-  float away = length(toCam);
-  if (away < uHole) discard;
+  float away = length(toCam), mine = 1.0;
+  if (uHole > 0.0) mine = 0.5 + (away - uHole) / clamp(fwidth(away), 0.0001 * uHole, 0.2 * uHole);
 #endif
+  if (mine <= 0.0) discard;
+  mine = min(mine, 1.0);
   float r = length(vAt), over = max(length(vec2(dFdx(r), dFdy(r))), 0.05);   // km, and km per pixel
   vec2 u = vAt / r;
   vec3 L = normalize(uSunRel - vRel), V = toCam / away;
@@ -496,7 +498,7 @@ void main() {
     alpha += a * (1.0 - alpha);
   }
   if (alpha < 0.0005) discard;
-  gl_FragColor = vec4(col * uGain, alpha);   // already multiplied by its own share
+  gl_FragColor = vec4(col * uGain, alpha) * mine;   // already multiplied by its own share
 }`;
 
 // The air beyond the edge of the disk: a shell seen from inside, traced along the line of sight.

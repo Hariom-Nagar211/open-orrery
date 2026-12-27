@@ -451,9 +451,18 @@ function showSize(g, now) {
     inv = _turn.clone().invert(),
     k = H / 2 / Math.tan((camera.fov * DEG) / 2),
     [mx, my] = mouse ?? [W / 2, H / 2];
+  // Is the middle of this piece behind another one?
+  const hidden = (p) => {
+    const d = Math.hypot(p[0], p[1], p[2]);
+    return g.seen.some((o) => {
+      const along = (o[0] * p[0] + o[1] * p[1] + o[2] * p[2]) / d;
+      return o !== p && along > 0 && along < d - p[3] && Math.hypot(o[0], o[1], o[2]) ** 2 - along ** 2 < o[3] ** 2;
+    });
+  };
   let best = null,
     least = mouse ? Infinity : 0.3 * H;
-  for (const [x, y, z, r] of g.seen) {
+  for (const piece of g.seen) {
+    const [x, y, z, r] = piece;
     const v = new THREE.Vector3(x, y, z).applyQuaternion(inv);
     if (v.z > -0.3) continue;
     const px = W / 2 + (v.x / -v.z) * k - (camera.view?.enabled ? camera.view.offsetX : 0),
@@ -465,7 +474,7 @@ function showSize(g, now) {
       if (off > size + 4 || -v.z > least) continue;
       least = -v.z;
     } else {
-      if (off + 0.4 * Math.abs(size - 60) > least) continue;
+      if (off + 0.4 * Math.abs(size - 60) > least || hidden(piece)) continue;
       least = off + 0.4 * Math.abs(size - 60);
     }
     best = { px, py, size, r, d: Math.hypot(x, y, z) };

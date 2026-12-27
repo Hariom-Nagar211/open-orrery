@@ -53,7 +53,7 @@ export function diveCard() {
     <div class="source"><span class="badge painted">Drawn</span>The shape of the pieces. Nobody has ever seen one: the best pictures show nothing smaller than a few hundred meters.</div>
     <div class="source"><span class="badge painted">Missing</span>Grains below ${size(0.05)} in radius, and how the pieces turn.${d.id === 'b' ? ' The mass of this ring and its largest pieces are not well known. Here it is 500 kg per square meter and 3 m.' : ''}</div>
     <div class="section-title">Data sources</div>
-    <div class="source"><span class="badge real">Amount</span>Cassini, the star Beta Centauri behind the rings: <a href="https://doi.org/10.17189/1522153" target="_blank" rel="noopener">NASA Planetary Data System</a>.</div>
+    <div class="source"><span class="badge real">Amount</span>Cassini, watching the star Beta Centauri behind the rings: <a href="https://doi.org/10.1088/0004-6256/140/6/1569" target="_blank" rel="noopener">Colwell et al. 2010</a>, Astronomical Journal 140, 1569.</div>
     <div class="source"><span class="badge real">Sizes</span>${
       d.clumps
         ? '<a href="https://doi.org/10.1016/j.icarus.2016.04.039" target="_blank" rel="noopener">Jerousek et al. 2016</a>, Icarus 279, 36.'

@@ -20,6 +20,9 @@ import {
   step,
   sunPast,
 } from '../site/js/astro/ring-patch.js';
+import { bodyKm, poleAt, toTDB } from '../site/js/astro/orbits.js';
+import { DAY_MS, DEG, J2000_MS, eqToEcl } from '../site/js/core/constants.js';
+import { PLANET_DEFS } from '../site/js/data/bodies.js';
 import { START, depthOf } from '../site/js/astro/ringlight.js';
 
 const near = (a, b, within, what) =>
@@ -28,6 +31,24 @@ const stored = JSON.parse(readFileSync(new URL('../site/data/ring-patches.json',
 const open = (id) => openPatch(PLACES[id], stored[id]);
 const profile = Buffer.from(readFileSync(new URL('../site/data/saturn-rings.b64', import.meta.url), 'utf8'), 'base64');
 
+test('ring patch: the Sun stands as high over the rings as JPL says', () => {
+  // Latitude of the Sun on Saturn from JPL Horizons, there measured on the flattened globe
+  const saturn = PLANET_DEFS.find((p) => p.id === 'saturn');
+  for (const [iso, onGlobe] of [
+    ['2004-07-14T00:00Z', -29.125266],
+    ['2026-12-28T12:00Z', -10.960336],
+    ['2031-12-30T00:00Z', -31.683074],
+    ['2035-06-22T00:00Z', -23.031331],
+  ]) {
+    const d = toTDB((Date.parse(iso) - J2000_MS) / DAY_MS),
+      [ra, dec] = poleAt(saturn.pole, d).map((x) => x * DEG),
+      pole = eqToEcl([Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)]),
+      { north } = patchFrame(pole, 123),
+      sun = bodyKm('saturn', d).map((x) => -x),
+      high = Math.asin(sun.reduce((s, x, i) => s + x * north[i], 0) / Math.hypot(...sun)) / DEG;
+    near(high, Math.atan((1 - saturn.flattening) ** 2 * Math.tan(onGlobe * DEG)) / DEG, 0.02, iso);
+  }
+});
 test('ring patch: the stored amounts are those Cassini measured there', () => {
   for (const [id, P] of Object.entries(PLACES)) {
     let through = 0;

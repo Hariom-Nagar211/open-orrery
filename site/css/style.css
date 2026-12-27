@@ -1047,6 +1047,10 @@ body.in-rings #scope-fov {
 }
 #dive-size-text {
   position: relative;
+  top: 3px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 55%);
   left: 50%;
   display: inline-block;
   transform: translateX(-50%);
