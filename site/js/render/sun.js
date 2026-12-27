@@ -7,7 +7,17 @@
 import * as THREE from 'three';
 import { DAY_MS, DEG, J2000_MS, mulberry32 } from '../core/constants.js';
 import { app, state } from '../core/state.js';
+import { N_LAT, N_LON } from '../astro/sunfield.js';
 import { freshSunspots, groupsOn, loadSunspots } from '../data/sunspots.js';
+
+// Where the field at the surface is strong, filled in by sun/magnet.js.
+export function fieldTexture() {
+  const t = new THREE.DataTexture(new Uint8Array(N_LON * N_LAT), N_LON, N_LAT, THREE.RedFormat, THREE.UnsignedByteType);
+  t.wrapS = THREE.RepeatWrapping;
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
 
 // ---------- Spots ----------
 export const SPOTS = 64; // drawn at once
@@ -86,6 +96,8 @@ export function spotsOf({ lat, lon, area, single }) {
 }
 
 const _eye = new THREE.Vector3();
+// The camera in the Sun's own frame, in solar radii.
+export const sunEye = () => app.sun.mesh.worldToLocal(_eye.copy(app.sun.mat.uniforms.uCamRel.value).add(app.sun.pos));
 let shownFor = NaN,
   shownFrom = null,
   spots = [];

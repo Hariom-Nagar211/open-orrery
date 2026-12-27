@@ -33,7 +33,7 @@ import {
   SUN_VS,
 } from '../render/shaders.js';
 import { SUN_FS } from '../render/sun-shaders.js';
-import { SPOTS } from '../render/sun.js';
+import { SPOTS, fieldTexture } from '../render/sun.js';
 import { focusOn } from '../view/camera.js';
 
 const SPHERE_HI = new THREE.SphereGeometry(1, 160, 96);
@@ -270,6 +270,7 @@ export function buildSun() {
       uGlow: { value: 1 },
       uCamRel: { value: new THREE.Vector3() },
       uEyes: { value: 0 },
+      uField: { value: fieldTexture() },
       uSpots: { value: Array.from({ length: SPOTS }, () => new THREE.Vector4()) },
       uTurn: { value: Array.from({ length: SPOTS }, () => new THREE.Vector4()) },
       uSpotN: { value: 0 },

@@ -35,7 +35,8 @@ import { axesFrame, poleFrame } from '../render/frames.js';
 import { LOOKS, topOf } from '../render/looks.js';
 import { bloom, camera, renderer } from '../render/renderer.js';
 import { turnRings } from '../render/rings.js';
-import { updateSpots } from '../render/sun.js';
+import { sunEye, updateSpots } from '../render/sun.js';
+import { updateMagnet } from '../sun/magnet.js';
 import { updateAsteroids } from '../scene/asteroid.js';
 import { updateBelts } from '../scene/belts.js';
 import { rebuildMoonOrbit, rebuildPlanetOrbit } from '../scene/bodies.js';
@@ -253,7 +254,15 @@ export function updateUniforms(t) {
   const close = smooth(10, 50, pixelRadius(app.sun));
   bloom.strength = 0.85 - 0.6 * close;
   app.sun.mat.uniforms.uGlow.value = 1.9 - 1.15 * close;
-  updateSpots(app.selected === app.sun || pixelRadius(app.sun) > 30);
+  const near = pixelRadius(app.sun) > 30;
+  updateSpots(app.selected === app.sun || near);
+  updateMagnet(
+    t,
+    near,
+    app.sun.mat.uniforms.uEyes.value,
+    sunEye(),
+    (2 * Math.tan((camera.fov * DEG) / 2)) / renderer.domElement.height,
+  );
 
   for (const b of bodies) {
     if (b.kind === 'star') continue;

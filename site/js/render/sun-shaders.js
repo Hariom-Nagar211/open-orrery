@@ -36,6 +36,7 @@ uniform float uTime;
 uniform float uGlow;
 uniform float uEyes;
 uniform vec3 uCamRel;
+uniform sampler2D uField;     // how strong the measured field is, by longitude and latitude
 uniform vec4 uSpots[SPOTS];   // direction, radius
 uniform vec4 uTurn[SPOTS];    // which way the group runs, and a number of its own
 uniform int uSpotN;
@@ -105,10 +106,12 @@ void main() {
     dots = max(dots, u * smoothstep(0.62, 0.95, snoise(q * 15.0 + own + vec3(uTime * 0.03))));
   }
   float quiet = 1.0 - penumbra;
+  float field = texture2D(uField, vec2(atan(-p.z, p.x) / 6.28318531, 0.5 + asin(clamp(p.y, -1.0, 1.0)) / 3.14159265)).r;
+  busy = max(0.75 * busy, smoothstep(0.16, 0.8, field + 0.1 * snoise(bent * 21.0)));
 
   // ---- As eyes see it. Darkening toward the edge as measured, stronger in blue than in red.
   vec3 limb = 1.0 - vec3(0.5, 0.62, 0.78) * (1.0 - mu);
-  float face = 1.0 + quiet * (0.34 * grain * (0.35 + 0.65 * mu) + 0.1 * meso) + 0.05 * ring;
+  float face = 1.0 + quiet * (0.6 * grain * (0.35 + 0.65 * mu) + 0.14 * meso) + 0.05 * ring;
   // Around spots and between the large cells the surface is brighter, which shows near the edge.
   float flecks = smoothstep(0.1, 0.75, busy + 0.25 * net + 0.3 * meso) * busy + 0.12 * net;
   face += quiet * flecks * (1.0 - mu) * (1.0 - mu) * 0.7;
@@ -135,4 +138,109 @@ void main() {
   seen += vec3(0.75, 0.1, 0.01) * pow(1.0 - mu, 6.0) * (1.0 + 0.6 * gas); // the thin red rim of hydrogen
 
   gl_FragColor = vec4(mix(seen, eyes, uEyes) * uGlow, 1.0);
+}`;
+
+// ---------- Loops ----------
+// Each field line is a ribbon that faces the camera, with a few strands of glowing gas in it.
+export const LOOP_VS = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute vec3 aAlong;  // direction of the line here
+attribute vec4 aLine;   // place along it 0..1, side -1 or 1, strength of the field at its foot 0..1, a number of its own
+attribute vec2 aKind;   // 1 = open, length
+uniform vec4 uFlare[FLARES]; // direction, how bright just now
+uniform float uTime;
+uniform float uPixel;   // size of a pixel at distance 1
+varying vec4 vLine;
+varying vec3 vLight;    // open, how thick in pixels, heat from a flare
+void main() {
+  float s = aLine.x, own = aLine.w;
+  vec3 at = position;
+  float r = length(at), free = min(1.0, (r - 1.0) * 14.0);
+  at += free * 0.0016 * vec3(sin(uTime * 0.6 + own * 40.0 + s * 5.0), sin(uTime * 0.5 + own * 70.0), cos(uTime * 0.7 + own * 90.0 + s * 4.0));
+  vec4 mv = modelViewMatrix * vec4(at, 1.0);
+  float R = length(modelViewMatrix[0].xyz), far = -mv.z;
+  vec3 along = normalize(mat3(modelViewMatrix) * aAlong), side = normalize(cross(along, normalize(mv.xyz)));
+  float wide = (0.0035 + 0.004 * aLine.z + 0.006 * free * sin(3.1416 * s) * (1.0 - aKind.x)) * R, least = 1.1 * uPixel * far;
+  float drawn = max(wide, least);
+  mv.xyz += side * aLine.y * drawn;
+  gl_Position = projectionMatrix * mv;
+  float hot = 0.0;
+  for (int i = 0; i < FLARES; i++) hot += uFlare[i].w * exp(-dot(at - uFlare[i].xyz, at - uFlare[i].xyz) * 70.0);
+  vLine = aLine;
+  vLight = vec3(aKind.x, wide / drawn, hot);
+  #include <logdepthbuf_vertex>
+}`;
+export const LOOP_FS = /* glsl */ `
+#include <logdepthbuf_pars_fragment>
+uniform float uTime;
+uniform float uFade;
+varying vec4 vLine;
+varying vec3 vLight;
+void main() {
+  #include <logdepthbuf_fragment>
+  float s = vLine.x, v = vLine.y, own = vLine.w * 60.0, open = vLight.x;
+  // Three strands, wandering a little, that meet again at the feet.
+  float loose = sin(3.1416 * clamp(s, 0.0, 1.0)) * (1.0 - open), glow = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float k = float(i), mid = loose * 0.62 * sin(own + k * 2.3 + s * (2.0 + k)), d = (v - mid) * mix(3.4, 6.5, loose);
+    // Gas streaming along the strand, brighter and fainter.
+    float gas = 0.55 + 0.45 * sin(own * 3.0 + k * 5.0 + s * (9.0 + 4.0 * k) - uTime * (0.7 + 0.5 * fract(own + k * 0.37)));
+    glow += exp(-d * d) * gas;
+  }
+  glow *= vLight.y * mix(1.0, 0.4, loose * (1.0 - vLight.y));
+  float feet = 1.0 + 1.6 * (exp(-s * 14.0) + (1.0 - open) * exp(-(1.0 - s) * 14.0));
+  float bright = mix(0.1 + 0.5 * vLine.z * vLine.z + 0.12 * vLine.z, 0.09 * pow(1.0 - s, 2.0), open) * feet + 2.2 * vLight.z;
+  vec3 col = mix(vec3(1.0, 0.36, 0.07), vec3(1.0, 0.74, 0.34), clamp(vLine.z * 1.2 + vLight.z, 0.0, 1.0));
+  col = mix(col, vec3(1.0, 0.95, 0.85), clamp(vLight.z * 0.8, 0.0, 1.0));
+  gl_FragColor = vec4(col * glow * bright * uFade, 1.0);
+}`;
+
+// ---------- Prominences ----------
+// Cool gas hanging in the field. In front of the Sun it takes light away, a dark thread; against the black sky it glows red.
+export const PROMINENCE_VS = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute vec4 aSheet;   // along 0..1, up 0..1, height, a number of its own
+uniform float uTime;
+uniform vec3 uEye;       // the camera in the Sun's frame
+varying vec4 vSheet;
+varying float vFront;    // 1 = the Sun's face lies behind it
+varying vec3 vAt;
+void main() {
+  float s = aSheet.x, up = aSheet.y, own = aSheet.w;
+  float arch = pow(sin(3.1416 * s), 0.45) * (0.72 + 0.28 * sin(s * 11.0 + own * 50.0));
+  vec3 dir = normalize(position), at = dir * (1.0 + aSheet.z * arch * up);
+  at += aSheet.z * up * 0.16 * vec3(sin(s * 17.0 + own * 9.0 + uTime * 0.11), sin(s * 13.0 + uTime * 0.09), cos(s * 15.0 + own * 5.0 - uTime * 0.1));
+  vec3 ray = normalize(at - uEye);
+  float near = -dot(at, ray), miss = length(at + ray * near); // how close the line of sight passes to the middle
+  vFront = near > 0.0 ? 1.0 - smoothstep(0.985, 1.001, miss) : 0.0;
+  vSheet = aSheet;
+  vAt = at;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(at, 1.0);
+  #include <logdepthbuf_vertex>
+}`;
+export const PROMINENCE_FS = /* glsl */ `
+#include <logdepthbuf_pars_fragment>
+uniform float uTime;
+uniform float uFade;
+varying vec4 vSheet;
+varying float vFront;
+varying vec3 vAt;
+${GLSL_SNOISE}
+void main() {
+  #include <logdepthbuf_fragment>
+  float s = vSheet.x, up = vSheet.y, own = vSheet.w * 37.0;
+  // Threads: fine, mostly upright near the feet and bending over along the top, with gas raining down in them.
+  float bend = snoise(vec3(s * 5.0, up * 1.5, own + uTime * 0.02));
+  float thread = snoise(vec3(s * 46.0 + bend * 5.0 + up * 4.0, up * 3.0 + uTime * 0.16, own)) * 0.6 + snoise(vec3(s * 105.0 + bend * 9.0, up * 5.0 + uTime * 0.25, own + 7.0)) * 0.4;
+  float cloud = snoise(vec3(s * 7.0, up * 2.2 - uTime * 0.02, own + 3.0));
+  // It stands on a few feet, with openings between them.
+  float feet = 0.5 + 0.5 * sin(s * 19.0 + own + bend);
+  float body = smoothstep(0.0, 0.3, up - 0.42 * feet * (1.0 - smoothstep(0.3, 0.6, up)) + 0.12) * (1.0 - smoothstep(0.6, 1.0, up + 0.22 * cloud));
+  body *= smoothstep(0.0, 0.08, s) * smoothstep(0.0, 0.08, 1.0 - s);
+  float gas = body * clamp(0.5 + 0.75 * thread + 0.35 * cloud, 0.0, 1.0) * uFade;
+  vec3 glow = mix(vec3(0.85, 0.09, 0.015), vec3(1.5, 0.42, 0.09), clamp(gas * gas * 1.3, 0.0, 1.0)) * gas * 1.5;
+  vec3 col = mix(glow, vec3(0.09, 0.01, 0.002) * gas, vFront);
+  gl_FragColor = vec4(col, gas * mix(0.25, 0.72, vFront));
 }`;
