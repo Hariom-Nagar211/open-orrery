@@ -213,11 +213,9 @@ export const soundNow = () => ({
 
 // ---------- Buttons ----------
 function show() {
-  for (const k of ['music', 'sounds']) {
-    $(`btn-${k}`).classList.toggle('on', sound[k]);
-    $(`btn-${k}`).setAttribute('aria-pressed', sound[k]);
-    $(`tg-${k}`).checked = sound[k];
-  }
+  $('btn-music').classList.toggle('on', sound.music);
+  $('btn-music').setAttribute('aria-pressed', sound.music);
+  for (const k of ['music', 'sounds']) $(`tg-${k}`).checked = sound[k];
   $('volume').value = sound.volume;
   $('volume-val').textContent = `${Math.round(sound.volume * 100)}%`;
 }
@@ -229,10 +227,8 @@ export function toggleSound(k, on = !sound[k]) {
   apply();
 }
 export function wireSound() {
-  for (const k of ['music', 'sounds']) {
-    $(`btn-${k}`).addEventListener('click', () => toggleSound(k));
-    $(`tg-${k}`).addEventListener('change', (e) => toggleSound(k, e.target.checked));
-  }
+  $('btn-music').addEventListener('click', () => toggleSound('music'));
+  for (const k of ['music', 'sounds']) $(`tg-${k}`).addEventListener('change', (e) => toggleSound(k, e.target.checked));
   $('volume').addEventListener('input', (e) => {
     sound.volume = Number(e.target.value);
     keep();

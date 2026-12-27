@@ -3,7 +3,7 @@
    Turning, panning and pinching around a world is done by OrbitControls. This file adds what it does not know:
    telling taps from drags, the telescope and the sky, and which way of pointing is in use.
    ===================================================================== */
-import { Taps } from '../core/layout.js';
+import { Taps, compact } from '../core/layout.js';
 import { app } from '../core/state.js';
 import { inSky } from '../ground/state.js';
 import { standing } from '../stand/state.js';
@@ -37,7 +37,8 @@ stage.addEventListener(
     }
     taps.press(e.pointerId, e.clientX, e.clientY, e.timeStamp, fingers.used);
     down.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (closeDrawers() || ride.endedBy === e) taps.reset(); // this tap only puts the drawer away, or takes the controls
+    // On small screens this tap only puts the drawer away. It may also only take the controls.
+    if ((compact() && closeDrawers()) || ride.endedBy === e) taps.reset();
     if (fingers.used && !app.scope && !controls.enabled) deaf = true;
     if (deaf) e.stopPropagation();
   },

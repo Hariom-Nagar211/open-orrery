@@ -130,6 +130,9 @@
   color: #f3dcb6;
   font-size: 12px;
 }
+.info-actions + .place-note {
+  margin-top: 12px;
+}
 .place-note button {
   border: 0;
   padding: 0;

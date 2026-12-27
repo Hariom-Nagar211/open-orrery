@@ -16,7 +16,8 @@ import { camera, controls, scene } from '../render/renderer.js';
 import { crafts, startWait, utcDays } from '../scene/spacecraft.js';
 import { sky } from '../scene/stars.js';
 import { setScaleNow, settings, throughBlack, toast } from '../ui/events.js';
-import { layoutInfo, setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
+import { setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
+import { layoutSheet } from '../ui/sheet.js';
 import { pixelRadius } from '../view/labels.js';
 import { leaveScope } from '../view/telescope.js';
 import { _v, updateSystem } from '../view/update.js';
@@ -86,7 +87,7 @@ export async function enterStand(id, { days = null, look = null, fov = null, the
       if (look) [stand.az, stand.alt] = look;
       else firstLook();
       standCard();
-      layoutInfo();
+      layoutSheet();
       if (phone()) $('info').classList.remove('open'); // the view first on phones; "About" opens the card
       then?.();
     },
@@ -104,7 +105,7 @@ export function quitStand() {
   sky.userData.stars.visible = true;
   sky.userData.mw.material.color.setScalar(0.5);
   for (const b of bodies) b.labelEl.style.opacity = '';
-  setTimeout(layoutInfo, 0);
+  setTimeout(layoutSheet, 0);
 }
 // With the Sun to one side the land shows its shape best.
 function firstLook() {

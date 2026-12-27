@@ -1,6 +1,6 @@
 import { MAG_NAKED, VIS_SUN, lunarEclipse, moonPhase, nextAge, nightAt, skyAt, solarEclipse } from '../astro/ground.js';
 import { DAY_MS, J2000_MS } from '../core/constants.js';
-import { $ } from '../core/format.js';
+import { $, folded } from '../core/format.js';
 import { compact, touch } from '../core/layout.js';
 import { app, byId, state } from '../core/state.js';
 import { clockAt, dateAt, fromWall, wallClock, whereIn } from './local-time.js';
@@ -106,8 +106,7 @@ export function skyCard(change = false) {
     `<div class="info-head"><div><div class="info-name" id="sky-name"></div><div class="info-type" id="sky-sub"></div></div></div>
     <div id="sky-place">${change ? bar() : '<div class="info-actions wrap"><button class="text-btn" id="sky-change">Change place</button><button class="text-btn" id="sky-dusk">Go to nightfall</button></div>'}</div>
     <div id="sky-night"></div><div id="sky-ecl"></div>
-    <div class="section-title">Data sources</div>
-    <div class="source">Positions: JPL. Stars: Hipparcos (XHIP). Places: <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0). Star list and constellation figures: d3-celestial by Olaf Frohn.</div>`;
+    ${folded('Data sources', `<div class="source">Positions: JPL. Stars: Hipparcos (XHIP). Places: <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a> (CC BY 4.0). Star list and constellation figures: d3-celestial by Olaf Frohn.</div>`)}`;
   $('sky-name').textContent = p.name;
   $('sky-sub').textContent = p.sub;
   if (change) wireFinder();

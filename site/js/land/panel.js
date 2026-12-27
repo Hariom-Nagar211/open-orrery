@@ -8,7 +8,8 @@ import { app, state } from '../core/state.js';
 import { ALARMS, CODE, CODE_URL, PROGRAMS, WORDS, WORDS_END, nowIn } from '../data/apollo11.js';
 import { ride } from '../stand/view.js';
 import { stand, standing } from '../stand/state.js';
-import { layoutInfo, setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
+import { setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
+import { layoutSheet } from '../ui/sheet.js';
 import { utcDays } from '../scene/spacecraft.js';
 
 const FOOT = 0.3048;
@@ -73,7 +74,7 @@ export function updateLanding() {
     code ??= !compact();
     if (on && !wired) wire();
     if (on && p.t < CONTACT) $('info').classList.remove('open'); // the view first; "About" opens the card
-    layoutInfo();
+    layoutSheet();
   }
   if (!on) return;
   const { t } = p,

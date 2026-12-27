@@ -13,12 +13,12 @@ import { EVENTS } from '../data/events.js';
 import { camera, controls } from '../render/renderer.js';
 import { crafts, startWait } from '../scene/spacecraft.js';
 import { endEvent, setScaleNow, settings, throughBlack, toast } from '../ui/events.js';
-import { layoutInfo, setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
+import { setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
 import { focusOn } from '../view/camera.js';
 import { pixelRadius } from '../view/labels.js';
 import { leaveScope } from '../view/telescope.js';
 import { displayRadius, updateSystem } from '../view/update.js';
-import { fitScreen } from '../ui/sheet.js';
+import { fitScreen, layoutSheet } from '../ui/sheet.js';
 import { diveCard } from './card.js';
 import { FASTEST } from './motion.js';
 import { SHEET_END, buildPieces } from './pieces.js';
@@ -138,7 +138,7 @@ export async function enterDive(id, { days = null, eye = null, lon = null, look 
     if (from) goAround(from, F, PLACES[id].km);
     dive.fall = from ? { ...from, t0: performance.now() } : null;
     diveCard();
-    layoutInfo();
+    layoutSheet();
     if (phone() || from) $('info').classList.remove('open'); // the view first; "About" opens the card
     forward = 0;
     then?.();
@@ -223,7 +223,7 @@ export function quitDive() {
   $('dive-size').hidden = true;
   for (const b of bodies) b.labelEl.style.opacity = '';
   keys.clear();
-  setTimeout(layoutInfo, 0);
+  setTimeout(layoutSheet, 0);
 }
 
 // ---------- Looking and moving ----------

@@ -6,7 +6,6 @@ import { DAY_MS, J2000_MS } from '../core/constants.js';
 import { $ } from '../core/format.js';
 import { compact } from '../core/layout.js';
 import { state } from '../core/state.js';
-import { foldView } from '../ui/panels.js';
 import { closeJourney, goHome, journey, openJourney, travelTo } from './journey.js';
 import { atTheEnd, ride, wireRide } from './play.js';
 import { lastPassed, stationsAt } from './stations.js';
@@ -42,8 +41,7 @@ export function wireJourney() {
   about.addEventListener('toggle', () => about.open && about.scrollIntoView({ block: 'nearest' }));
 }
 
-let wasFolded = false,
-  shownAt = 0,
+let shownAt = 0,
   drawn = '',
   told = null;
 export function journeyCard(show, now) {
@@ -51,9 +49,6 @@ export function journeyCard(show, now) {
   if (panel.hidden === show) {
     panel.hidden = !show;
     document.body.classList.toggle('on-journey', show);
-    // On wide screens both would stand in the same corner. Afterwards the settings are as they were.
-    if (show) wasFolded = $('view').classList.contains('collapsed');
-    foldView(show || wasFolded);
     shownAt = 0;
   }
   if (!show || now - shownAt < 120) return;

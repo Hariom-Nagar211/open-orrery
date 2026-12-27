@@ -3,7 +3,7 @@
    ===================================================================== */
 import { PLACES } from '../astro/ring-patch.js';
 import { DEG } from '../core/constants.js';
-import { $ } from '../core/format.js';
+import { $, folded } from '../core/format.js';
 import { byId } from '../core/state.js';
 import { DIVES } from '../data/dives.js';
 import { compact, touch } from '../core/layout.js';
@@ -53,14 +53,16 @@ export function diveCard() {
     <div class="source"><span class="badge painted">Drawn</span>The shape of the pieces. Nobody has ever seen one: the best pictures show nothing smaller than a few hundred meters. Pieces smaller than 25 cm in radius are scattered by chance and only circle along.</div>
     <div class="source"><span class="badge painted">Missing</span>Grains below ${size(0.05)} in radius, and how the pieces turn.</div>
     ${d.unsure ? `<div class="source"><span class="badge painted">Uncertain</span>${d.unsure}</div>` : ''}
-    <div class="section-title">Data sources</div>
-    <div class="source"><span class="badge real">Amount</span>Cassini, watching the star Beta Centauri behind the rings: <a href="https://doi.org/10.1088/0004-6256/140/6/1569" target="_blank" rel="noopener">Colwell et al. 2010</a>, Astronomical Journal 140, 1569.</div>
+    ${folded(
+      'Data sources',
+      `<div class="source"><span class="badge real">Amount</span>Cassini, watching the star Beta Centauri behind the rings: <a href="https://doi.org/10.1088/0004-6256/140/6/1569" target="_blank" rel="noopener">Colwell et al. 2010</a>, Astronomical Journal 140, 1569.</div>
     <div class="source"><span class="badge real">Sizes</span>${
       d.clumps
         ? '<a href="https://doi.org/10.1016/j.icarus.2016.04.039" target="_blank" rel="noopener">Jerousek et al. 2016</a>, Icarus 279, 36.'
         : '<a href="https://doi.org/10.1016/j.icarus.2019.113565" target="_blank" rel="noopener">Jerousek et al. 2020</a>, Icarus 344, 113565.'
     }</div>
-    <div class="source"><span class="badge real">Bumps</span>Ice in the laboratory: <a href="https://doi.org/10.1038/309333a0" target="_blank" rel="noopener">Bridges et al. 1984</a>, Nature 309, 333.</div>`;
+    <div class="source"><span class="badge real">Bumps</span>Ice in the laboratory: <a href="https://doi.org/10.1038/309333a0" target="_blank" rel="noopener">Bridges et al. 1984</a>, Nature 309, 333.</div>`,
+    )}`;
   for (const b of $('info-content').querySelectorAll('[data-dive]'))
     b.addEventListener('click', () => b.dataset.dive !== diving()?.id && enterDive(b.dataset.dive));
   $('dive-clumps')?.addEventListener('click', () => (watchClumps(), tuckSheet()));

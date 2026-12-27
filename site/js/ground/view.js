@@ -13,7 +13,8 @@ import { bloom, camera, controls, renderer } from '../render/renderer.js';
 import { crafts, forgetWait } from '../scene/spacecraft.js';
 import { sky } from '../scene/stars.js';
 import { setScaleNow, settings, throughBlack, toast } from '../ui/events.js';
-import { layoutInfo, setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
+import { setDateInput, setPlaying, setReverse, setSpeed, updateClock } from '../ui/panels.js';
+import { layoutSheet } from '../ui/sheet.js';
 import { pixelRadius } from '../view/labels.js';
 import { leaveScope } from '../view/telescope.js';
 import { _v, updateSystem } from '../view/update.js';
@@ -86,7 +87,7 @@ export async function enterSky({ days = null, look = null } = {}) {
     if (look) look();
     else if (days !== null) faceSomething();
     skyCard();
-    layoutInfo();
+    layoutSheet();
     if (phone()) $('info').classList.remove('open'); // the view first on phones; "Tonight" opens the card
   });
 }
@@ -105,7 +106,7 @@ export function quitSky() {
     b.labelEl.style.opacity = '';
   }
   bloom.threshold = 1;
-  setTimeout(layoutInfo, 0);
+  setTimeout(layoutSheet, 0);
 }
 // First look: the Sun by day, the Moon or brightest planet by night.
 export function faceSomething() {

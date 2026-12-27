@@ -62,6 +62,10 @@ Everything follows from one number, `state.days`: days since 2000-01-01 12:00 UT
 
 ## Recipes
 
+**Add a highlight.** The first tab of the Explore panel is plain HTML: `#list-highlights` in `index.html`. A button with `data-stand` or `data-dive` leads to that stop or ring by itself.
+
+**Add a setting.** Put its switch into one of the groups of `#view` in `index.html` and connect it in `wireUI()` in `ui/panels.js`. The panels share the colors and sizes at the top of `css/style.css`: rows and buttons are at least 32 px high for a mouse and 44 px for a finger. What not everybody needs belongs behind a button, or in a card into `folded()`.
+
 **Add an event.** Add an entry to `EVENTS` in `data/events.js`; the comment above the list explains the fields. If you name a time, add a check to `tests/events.test.js`.
 
 **Add a moon or planet.** Add it to `MOON_DEFS` or `PLANET_DEFS` in `data/bodies.js`, with its orbit, pole and facts, and say in `SURFACES` where its map comes from. Put the map in `site/maps/`, its name into `MAPS` in `main.js`, and run `node tools/data/pack-previews.js` for the small copy. Compare its position with JPL Horizons in `tests/positions.test.js`.

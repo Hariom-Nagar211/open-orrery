@@ -258,7 +258,7 @@ export function setScaleMode(trueScale) {
   state.scaleAnimStart = performance.now();
   document.getElementById('scale-comp').classList.toggle('on', !trueScale);
   document.getElementById('scale-true').classList.toggle('on', trueScale);
-  document.getElementById('st-scale').textContent = trueScale ? 'True' : 'Compressed';
+  document.getElementById('st-scale').hidden = !trueScale;
 }
 export function updateScaleAnim(now) {
   if (state.scaleAnimStart < 0) return;

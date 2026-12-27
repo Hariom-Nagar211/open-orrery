@@ -138,11 +138,11 @@ export async function checkLeaving({ run, expect }) {
     J.key('Escape');
     await pause(100);
     await J.settle(J.still);
-    out.back = [orrery.camera.fov, orrery.scope, document.getElementById('view').classList.contains('collapsed')];
+    out.back = [orrery.camera.fov, orrery.scope];
     return out;
   })()`);
   for (const id of ['mars', 'event', 'stop']) expect(left[id].every(Boolean), `leaving for ${id}: ${left[id]}`);
-  expect(left.back[0] === 45 && !left.back[1] && !left.back[2], `after the journey: ${JSON.stringify(left.back)}`);
+  expect(left.back[0] === 45 && !left.back[1], `after the journey: ${JSON.stringify(left.back)}`);
 
   // A link opens the same place among the stars.
   const link = await run(`(async () => {
@@ -579,11 +579,11 @@ export async function checkSmall({ run, send, expect }) {
   const r = await run(`(async () => {
     const o = orrery, out = {}, $ = (id) => document.getElementById(id);
     await pause(400);
-    $('btn-more').click();
+    $('btn-bodies').click();
     await pause(300);
     $('btn-journey').click();
     await pause(400);
-    out.drawer = $('view').classList.contains('show');
+    out.drawer = $('bodies').classList.contains('show');
     await J.settle(J.still);
     await pause(300);
     const now = () => document.querySelector('#journey [aria-current]');
@@ -611,11 +611,11 @@ export async function checkSmall({ run, send, expect }) {
     await J.settle(J.still);
     await pause(600);
     out.names.push(named('Sirius'));
-    $('btn-more').click();
+    $('btn-bodies').click();
     await pause(300);
     $('btn-journey').click();
     await pause(300);
-    out.again = $('view').classList.contains('show');
+    out.again = $('bodies').classList.contains('show');
     J.key('Escape');
     await pause(100);
     await J.settle(J.still);

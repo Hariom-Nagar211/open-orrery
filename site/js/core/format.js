@@ -16,3 +16,10 @@ export function fmtLight(sec) {
 
 export const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// Part of a card that opens when its title is pressed.
+export const folded = (title, html) => `<details class="fold"><summary>${title}</summary>${html}</details>`;
+
+// A row of a card: what it is and its value, or nothing if there is none.
+export const fact = (what, value) =>
+  value ? `<div class="stat"><div class="k">${what}</div><div class="v">${value}</div></div>` : '';

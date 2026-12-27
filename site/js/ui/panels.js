@@ -1,6 +1,6 @@
 import { heliocentric, moonVector, toTDB } from '../astro/orbits.js';
 import { AU_KM, C_KM_S, DAY_MS, J2000_MS, clamp } from '../core/constants.js';
-import { $, DOW, MON, fmtKm, fmtLight } from '../core/format.js';
+import { $, DOW, MON, fact, fmtKm, fmtLight, folded } from '../core/format.js';
 import { compact } from '../core/layout.js';
 import { SPEEDS, app, bodies, byId, state } from '../core/state.js';
 import { PLANET_DEFS, SURFACES } from '../data/bodies.js';
@@ -14,6 +14,7 @@ import { enterDive, surface, wireDive } from '../dive/view.js';
 import { fromWall, wallClock } from '../ground/local-time.js';
 import { inSky } from '../ground/state.js';
 import { openSky } from '../ground/view.js';
+import { enterStand } from '../stand/view.js';
 import { bloom, camera, composer, controls, labelRenderer, renderer } from '../render/renderer.js';
 import { cloudsNow } from '../render/earth-day.js';
 import { className, lightOf } from '../astro/flares.js';
@@ -23,10 +24,10 @@ import { sunspotsNow } from '../render/sun.js';
 import { crafts } from '../scene/spacecraft.js';
 import { asteroidCard, updateAsteroidLive } from './asteroid-card.js';
 import { buildSearch, listAsteroids } from './search.js';
-import { craftCard, endEvent, showTab, updateCraftLive } from './events.js';
+import { TABS, craftCard, endEvent, showTab, updateCraftLive } from './events.js';
 import { listPlaces } from './places.js';
 import { soundSources, toggleSound } from './sound.js';
-import { choiceMade, closeDrawers, layoutSheet, openDrawer, toTop, wireSheet } from './sheet.js';
+import { choiceMade, closeDrawers, layoutSheet, openDrawer, toTop, toggleDrawer, wireSheet } from './sheet.js';
 import { focusOn, overview, setScaleMode } from '../view/camera.js';
 import { openJourney } from '../deep/journey.js';
 import { zoomScope } from '../view/telescope.js';
@@ -38,29 +39,63 @@ export function swatchCSS(b) {
 export function buildNavigator() {
   const nav = $('list-bodies');
   buildSearch(nav);
-  const add = (b) => {
+  const add = (b, to = nav) => {
     const btn = document.createElement('button');
     btn.className = 'body-btn' + (b.kind === 'moon' ? ' moon' : '');
-    btn.innerHTML = `<span class="dot" style="background:${b.color};box-shadow:0 0 8px ${b.color}88"></span>${b.name}${b.key ? `<span class="key">${b.key}</span>` : ''}`;
+    btn.innerHTML = `<span class="dot" style="background:${b.color};box-shadow:0 0 8px ${b.color}88"></span>${b.name}`;
+    if (b.key) btn.title = `${b.name} (${b.key})`;
     btn.addEventListener('click', () => {
       focusOn(b);
       choiceMade();
     });
     b.navBtn = btn;
-    nav.appendChild(btn);
+    to.append(btn);
   };
   add(app.sun);
   for (const def of PLANET_DEFS) {
     const p = byId[def.id];
     add(p);
-    p.moons.forEach(add);
+    if (p.moons.length) addMoons(p, add, nav);
   }
-  const title = document.createElement('div');
-  title.className = 'nav-title';
-  title.textContent = 'Comets and visitors';
-  nav.appendChild(title);
-  crafts.filter((c) => c.comet).forEach(add);
+  const comets = document.createElement('details');
+  comets.innerHTML = '<summary class="nav-title">Comets and visitors</summary>';
+  nav.append(comets);
+  crafts.filter((c) => c.comet).forEach((c) => add(c, comets));
   listAsteroids(nav);
+}
+// The moons stay folded away until their planet or one of them is chosen, or the button beside the planet is pressed.
+// Those that came out by a choice fold away again with the next one.
+let unfolded = null;
+function unfoldMoons(b) {
+  const p = b.parentBody || b;
+  if (p === unfolded) return;
+  unfolded?.showMoons(false);
+  unfolded = p.showMoons && !p.moonsShown ? p : null;
+  unfolded?.showMoons(true);
+}
+function addMoons(p, add, nav) {
+  const row = document.createElement('div'),
+    more = document.createElement('button'),
+    list = document.createElement('div'),
+    n = p.moons.length;
+  row.className = 'nav-row';
+  more.className = 'moons-btn';
+  more.textContent = n === 1 ? '1 moon' : `${n} moons`;
+  more.setAttribute('aria-label', `${more.textContent} of ${p.name}`);
+  p.showMoons = (on) => {
+    p.moonsShown = on;
+    list.hidden = !on;
+    more.setAttribute('aria-expanded', on);
+  };
+  p.showMoons(false);
+  more.addEventListener('click', () => {
+    p.showMoons(list.hidden);
+    if (p === unfolded) unfolded = null; // from now on it is the visitor's choice
+  });
+  p.navBtn.replaceWith(row);
+  row.append(p.navBtn, more);
+  nav.append(list);
+  p.moons.forEach((m) => add(m, list));
 }
 
 function orbitSource(b) {
@@ -72,6 +107,7 @@ function orbitSource(b) {
 export function selectBody(b) {
   app.selected = b;
   for (const x of [...bodies, ...crafts]) x.navBtn?.classList.toggle('active', x === b);
+  unfoldMoons(b);
   if (b.kind === 'craft') {
     craftCard(b);
     return;
@@ -82,8 +118,6 @@ export function selectBody(b) {
   }
   const i = b.info;
   const parentName = b.parentBody ? b.parentBody.name : null;
-  const stat = (k, v, wide) =>
-    v ? `<div class="stat${wide ? ' wide' : ''}"><div class="k">${k}</div><div class="v">${v}</div></div>` : '';
   const liveRows =
     b.kind === 'star'
       ? `<div class="live-row"><span>Distance from Earth</span><span id="lv-earth">—</span></div><div class="live-row"><span>Light travel to Earth</span><span id="lv-light">—</span></div><div class="live-row"><span>Sunspot groups</span><span id="lv-spots">—</span></div><div class="live-row"><span>Strongest flare in 24 hours</span><span id="lv-flare">—</span></div><div class="live-row"><span>Magnetic field</span><span id="lv-field">—</span></div>`
@@ -96,33 +130,33 @@ export function selectBody(b) {
       <div><div class="info-name">${b.name}</div><div class="info-type">${b.type}</div></div>
     </div>
     <div class="info-desc">${i.desc}</div>
+    <div class="live lead">${liveRows}</div>
     ${b.id === 'saturn' ? `<div class="section-title">Dive into the rings</div><div class="info-actions wrap">${DIVES.map((d) => `<button class="text-btn" data-dive="${d.id}">${d.name}</button>`).join('')}</div>` : ''}
     ${b.kind === 'star' ? '<div class="info-actions wrap"><button class="text-btn" id="info-eyes">Show it as eyes would see it</button></div>' : ''}
     <div id="info-places"></div>
-    <div class="section-title lead-title">Live · simulation time</div>
-    <div class="live lead">${liveRows}</div>
     <div class="section-title">Key facts</div>
     <div class="stats">
-      ${stat('Mass', i.mass, true)}
-      ${stat('Diameter', i.diameter)}
-      ${stat('Surface gravity', i.gravity)}
-      ${stat(b.kind === 'moon' ? 'Mean distance' : b.kind === 'star' ? 'Location' : 'Mean distance from Sun', i.distance, true)}
-      ${stat(b.kind === 'star' ? 'Galactic orbit' : 'Orbital period', i.period, b.kind === 'star')}
-      ${stat('Rotation period', i.day, b.kind === 'star')}
-      ${stat('Surface temperature', i.temp, true)}
-      ${stat(b.kind === 'star' ? 'Family' : 'Moons', i.moons, b.kind === 'star')}
-      ${stat('Axial tilt', i.tilt)}
-      ${stat('Eccentricity', i.ecc)}
-      ${stat('Inclination', i.inc)}
+      ${fact('Mass', i.mass)}
+      ${fact('Diameter', i.diameter)}
+      ${fact('Surface gravity', i.gravity)}
+      ${fact(b.kind === 'moon' ? 'Mean distance' : b.kind === 'star' ? 'Location' : 'Mean distance from Sun', i.distance.replace('illion km', 'illion\u00a0km'))}
+      ${fact(b.kind === 'star' ? 'Galactic orbit' : 'Orbital period', i.period)}
+      ${fact('Rotation period', i.day)}
+      ${fact('Surface temperature', i.temp)}
+      ${fact(b.kind === 'star' ? 'Family' : 'Moons', i.moons)}
+      ${fact('Axial tilt', i.tilt)}
+      ${fact('Eccentricity', i.ecc)}
+      ${fact('Inclination', i.inc)}
     </div>
-    <div class="section-title">Data sources</div>
-    <div class="source"><span class="badge ${SURFACES[b.id][0] ? 'real' : 'painted'}">${SURFACES[b.id][0] ? 'Real map' : 'Painted'}</span>${SURFACES[b.id][1]}${SHARPER_MAPS[b.id] ? ` Up close, sharper pieces load from ${SHARPER_MAPS[b.id].from}.` : ''}</div>
+    ${folded('Did you know?', `<ul class="facts">${i.facts.map((f) => `<li>${f}</li>`).join('')}</ul>`)}
+    ${folded(
+      `Data sources${SURFACES[b.id][0] ? '' : '<span class="badge painted">Painted surface</span>'}`,
+      `<div class="source"><span class="badge ${SURFACES[b.id][0] ? 'real' : 'painted'}">${SURFACES[b.id][0] ? 'Real map' : 'Painted'}</span>${SURFACES[b.id][1]}${SHARPER_MAPS[b.id] ? ` Up close, sharper pieces load from ${SHARPER_MAPS[b.id].from}.` : ''}</div>
     ${b.kind === 'star' ? '' : `<div class="source"><span class="badge real">Orbit</span>${orbitSource(b)}</div>`}
-    ${soundSources(b.id)}
-    <div class="section-title">Did you know?</div>
-    <ul class="facts">${i.facts.map((f) => `<li>${f}</li>`).join('')}</ul>
+    ${soundSources(b.id)}`,
+    )}
     <div class="info-actions">
-      <button class="text-btn" id="info-release">Release camera</button>
+      <button class="text-btn" id="info-release">Stop following</button>
       ${b.parentBody ? `<button class="text-btn" id="info-parent">Go to ${parentName}</button>` : ''}
     </div>`;
   $('info').classList.add('open');
@@ -241,7 +275,8 @@ export function updateClock(force) {
   $('date').textContent = `${DOW[dt.getUTCDay()]}, ${dt.getUTCDate()} ${MON[dt.getUTCMonth()]} ${yStr}`;
   const pad = (n) => String(n).padStart(2, '0');
   $('time').textContent =
-    `${pad(dt.getUTCHours())}:${pad(dt.getUTCMinutes())}:${pad(dt.getUTCSeconds())} ${inSky() ? 'local time' : `UTC${!compact() ? ` · JD ${(state.days + 2451545).toFixed(3)}` : ''}`}`;
+    `${pad(dt.getUTCHours())}:${pad(dt.getUTCMinutes())}:${pad(dt.getUTCSeconds())} ${inSky() ? 'local time' : 'UTC'}`;
+  $('jd').textContent = (state.days + 2451545).toFixed(3);
 }
 
 export function setPlaying(p) {
@@ -253,6 +288,7 @@ export function setPlaying(p) {
 export function setReverse(r) {
   state.dir = r ? -1 : 1;
   $('btn-reverse').classList.toggle('on', r);
+  $('btn-reverse').setAttribute('aria-pressed', r);
   document.body.classList.toggle('backwards', r);
 }
 export function setSpeed(i) {
@@ -290,9 +326,6 @@ export function wireUI() {
   });
   $('scale-comp').addEventListener('click', () => setScaleMode(false));
   $('scale-true').addEventListener('click', () => setScaleMode(true));
-  $('view-head').addEventListener('click', () => {
-    foldView(!$('view').classList.contains('collapsed'));
-  });
   const tg = (id, key) =>
     $(id).addEventListener('change', (e) => {
       state.show[key] = e.target.checked;
@@ -307,7 +340,10 @@ export function wireUI() {
   tg('tg-clouds', 'clouds');
   tg('tg-craft', 'craft');
   tg('tg-detail', 'detail');
-  for (const t of ['bodies', 'craft', 'events']) $('tab-' + t).addEventListener('click', () => showTab(t));
+  for (const x of $('list-highlights').querySelectorAll('[data-stand], [data-dive]'))
+    x.addEventListener('click', () => (x.dataset.dive ? enterDive(x.dataset.dive) : enterStand(x.dataset.stand)));
+  $('list-highlights').addEventListener('click', (e) => e.target.closest('button') && choiceMade());
+  for (const t of TABS) $('tab-' + t).addEventListener('click', () => showTab(t));
   $('scope-exit').addEventListener('click', () => (diving() ? surface() : overview()));
   wireSky();
   wireStand();
@@ -361,7 +397,10 @@ export function wireUI() {
       showTab('events');
       if (compact()) openDrawer('bodies');
     } else if (k === 'h' || k === 'H') setUIHidden(!document.body.classList.contains('ui-hidden'));
-    else if (/^[0-9]$/.test(k)) {
+    else if (k === '?') {
+      if (compact()) openDrawer('view');
+      else toggleDrawer('help');
+    } else if (/^[0-9]$/.test(k)) {
       const b = bodies.find((x) => x.key === k);
       if (b) focusOn(b);
     }
@@ -379,24 +418,6 @@ function setUIHidden(hidden) {
   if (hidden) hintTimer = setTimeout(() => hint.classList.remove('show'), 2600);
 }
 
-// Keep the info panel clear of the View panel below it (desktop layouts).
-export function foldView(fold) {
-  $('view').classList.toggle('collapsed', fold);
-  $('view-caret').textContent = fold ? '▸' : '▾';
-  layoutInfo();
-}
-export function layoutInfo() {
-  const info = $('info');
-  const list = $('bodies');
-  layoutSheet();
-  if (compact()) {
-    info.style.maxHeight = list.style.maxHeight = '';
-    return;
-  }
-  list.style.maxHeight = Math.max(140, $('help').getBoundingClientRect().top - list.offsetTop - 10) + 'px';
-  const v = $('view').getBoundingClientRect();
-  info.style.maxHeight = Math.max(180, v.top - 14 - 12) + 'px';
-}
 function onResize() {
   const w = window.innerWidth,
     h = window.innerHeight;
@@ -406,6 +427,6 @@ function onResize() {
   composer.setSize(w, h);
   bloom.resolution.set(w, h);
   labelRenderer.setSize(w, h);
-  layoutInfo();
+  layoutSheet();
 }
 window.addEventListener('resize', onResize);

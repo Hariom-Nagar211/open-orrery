@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { enterStand } from '../stand/view.js';
 import { bodyKm, craftKm, legAt, legPosition, toTDB } from '../astro/orbits.js';
 import { AU_KM, C_KM_S, DAY_MS, J2000_MS, DEG, clamp } from '../core/constants.js';
-import { $, MON, fmtKm, fmtLight } from '../core/format.js';
+import { $, MON, fact, fmtKm, fmtLight, folded } from '../core/format.js';
 import { SPEEDS, app, bodies, byId, state } from '../core/state.js';
 import { EVENTS } from '../data/events.js';
 import { camera, controls } from '../render/renderer.js';
@@ -164,8 +164,9 @@ export function toast(text) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 5200);
 }
+export const TABS = ['highlights', 'bodies', 'craft', 'events'];
 export function showTab(id) {
-  for (const t of ['bodies', 'craft', 'events']) {
+  for (const t of TABS) {
     $('tab-' + t).classList.toggle('on', t === id);
     $('tab-' + t).setAttribute('aria-selected', t === id);
     $('list-' + t).hidden = t !== id;
@@ -222,7 +223,7 @@ function showEventCard(e) {
   $('info-content').innerHTML = `
     <div class="info-head"><div><div class="info-name">${e.title}</div><div class="info-type">${eventDate(e)}</div></div></div>
     <div class="info-desc">${e.text}</div>
-    ${live ? `<div class="section-title">${c.name} · live</div><div class="live">${live}</div>` : ''}
+    ${live ? `<div class="section-title">${c.name}</div><div class="live">${live}</div>` : ''}
     ${e.stand ? '<div class="info-actions"><button class="text-btn main" id="ev-stand">Land with them</button></div>' : ''}
     <div class="info-actions"><button class="text-btn" id="ev-replay">Replay</button><button class="text-btn" id="ev-leave">Leave event</button></div>
     ${e.scope ? '<div class="source" style="margin-top:12px"><span class="for-keys">Scroll</span><span class="for-touch">Pinch</span> to zoom. Sizes and distances are real here, so this is how big things look in the sky.</div>' : ''}`;
@@ -273,21 +274,21 @@ function craftRows(c) {
 }
 export function craftCard(c) {
   const moments = EVENTS.filter((x) => (x.ride || x.select || x.scope?.from) === c.id);
-  const stat = ([k, v]) =>
-    `<div class="stat${v.length > 22 ? ' wide' : ''}"><div class="k">${k}</div><div class="v">${v}</div></div>`;
   $('info-content').innerHTML = `
     <div class="info-head"><div class="info-swatch" style="background:${swatchCSS(c)}"></div><div><div class="info-name">${c.name}</div><div class="info-type">${c.type}</div></div></div>
     <div class="info-desc">${c.desc}</div>
-    <div class="section-title lead-title" id="lv-title">Live · simulation time</div><div class="live lead">${craftRows(c)}</div>
-    <div class="section-title">Key facts</div><div class="stats">${c.stats.map(stat).join('')}</div>
+    <div class="section-title lead-title" id="lv-title"></div><div class="live lead">${craftRows(c)}</div>
+    <div class="section-title">Key facts</div><div class="stats">${c.stats.map(([k, v]) => fact(k, v)).join('')}</div>
     ${moments.length || c.comet ? '<div class="section-title">Moments to watch</div>' : ''}
     <div class="info-actions wrap" id="craft-events">${c.comet ? '<button class="text-btn" id="craft-best">See it at its best</button>' : ''}</div>
-    <div class="section-title">Data sources</div>
-    <div class="source"><span class="badge real">Path</span>${c.station ? '' : `JPL Horizons, ${fmtDate(c.t0)} to ${fmtDate(c.t1)}. `}${pathNote(c)}</div>
+    ${folded('Did you know?', `<ul class="facts">${c.facts.map((f) => `<li>${f}</li>`).join('')}</ul>`)}
+    ${folded(
+      'Data sources',
+      `<div class="source"><span class="badge real">Path</span>${c.station ? '' : `JPL Horizons, ${fmtDate(c.t0)} to ${fmtDate(c.t1)}. `}${pathNote(c)}</div>
     <div class="source"><span class="badge painted">Model</span>${c.tail ? 'The dust tail follows real physics: grains pushed back by sunlight. Tail brightness, the gas tail\u2019s length and the nucleus\u2019s bumps are estimates.' + (c.size ? '' : ' The size of the nucleus is a guess.') : 'A simplified shape, drawn far larger than life so you can see it.'}</div>
-    ${soundSources(c.id)}
-    <div class="section-title">Did you know?</div><ul class="facts">${c.facts.map((f) => `<li>${f}</li>`).join('')}</ul>
-    <div class="info-actions"><button class="text-btn" id="info-release">Release camera</button></div>`;
+    ${soundSources(c.id)}`,
+    )}
+    <div class="info-actions"><button class="text-btn" id="info-release">Stop following</button></div>`;
   for (const e of moments) {
     const b = document.createElement('button');
     b.className = 'text-btn';
@@ -320,7 +321,7 @@ export function updateCraftLive(c, set) {
       q = at(b);
     return vlen(vsub(q, p)) / ((b - a) * 86400);
   };
-  set('lv-title', `${planned(c) ? (c.coasting ? 'Calculated path' : 'Planned path') : 'Live'} · simulation time`);
+  set('lv-title', planned(c) ? (c.coasting ? 'Calculated path' : 'Planned path') : '');
   set('lk-near', near ? `Height above ${near.name}` : 'Distance from Sun');
   set('lv-near', near ? fmtKm(Math.max(0, r - near.radius)) : `${(r / AU_KM).toFixed(2)} AU · ${fmtKm(r)}`);
   const row = document.getElementById('lr-rel');

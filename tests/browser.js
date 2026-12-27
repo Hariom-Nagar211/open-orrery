@@ -21,6 +21,7 @@ import {
 import { checkBelt } from './belt-steps.js';
 import { checkDive } from './dive-steps.js';
 import { checkLanding } from './landing-steps.js';
+import { checkHighlights, checkPanels } from './panel-steps.js';
 import { checkStops } from './stand-steps.js';
 import { checkRide, checkRideStarts, checkUniverse } from './universe-steps.js';
 
@@ -404,7 +405,9 @@ try {
   heard.overview = await listen('');
   for (const id of ['jupiter', 'venus', 'mars']) heard[id] = await listen(id);
   await mouse('btn-music');
-  await mouse('btn-sounds');
+  await mouse('btn-more');
+  await mouse('tg-sounds');
+  await mouse('btn-more');
   heard.off = await listen('');
   console.log('sound:', JSON.stringify(heard));
   const right = {
@@ -418,6 +421,8 @@ try {
   for (const [when, what] of Object.entries(right))
     if (heard[when] !== what) problems.push(`sound, ${when}: ${heard[when]} instead of ${what}`);
   // Real presses start the music, so these come after the sound.
+  await checkPanels({ run, send, mouse, wait, expect: (fine, text) => fine || problems.push(text) });
+  if (!process.env.SKIP_STOPS) await checkHighlights({ run, expect: (fine, text) => fine || problems.push(text) });
   await checkBelt({ run, send, wait, expect: (fine, text) => fine || problems.push(text) });
   if (!process.env.SKIP_UNIVERSE)
     for (const check of [checkRide, checkRideStarts])
@@ -461,7 +466,7 @@ try {
   const fits = async (where) => {
     const out = await run(`(() => {
       const bad = document.documentElement.scrollWidth > innerWidth ? ['the page scrolls sideways'] : [];
-      for (const id of ['topbar', 'timebar', 'btn-sky', 'btn-play', 'speed', 'btn-overview', 'btn-more', 'scope', 'info']) {
+      for (const id of ['topbar', 'timebar', 'btn-bodies', 'btn-play', 'speed', 'btn-overview', 'btn-more', 'scope', 'info']) {
         const el = document.getElementById(id), r = el.getBoundingClientRect();
         if (!r.width || getComputedStyle(el).opacity === '0') continue;
         if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) bad.push('#' + id + ' is cut off');
@@ -473,6 +478,18 @@ try {
   };
   await wait(700);
   await fits('overview');
+  await press('btn-bodies');
+  await wait(200);
+  const rows = await run(`[...document.querySelectorAll('#list-highlights button')].map((b) => b.offsetHeight)`);
+  expect(rows.length && Math.min(...rows) >= 44, `Explore shows highlights of these heights: ${rows}`);
+  await press('btn-bodies');
+  await press('btn-more');
+  await wait(200);
+  const wide = await run(
+    `['view', 'help'].map((id) => document.getElementById(id)).every((e) => e.offsetWidth && e.scrollWidth <= e.clientWidth)`,
+  );
+  expect(wide, 'the View drawer or its help is missing or too wide');
+  await press('btn-more');
   const name = `document.querySelector('.info-name')?.textContent`;
   const [vx, vy] = await run(`(() => {
     const o = orrery, v = o.bodies.venus.pos.clone().project(o.camera);

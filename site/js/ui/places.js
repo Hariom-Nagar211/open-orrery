@@ -4,7 +4,7 @@
 import { formatSpot, goodHeight, nextLight } from '../astro/places.js';
 import { drivenBy, onPlane, reached } from '../astro/tracks.js';
 import { DEG, clamp } from '../core/constants.js';
-import { $, MON } from '../core/format.js';
+import { $, MON, fact, folded } from '../core/format.js';
 import { app, state } from '../core/state.js';
 import { utcDays, startWait } from '../scene/spacecraft.js';
 import { LANDING_SOURCES } from '../data/landings.js';
@@ -166,8 +166,6 @@ function showStory(p, night, then) {
     fromPanel = $('info').contains(document.activeElement);
   selectBody(b); // marks the world in the list; its card is replaced here
   choosePlace(p);
-  const stat = (k, v, wide) =>
-    v ? `<div class="stat${wide ? ' wide' : ''}"><div class="k">${k}</div><div class="v">${v}</div></div>` : '';
   const source = p.site
     ? LANDING_SOURCES[p.from]
     : b.id === 'earth'
@@ -188,17 +186,19 @@ function showStory(p, night, then) {
     ${night ? `<p class="place-note">${night}${night.includes('time moved') ? ` <button id="place-then">Go back${fmtDate(then) === fmtDate(state.days) ? '' : ` to ${fmtDate(then)}`}</button>` : ''}</p>` : ''}
     ${BLANK[b.id]?.(p.lat) ? `<p class="place-note">Radar found this place. The map used here, made from pictures, is blank this close to the pole.</p>` : ''}
     <div class="stats${p.story ? '' : ' place-only'}">
-      ${stat('Date', p.date && fmtDay(p.date))}
-      ${stat('Who', p.by)}
-      ${stat(p.style === 'crater' ? 'Diameter' : 'Size', p.km && fmtSize(p.km))}
-      ${stat('Distance driven', path?.km, true)}
-      ${stat('Coordinates', formatSpot(p.lat, p.lon), !p.km)}
-      ${stat('Origin of the name', p.origin, true)}
+      ${fact('Date', p.date && fmtDay(p.date))}
+      ${fact('Who', p.by)}
+      ${fact(p.style === 'crater' ? 'Diameter' : 'Size', p.km && fmtSize(p.km))}
+      ${fact('Distance driven', path?.km)}
+      ${fact('Coordinates', formatSpot(p.lat, p.lon))}
+      ${fact('Origin of the name', p.origin)}
     </div>
     ${path?.map || ''}
-    <div class="section-title">Data sources</div>
-    <div class="source"><span class="badge real">Position</span><a href="${source.url}" target="_blank" rel="noopener">${source.text}</a>.${exact}</div>
-    ${path?.source ? `<div class="source"><span class="badge real">Path</span><a href="${path.source.url}" target="_blank" rel="noopener">${path.source.text}</a>.</div>` : ''}
+    ${folded(
+      'Data sources',
+      `<div class="source"><span class="badge real">Position</span><a href="${source.url}" target="_blank" rel="noopener">${source.text}</a>.${exact}</div>
+    ${path?.source ? `<div class="source"><span class="badge real">Path</span><a href="${path.source.url}" target="_blank" rel="noopener">${path.source.text}</a>.</div>` : ''}`,
+    )}
     <div class="info-actions">
       ${p.site && stopsAt(p.name).length ? `<button class="text-btn main" id="place-stand">${stopsAt(p.name)[0].flight ? 'Land with them' : 'Stand here'}</button>` : ''}
       <button class="text-btn" id="place-back">Back to ${onWorld(b)}</button>

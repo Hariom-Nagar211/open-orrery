@@ -1,4 +1,4 @@
-/* ---------- The welcome, tour and share card, and the row in the View panel ---------- */
+/* ---------- The welcome, tour and share card ---------- */
 .visit-row {
   display: flex;
   flex-wrap: wrap;
@@ -9,15 +9,11 @@
 }
 .text-btn.main {
   background: var(--accent);
-  border-color: transparent;
   color: var(--accent-ink);
   font-weight: 600;
 }
 .text-btn.main:hover {
   background: #9bd2ff;
-}
-#view .visit-row {
-  margin-top: 8px;
 }
 
 #visit {
@@ -44,7 +40,7 @@
 }
 #visit p {
   margin: 0 0 12px;
-  color: #cdd5e3;
+  color: var(--soft);
 }
 #visit :focus-visible {
   outline: 2px solid var(--accent);
@@ -59,9 +55,9 @@
   height: 36px;
   margin: 4px 0 12px;
   padding: 0 11px;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--raised);
   color: var(--text);
   font: inherit;
   user-select: text;
@@ -72,7 +68,7 @@ body.touring .panel:not(#topbar, #visit) {
   opacity: 0;
   pointer-events: none;
 }
-body.touring :is(#topbar button, #status) {
+body.touring #topbar button {
   display: none;
 }
 #visit.tour {
@@ -132,21 +128,6 @@ body:has(#visit) #toast {
   bottom: 290px;
 }
 
-@media (min-width: 1181px) {
-  #view .visit-row .text-btn {
-    height: 32px;
-    padding: 0 8px;
-    font-size: 12px;
-  }
-}
-/* In the drawer of small screens, a row of its own right below the scale. */
-@media (max-width: 1180px) {
-  #view .visit-row {
-    grid-column: 1 / -1;
-    order: -1;
-    margin: 0 0 8px;
-  }
-}
 /* A phone on its side: the card takes the corner where the sheet opens, so the scene stays visible. */
 @media (min-width: 600px) and (max-width: 1180px) and (max-height: 500px) {
   #visit:not(.tour) {

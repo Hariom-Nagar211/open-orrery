@@ -85,12 +85,14 @@ function measureFree(sheet) {
   const w = window.innerWidth,
     h = window.innerHeight;
   Object.assign(free, { left: 0, top: 0, right: w, bottom: h });
-  if (!compact() || document.body.classList.contains('ui-hidden')) return;
+  if (document.body.classList.contains('ui-hidden')) return;
   const box = (id) => $(id).getBoundingClientRect(),
     bar = box('timebar');
   root.style.setProperty('--below-topbar', `${box('topbar').bottom + 8}px`);
   root.style.setProperty('--beside-topbar', `${box('topbar').right + 8}px`);
   root.style.setProperty('--above-timebar', `${h - bar.top + 8}px`);
+  root.style.setProperty('--timebar-right', `${w - bar.right}px`);
+  if (!compact()) return;
   free.top = Math.max(box('topbar').bottom, box('scope').bottom); // a hidden bar measures 0
   free.bottom = bar.top;
   if (document.body.classList.contains('on-journey')) {
@@ -113,24 +115,17 @@ export function fitScreen(fill) {
 }
 
 // ---------- Keeping up with changes ----------
-const EXTRAS = ['btn-reverse', 'btn-now', 'date-input', 'btn-hide-ui'];
-let tucked = '';
-// The less used controls live in the time bar on wide screens and in the View drawer on small ones.
+let tucked = false;
+// On small screens the View drawer also holds the date and the help.
 function placeExtras() {
-  const want = !compact() ? 'wide' : phone() && !sideSheet() ? 'narrow' : 'compact';
-  if (want === tucked) return;
-  tucked = want;
-  const bar = $('timebar'),
-    drawer = $('time-more');
-  if (want === 'wide') {
-    bar.prepend($('btn-reverse'));
-    bar.querySelector('.divider').after($('btn-now'), $('date-input'));
-    $('btn-overview').after($('btn-hide-ui'));
-    document.body.insertBefore($('help'), $('lost'));
+  if (tucked === compact()) return;
+  tucked = compact();
+  if (tucked) {
+    $('time-more').append($('date-input'), $('btn-now'));
+    $('view').append($('help'));
   } else {
-    drawer.append(...EXTRAS.map($));
-    if (want === 'compact') bar.prepend($('btn-reverse'));
-    $('view').querySelector('.view-body').append($('help'));
+    $('timebar').querySelector('.divider').after($('date-input'), $('btn-now'));
+    document.body.insertBefore($('help'), $('lost'));
   }
 }
 export function layoutSheet() {
@@ -199,9 +194,10 @@ function drop() {
   setMode(mode);
 }
 
-// ---------- Drawers: the list of worlds and the View panel ----------
-const DRAWERS = { 'btn-bodies': 'bodies', 'btn-more': 'view' };
+// ---------- Panels behind a button: Explore on small screens, View, and on wide screens Help ----------
+const DRAWERS = { 'btn-bodies': 'bodies', 'btn-more': 'view', 'btn-help': 'help' };
 export function openDrawer(id) {
+  if (id) $('toast').classList.remove('show'); // a notice would cover it
   for (const [button, panel] of Object.entries(DRAWERS)) {
     const on = panel === id;
     $(panel).classList.toggle('show', on);
@@ -213,17 +209,17 @@ export function openDrawer(id) {
 const drawerOpen = () => Object.values(DRAWERS).find((id) => $(id).classList.contains('show'));
 // After a choice, the list gives way to the scene. A tablet has room for both.
 export const choiceMade = () => phone() && openDrawer(null);
+export const toggleDrawer = (id) => openDrawer($(id).classList.contains('show') ? null : id);
 // True if there was something to close.
 export function closeDrawers() {
-  const open = compact() && drawerOpen();
+  const open = drawerOpen();
   if (!open || (open === 'bodies' && !phone())) return false;
   openDrawer(null);
   return true;
 }
 
 export function wireSheet() {
-  for (const [button, panel] of Object.entries(DRAWERS))
-    $(button).addEventListener('click', () => openDrawer($(panel).classList.contains('show') ? null : panel));
+  for (const [button, panel] of Object.entries(DRAWERS)) $(button).addEventListener('click', () => toggleDrawer(panel));
   if (compact() && !phone() && window.innerWidth >= 900) openDrawer('bodies');
 
   info.addEventListener('pointerdown', (e) => {
@@ -279,6 +275,7 @@ export function wireSheet() {
     subtree: true,
   });
   new MutationObserver(layoutSheet).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  content.addEventListener('toggle', layoutSheet, true); // a part of the card was opened or closed
   const sizes = new ResizeObserver(layoutSheet);
   for (const id of ['topbar', 'timebar', 'scope', 'journey']) sizes.observe($(id));
   window.visualViewport?.addEventListener('resize', () => compact() && layoutSheet());

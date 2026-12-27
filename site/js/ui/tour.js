@@ -349,5 +349,5 @@ export function offerTour() {
 function decline(tell) {
   remember();
   hideCard();
-  if (tell) toast('The tour waits in the View panel, whenever you like');
+  if (tell) toast('The tour waits in the Highlights, whenever you like');
 }
