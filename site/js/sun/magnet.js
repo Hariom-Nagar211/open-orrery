@@ -9,9 +9,8 @@ import { N_LAT, N_LON, fieldAbove, loadField, mapped, surfaceFromSpots, surfaceO
 import { POINTS, linesOf, neutralLines } from '../astro/sunlines.js';
 import { LOOP_FS, LOOP_VS, PROMINENCE_FS, PROMINENCE_VS } from '../render/sun-shaders.js';
 import { setShape, shapeOf } from './corona.js';
-import { spotsOf, sunspotsNow } from '../render/sun.js';
+import { FLARES, spotsOf, sunspotsNow } from '../render/sun.js';
 
-export const FLARES = 4; // drawn at once
 const BUDGET = 4, // ms in each picture
   FADE = 1.6, // seconds
   ROWS = 10;

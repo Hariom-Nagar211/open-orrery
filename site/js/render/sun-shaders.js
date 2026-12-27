@@ -40,6 +40,8 @@ uniform sampler2D uField;     // how strong the measured field is, by longitude 
 uniform vec4 uSpots[SPOTS];   // direction, radius
 uniform vec4 uTurn[SPOTS];    // which way the group runs, and a number of its own
 uniform int uSpotN;
+uniform vec4 uFlare[FLARES];   // direction, how bright just now
+uniform vec3 uFlareRun[FLARES];
 varying vec3 vObj;
 varying vec3 vN;
 varying vec3 vRel;
@@ -137,7 +139,23 @@ void main() {
   vec3 seen = heat(x);
   seen += vec3(0.75, 0.1, 0.01) * pow(1.0 - mu, 6.0) * (1.0 + 0.6 * gas); // the thin red rim of hydrogen
 
-  gl_FragColor = vec4(mix(seen, eyes, uEyes) * uGlow, 1.0);
+  // ---- Flares: two bright ribbons that move apart, in the light of the flash around them.
+  vec3 flash = vec3(0.0);
+  for (int i = 0; i < FLARES; i++) {
+    float power = uFlare[i].w;
+    if (power <= 0.003) continue;
+    vec3 away = p - uFlare[i].xyz;
+    float d = length(away);
+    if (d > 0.6) continue;
+    float along = dot(away, uFlareRun[i]), across = dot(away, cross(uFlare[i].xyz, uFlareRun[i]));
+    along += 0.02 * snoise(p * 19.0);
+    across += 0.013 * snoise(p * 26.0 + 4.0) + 0.3 * along;
+    float reach = 0.035 + 0.05 * power, apart = 0.012 + 0.014 * power;
+    float ribbon = exp(-pow((abs(across) - apart) / (0.0045 + 0.004 * power), 2.0)) * exp(-pow(along / reach, 4.0));
+    ribbon *= 0.7 + 0.5 * snoise(p * 90.0 + vec3(uTime));
+    flash += power * (vec3(7.0, 6.0, 4.6) * max(ribbon, 0.0) + vec3(1.6, 0.85, 0.32) * exp(-d * d / (0.0012 + 0.002 * power)) + vec3(0.3, 0.08, 0.015) * exp(-d * 11.0));
+  }
+  gl_FragColor = vec4((mix(seen, eyes, uEyes) + flash) * uGlow, 1.0);
 }`;
 
 // ---------- Loops ----------
@@ -193,7 +211,7 @@ void main() {
   }
   glow *= vLight.y * mix(1.0, 0.4, loose * (1.0 - vLight.y));
   float feet = 1.0 + 0.9 * (exp(-s * 14.0) + (1.0 - open) * exp(-(1.0 - s) * 14.0));
-  float bright = mix(0.07 + 0.3 * vLine.z, 0.09 * pow(1.0 - s, 2.0), open) * feet * (0.25 + 0.75 * exp(-vHigh * 7.0)) * 0.8 + 2.2 * vLight.z;
+  float bright = mix(0.07 + 0.3 * vLine.z, 0.09 * pow(1.0 - s, 2.0), open) * feet * (0.25 + 0.75 * exp(-vHigh * 7.0)) * 0.8 + 1.1 * vLight.z;
   vec3 col = mix(vec3(1.0, 0.36, 0.07), vec3(1.0, 0.74, 0.34), clamp(vLine.z * 1.2 + vLight.z, 0.0, 1.0));
   col = mix(col, vec3(1.0, 0.95, 0.85), clamp(vLight.z * 0.8, 0.0, 1.0));
   gl_FragColor = vec4(col * glow * bright * uFade, 1.0);
@@ -243,7 +261,7 @@ void main() {
   float body = smoothstep(0.0, 0.3, up - 0.42 * feet * (1.0 - smoothstep(0.3, 0.6, up)) + 0.12) * (1.0 - smoothstep(0.6, 1.0, up + 0.22 * cloud));
   body *= smoothstep(0.0, 0.08, s) * smoothstep(0.0, 0.08, 1.0 - s);
   float gas = body * clamp(0.5 + 0.75 * thread + 0.35 * cloud, 0.0, 1.0) * uFade;
-  vec3 glow = mix(vec3(0.85, 0.09, 0.015), vec3(1.5, 0.42, 0.09), clamp(gas * gas * 1.3, 0.0, 1.0)) * gas * 1.5;
+  vec3 glow = mix(vec3(0.85, 0.09, 0.015), vec3(1.45, 0.27, 0.045), clamp(gas * gas * 1.3, 0.0, 1.0)) * gas * 1.5;
   vec3 col = mix(glow, vec3(0.09, 0.01, 0.002) * gas, vFront);
   gl_FragColor = vec4(col, gas * mix(0.25, 0.72, vFront));
 }`;
@@ -293,7 +311,7 @@ void main() {
     near = normalize(near) * b;
     float sum = 0.0, plain = 0.0, cloud = 0.0, swing = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
     for (int i = 0; i < STEPS; i++) {
-      float f = wide * (2.0 * (float(i) + swing) / float(STEPS) - 1.0), c = cos(f), h = b / c;
+      float f = wide * (2.0 * (float(i) + 0.3 + 0.4 * swing) / float(STEPS) - 1.0), c = cos(f), h = b / c;
       vec3 at = near + ray * (b * f / max(abs(f), 1e-4) * sqrt(max(1.0 / (c * c) - 1.0, 0.0)));
       vec3 dir = at / h;
       float path = b / (c * c) * 2.0 * wide / float(STEPS);
@@ -323,7 +341,7 @@ void main() {
     float light = pow(sum * 0.16, 0.68) * uExposure, out1 = smoothstep(1.02, 1.3, x), out2 = smoothstep(1.3, 2.4, x);
     vec3 warm = mix(mix(vec3(1.25, 0.42, 0.1), vec3(1.1, 0.66, 0.34), out1), vec3(0.7, 0.72, 0.86), out2);
     col = light * mix(warm, vec3(0.93, 0.96, 1.0), uPearl) * (1.0 - smoothstep(0.55, 1.0, r)) * (1.0 - uEyes) * large;
-    col += min(cloud, 2.5) * 0.35 * mix(vec3(1.0, 0.62, 0.36), vec3(1.0), uPearl) * rim * (1.0 - uEyes);
+    col += min(cloud, 2.5) * 0.9 * mix(vec3(1.0, 0.62, 0.36), vec3(1.0), uPearl) * rim * (1.0 - uEyes);
     // To eyes there is only glare.
     col += uEyes * large * vec3(1.0, 0.95, 0.86) * (0.55 * exp(-(x - 1.0) * 6.0) + 0.3 * pow(x, -3.0)) * rim;
   }
@@ -331,4 +349,53 @@ void main() {
   float spikes = pow(abs(cos(ang * 2.0)), 60.0) + pow(abs(sin(ang * 2.0)), 60.0);
   col += (1.0 - large) * vec3(1.0, 0.9, 0.75) * (exp(-r * 9.0) * 1.2 + spikes * exp(-r * 4.0) * 0.35 + 0.42 * pow(1.0 / x, 3.2) * rim);
   gl_FragColor = vec4(col, 1.0);
+}`;
+
+// ---------- Eruption ----------
+// A rope of gas torn loose by a strong flare: an arch that rises and stretches until it dissolves.
+export const ROPE_VS = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+uniform vec3 uFrom;   // where the flare is, a direction
+uniform vec3 uRun;    // along the group of spots
+uniform float uHigh;  // height of the arch, solar radii
+uniform float uTime;
+uniform float uPixel;
+varying vec2 vRope;
+void main() {
+  float s = position.x, a = 3.14159265 * s, wide = 0.05 + 0.42 * uHigh;
+  vec3 side = cross(uFrom, uRun);
+  vec3 at = uFrom * (0.99 + uHigh * pow(sin(a), 0.8)) - uRun * cos(a) * wide * (0.55 + 0.45 * sin(a));
+  at += side * uHigh * 0.18 * sin(a * 2.0 + uTime * 0.4);
+  at += uHigh * 0.05 * sin(a) * vec3(sin(s * 21.0 + uTime), sin(s * 17.0 + 2.0 - uTime * 0.8), cos(s * 19.0 + uTime * 0.7));
+  float e = 0.01, b = 3.14159265 * (s + e);
+  vec3 ahead = uFrom * (0.99 + uHigh * pow(max(sin(b), 0.0), 0.8)) - uRun * cos(b) * wide * (0.55 + 0.45 * sin(b));
+  vec4 mv = modelViewMatrix * vec4(at, 1.0);
+  float R = length(modelViewMatrix[0].xyz);
+  vec3 along = normalize(mat3(modelViewMatrix) * (ahead - at)), across = normalize(cross(along, normalize(mv.xyz)));
+  mv.xyz += across * position.y * max((0.006 + 0.055 * uHigh * sin(a)) * R, 1.5 * uPixel * -mv.z);
+  vRope = vec2(s, position.y);
+  gl_Position = projectionMatrix * mv;
+  #include <logdepthbuf_vertex>
+}`;
+export const ROPE_FS = /* glsl */ `
+#include <logdepthbuf_pars_fragment>
+uniform float uTime;
+uniform float uHigh;
+uniform float uBright;
+varying vec2 vRope;
+${GLSL_SNOISE}
+void main() {
+  #include <logdepthbuf_fragment>
+  float s = vRope.x, v = vRope.y;
+  // Threads wound around each other.
+  float turn = s * 9.0 + 0.6 * uTime, gas = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float d = (v - 0.55 * sin(turn + float(i) * 2.094)) * 3.6;
+    gas += exp(-d * d);
+  }
+  gas *= 0.55 + 0.6 * snoise(vec3(s * 14.0 - uTime * 0.25, v * 1.6, uTime * 0.12)) + 0.35 * snoise(vec3(s * 40.0, v * 3.0, 3.0 + uTime * 0.2));
+  gas = max(gas, 0.0) * (1.0 - v * v);
+  vec3 col = mix(vec3(1.0, 0.16, 0.03), vec3(2.0, 1.0, 0.4), clamp(gas * 0.8, 0.0, 1.0));
+  gl_FragColor = vec4(col * gas * uBright, 1.0);
 }`;

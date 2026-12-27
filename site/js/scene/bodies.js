@@ -24,7 +24,7 @@ import { makeRings } from '../render/rings.js';
 import { HALO_FS, HALO_VS, ORBIT_FS, ORBIT_VS, PLANET_FS, PLANET_VS, SUN_VS } from '../render/shaders.js';
 import { SUN_FS } from '../render/sun-shaders.js';
 import { buildCorona } from '../sun/corona.js';
-import { SPOTS, fieldTexture } from '../render/sun.js';
+import { FLARES, SPOTS, fieldTexture } from '../render/sun.js';
 import { focusOn } from '../view/camera.js';
 
 const SPHERE_HI = new THREE.SphereGeometry(1, 160, 96);
@@ -255,7 +255,7 @@ export function buildSun() {
   b.mat = new THREE.ShaderMaterial({
     vertexShader: SUN_VS,
     fragmentShader: SUN_FS,
-    defines: { SPOTS },
+    defines: { SPOTS, FLARES },
     uniforms: {
       uTime: { value: 0 },
       uGlow: { value: 1 },
@@ -265,6 +265,8 @@ export function buildSun() {
       uSpots: { value: Array.from({ length: SPOTS }, () => new THREE.Vector4()) },
       uTurn: { value: Array.from({ length: SPOTS }, () => new THREE.Vector4()) },
       uSpotN: { value: 0 },
+      uFlare: { value: Array.from({ length: FLARES }, () => new THREE.Vector4()) },
+      uFlareRun: { value: Array.from({ length: FLARES }, () => new THREE.Vector3(1, 0, 0)) },
     },
   });
   b.mesh = new THREE.Mesh(SPHERE_MID, b.mat);

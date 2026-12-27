@@ -20,6 +20,7 @@ export function fieldTexture() {
 }
 
 // ---------- Spots ----------
+export const FLARES = 4;
 export const SPOTS = 64; // drawn at once
 const RETRY_MS = 60000;
 let record = null, // the packed record, and the last weeks from NOAA

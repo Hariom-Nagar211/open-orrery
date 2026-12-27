@@ -7,6 +7,7 @@ import { pixelRadius } from '../view/labels.js';
 import { camera, renderer } from '../render/renderer.js';
 import { sunEye, updateSpots } from '../render/sun.js';
 import { updateCorona } from './corona.js';
+import { updateFlares } from './flares.js';
 import { updateMagnet } from './magnet.js';
 
 let eyes = null,
@@ -26,5 +27,6 @@ export function updateSun(t) {
   // A picture that shows the bright disk large is exposed shorter.
   const exposure = 1.15 - 0.72 * smooth(0.12, 0.75, (2 * pixelRadius(sun)) / window.innerHeight / 1.6);
   updateMagnet(t, near, app.scope ? 1 : eyes, eye, pixel);
+  updateFlares(t, dt, near, app.scope ? 1 : eyes, pixel);
   updateCorona(t, dt, { eyes, pearl: app.scope ? 1 : 0, eye, half: sun.corona.scale.x / 2 / sun.R, exposure });
 }
